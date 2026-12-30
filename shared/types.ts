@@ -34,6 +34,7 @@ export interface Task {
 
 export interface Session {
   id: string;
+  ownerUid: string;
   stage: 'intake' | 'review' | 'executing';
   messages: Message[];
   requirements: Requirement[];

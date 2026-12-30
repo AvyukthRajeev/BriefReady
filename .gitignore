@@ -2,3 +2,5 @@ node_modules/
 dist/
 .env
 .env.local
+qa-reports/playwright-html/
+qa-reports/test-results/

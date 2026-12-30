@@ -6,11 +6,18 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.api.json && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:report": "playwright show-report qa-reports/playwright-html",
+    "qa:panda": "node scripts/qa-panda.mjs",
+    "qa:all": "npm run test:e2e && npm run qa:panda"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
     "@xyflow/react": "^12.0.0",
+    "firebase": "^13.5.1",
     "firebase-admin": "^13.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -18,6 +25,7 @@
     "zod": "^3.24.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
