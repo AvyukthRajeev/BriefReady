@@ -37,6 +37,5 @@
       radial-gradient(circle at 20% 8%, rgba(190, 24, 93, 0.22), transparent 38%),
       radial-gradient(circle at 82% 24%, rgba(126, 34, 206, 0.16), transparent 42%),
       radial-gradient(circle at 50% 85%, rgba(157, 23, 77, 0.12), transparent 45%);
-    background-attachment: fixed;
   }
 }

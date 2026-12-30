@@ -1,8 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import type { CreateSessionResponse } from '../../shared/api.ts';
+import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { Reveal } from '../components/Reveal.tsx';
 import { Scroll3DModels } from '../components/Scroll3DModels.tsx';
 import { Starfield } from '../components/Starfield.tsx';
+import { apiFetch } from '../lib/api.ts';
+import {
+  getSavedLang,
+  saveLang,
+  TRANSLATIONS,
+  type LangCode,
+} from '../lib/i18n.ts';
 
 type Role = 'freelancer' | 'client';
 
@@ -225,6 +234,7 @@ const OUTCOME_EXAMPLES = [
 export default function Home() {
   const navigate = useNavigate();
 
+  const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [role, setRole] = useState<Role>('freelancer');
   const [selectedOutcome, setSelectedOutcome] = useState<string>('confirmed');
   const [activeStep, setActiveStep] = useState<number>(0);
@@ -286,12 +296,25 @@ export default function Home() {
     }, 250);
   }
 
-  function handleNewProject() {
+  function handleLangChange(next: LangCode) {
+    setLang(next);
+    saveLang(next);
+  }
+
+  async function handleNewProject() {
     setFormError(null);
     setSubmitting(true);
-    window.setTimeout(() => {
-      navigate('/intake/demo-intake');
-    }, 250);
+    try {
+      const res = await apiFetch('/api/sessions', { method: 'POST' });
+      if (res.ok) {
+        const data = (await res.json()) as CreateSessionResponse;
+        navigate(`/intake/${encodeURIComponent(data.intakeToken)}`);
+        return;
+      }
+    } catch {
+      // Fallback to demo session when local API is not running
+    }
+    navigate('/intake/demo-intake');
   }
 
   function fillDemo() {
@@ -314,6 +337,7 @@ export default function Home() {
   }
 
   const content = ROLE_CONTENT[role];
+  const t = TRANSLATIONS[lang];
   const activeOutcome =
     OUTCOME_EXAMPLES.find((o) => o.id === selectedOutcome) ?? OUTCOME_EXAMPLES[0];
 
@@ -332,13 +356,14 @@ export default function Home() {
             <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-pink-500 to-fuchsia-400 transition-all duration-300 group-hover:w-full" />
           </a>
 
-          <nav className="flex items-center gap-3 text-sm text-slate-300 sm:gap-5">
+          <nav className="flex items-center gap-2.5 text-sm text-slate-300 sm:gap-4">
             <a href="#outcomes" className="hidden transition hover:text-white md:inline">
-              Benefits
+              {t.benefits}
             </a>
             <a href="#workflow" className="hidden transition hover:text-white md:inline">
-              Workflow
+              {t.workflow}
             </a>
+            <LanguageSwitcher lang={lang} onChange={handleLangChange} />
             <div className="flex items-center rounded-xl border border-white/15 bg-white/[0.05] p-0.5 backdrop-blur-md">
               <button
                 type="button"
@@ -349,7 +374,7 @@ export default function Home() {
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Freelancer
+                {t.freelancer}
               </button>
               <button
                 type="button"
@@ -360,14 +385,14 @@ export default function Home() {
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Client
+                {t.client}
               </button>
             </div>
             <a
               href="#login-window"
-              className="rounded-xl border border-pink-500/45 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-pink-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/20"
+              className="hidden rounded-xl border border-pink-500/45 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-pink-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/20 sm:inline-flex"
             >
-              Get Started
+              {t.getStarted}
             </a>
           </nav>
         </div>
@@ -753,7 +778,7 @@ export default function Home() {
         onClick={handleCornerScroll}
         className="fixed right-5 bottom-5 z-30 inline-flex items-center gap-1.5 rounded-full border border-pink-500/45 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-pink-200 shadow-[0_0_20px_rgba(236,72,153,0.28)] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25"
       >
-        {nearBottom ? 'Back to top ↑' : 'Scroll to Get Started ↓'}
+        {nearBottom ? t.backToTop : t.scrollToGetStarted}
       </button>
 
       <footer className="relative z-10 py-8 text-center text-xs text-slate-500">

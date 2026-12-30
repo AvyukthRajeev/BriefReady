@@ -1,10 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import type {
+  GetSessionResponse,
+  TaskResponse,
+  UpdateRequirementResponse,
+} from '../../shared/api.ts';
 import type { Requirement, Session, Status, Task } from '../../shared/types.ts';
+import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { RequirementsMindMap } from '../components/RequirementsMindMap.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel.tsx';
 import { CategoryTag, StatusBadge } from '../components/StatusBadge.tsx';
+import { apiFetch } from '../lib/api.ts';
+import {
+  getSavedLang,
+  saveLang,
+  TRANSLATIONS,
+  type LangCode,
+} from '../lib/i18n.ts';
+import { draftUpdate, progress as calcProgress } from '../lib/update.ts';
 import { cloneSampleSession } from '../mocks/sampleSession.ts';
 
 interface FlaggedChange {
@@ -60,6 +74,7 @@ function renderHighlightedText(text: string, quote: string | null) {
 
 export default function Workspace() {
   const { token } = useParams();
+  const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -76,21 +91,62 @@ export default function Workspace() {
   const [flaggedChanges, setFlaggedChanges] = useState<FlaggedChange[]>([]);
 
   const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedReplyId, setCopiedReplyId] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    async function initialLoad() {
       if (!token) {
         setError('Missing workspace token. Please sign in from Home.');
         setLoading(false);
         return;
       }
-      setSession(cloneSampleSession());
-      setLoading(false);
-    }, 280);
-    return () => window.clearTimeout(timer);
+      setLoading(true);
+      setError(null);
+      try {
+        if (token !== 'demo-workspace') {
+          const res = await apiFetch(`/api/session?token=${encodeURIComponent(token)}`);
+          if (res.ok) {
+            const data = (await res.json()) as GetSessionResponse;
+            if (!cancelled) {
+              setSession(data.session);
+              setLoading(false);
+            }
+            return;
+          }
+        }
+      } catch {
+        // Fallback to sample session
+      }
+      if (!cancelled) {
+        setSession(cloneSampleSession());
+        setLoading(false);
+      }
+    }
+    void initialLoad();
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
+
+  // Refresh workspace every 5 seconds without wiping active user drafts
+  useEffect(() => {
+    if (!token || token === 'demo-workspace') return;
+    const interval = window.setInterval(async () => {
+      if (editingId !== null || newRequestText.trim().length > 0) return;
+      try {
+        const res = await apiFetch(`/api/session?token=${encodeURIComponent(token)}`);
+        if (res.ok) {
+          const data = (await res.json()) as GetSessionResponse;
+          setSession(data.session);
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 5000);
+    return () => window.clearInterval(interval);
+  }, [token, editingId, newRequestText]);
 
   const selectedRequirement = useMemo(
     () => session?.requirements.find((r) => r.id === selectedReqId) ?? null,
@@ -101,7 +157,7 @@ export default function Workspace() {
     if (!session || session.tasks.length === 0) return { done: 0, total: 0, percent: 0 };
     const done = session.tasks.filter((t) => t.state === 'done').length;
     const total = session.tasks.length;
-    return { done, total, percent: Math.round((done / total) * 100) };
+    return { done, total, percent: Math.round(calcProgress(session.tasks)) };
   }, [session]);
 
   function startEdit(req: Requirement) {
@@ -112,7 +168,7 @@ export default function Workspace() {
     setEditError(null);
   }
 
-  function saveEdit(reqId: string) {
+  async function saveEdit(reqId: string) {
     const cleaned = editValue.trim();
     if (!cleaned) {
       setEditError('Requirement text cannot be empty.');
@@ -131,6 +187,21 @@ export default function Workspace() {
     });
     setEditingId(null);
     setEditError(null);
+    try {
+      if (token && token !== 'demo-workspace') {
+        const res = await apiFetch('/api/requirement', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, id: reqId, value: cleaned, status: editStatus }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as UpdateRequirementResponse;
+          setSession(data.session);
+        }
+      }
+    } catch {
+      // Local state already updated
+    }
   }
 
   function toggleTaskDone(taskId: string) {
@@ -147,7 +218,7 @@ export default function Workspace() {
     });
   }
 
-  function setTaskState(taskId: string, state: Task['state']) {
+  async function setTaskState(taskId: string, state: Task['state']) {
     setSession((prev) => {
       if (!prev) return prev;
       return {
@@ -157,6 +228,21 @@ export default function Workspace() {
         ),
       };
     });
+    try {
+      if (token && token !== 'demo-workspace') {
+        const res = await apiFetch('/api/task', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, action: 'update', taskId, state }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as TaskResponse;
+          setSession(data.session);
+        }
+      }
+    } catch {
+      // Local state already updated
+    }
   }
 
   function handleAddNewRequest() {
@@ -194,31 +280,39 @@ export default function Workspace() {
 
   async function handleCopyUpdate() {
     if (!session) return;
-    const confirmed = session.requirements.filter((r) => r.status === 'CONFIRMED');
-    const unclear = session.requirements.filter((r) => r.status === 'UNCLEAR');
-    const missing = session.requirements.filter((r) => r.status === 'MISSING');
-
-    const lines = [
-      `BriefReady Update — ${progress.percent}% tasks done (${progress.done}/${progress.total})`,
-      '',
-      `Confirmed (${confirmed.length}):`,
-      ...confirmed.map((r) => `- ${r.value}`),
-      '',
-      `Unclear (${unclear.length}):`,
-      ...unclear.map((r) => `- ${r.value}`),
-      '',
-      `Missing (${missing.length}):`,
-      ...missing.map((r) => `- ${r.value}`),
-    ];
-
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+      await navigator.clipboard.writeText(draftUpdate(session));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
     }
   }
+
+  async function handleCopyClientLink() {
+    const intakeToken = token === 'demo-workspace' || !token ? 'demo-intake' : token;
+    const url = `${window.location.origin}/intake/${encodeURIComponent(intakeToken)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  async function handleCopyPhase2Reply(change: FlaggedChange) {
+    const reply = `Thanks for sharing this idea ("${change.text}"). Since Brief v1 is currently frozen, I've logged this as a Phase 2 scope addition so we can keep our current launch timeline on track. Let me know if you'd like a separate estimate for it!`;
+    try {
+      await navigator.clipboard.writeText(reply);
+      setCopiedReplyId(change.id);
+      window.setTimeout(() => setCopiedReplyId(null), 2000);
+    } catch {
+      setCopiedReplyId(null);
+    }
+  }
+
+  const t = TRANSLATIONS[lang];
 
   function handleRetry() {
     setError(null);
@@ -244,14 +338,29 @@ export default function Workspace() {
             </Link>
             <span className="text-slate-700">/</span>
             <h1 className="text-sm font-semibold text-white">
-              Freelancer Workspace
+              {t.freelancerWorkspace}
             </h1>
             <span className="hidden rounded-full border border-pink-500/35 bg-pink-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-pink-200 sm:inline-flex">
-              Freelancer Dashboard
+              {t.freelancer}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <LanguageSwitcher
+              lang={lang}
+              onChange={(next) => {
+                setLang(next);
+                saveLang(next);
+              }}
+            />
+            <button
+              type="button"
+              onClick={handleCopyClientLink}
+              disabled={!session}
+              className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 backdrop-blur-md transition hover:bg-white/12 disabled:opacity-50"
+            >
+              {copiedLink ? 'Link copied!' : t.copyClientLink}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -265,7 +374,7 @@ export default function Workspace() {
                   : 'border-white/15 bg-white/[0.06] text-slate-200 hover:bg-white/12'
               }`}
             >
-              {frozen ? 'Unfreeze brief' : 'Freeze brief'}
+              {frozen ? t.unfreezeBrief : t.freezeBrief}
             </button>
             <button
               type="button"
@@ -273,7 +382,7 @@ export default function Workspace() {
               disabled={!session}
               className="inline-flex items-center rounded-xl border border-pink-500/55 bg-white/[0.08] px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-pink-500/25 disabled:opacity-50"
             >
-              {copied ? 'Update copied!' : 'Copy update'}
+              {copied ? 'Update copied!' : t.copyUpdate}
             </button>
           </div>
         </div>
@@ -592,13 +701,26 @@ export default function Workspace() {
                           >
                             {change.afterFreeze ? 'Scope change' : 'New request'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => toggleAcknowledgeChange(change.id)}
-                            className="text-xs font-semibold text-slate-300 hover:text-white"
-                          >
-                            {change.acknowledged ? 'Reopen' : 'Acknowledge'}
-                          </button>
+                          <div className="flex items-center gap-2">
+                            {change.afterFreeze && (
+                              <button
+                                type="button"
+                                onClick={() => handleCopyPhase2Reply(change)}
+                                className="rounded-md border border-pink-500/40 bg-pink-500/15 px-2 py-0.5 text-[11px] font-semibold text-pink-200 hover:bg-pink-500/25"
+                              >
+                                {copiedReplyId === change.id
+                                  ? 'Reply copied!'
+                                  : 'Copy Phase 2 reply'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => toggleAcknowledgeChange(change.id)}
+                              className="text-xs font-semibold text-slate-300 hover:text-white"
+                            >
+                              {change.acknowledged ? 'Reopen' : 'Acknowledge'}
+                            </button>
+                          </div>
                         </div>
                         <p
                           className={`mt-2 text-sm ${
@@ -690,7 +812,10 @@ export default function Workspace() {
                   Built from confirmed requirements, grouped by category.
                 </p>
               </div>
-              <RequirementsMindMap requirements={session.requirements} />
+              <RequirementsMindMap
+                requirements={session.requirements}
+                onJumpToQuote={(req) => setSelectedReqId(req.id)}
+              />
             </section>
           </>
         )}

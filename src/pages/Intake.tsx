@@ -1,9 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import type {
+  AnalyseResponse,
+  AnswerResponse,
+  GetSessionResponse,
+  SubmitResponse,
+} from '../../shared/api.ts';
 import type { Requirement, Session } from '../../shared/types.ts';
+import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel.tsx';
 import { CategoryTag, StatusBadge } from '../components/StatusBadge.tsx';
+import { apiFetch } from '../lib/api.ts';
+import {
+  getSavedLang,
+  saveLang,
+  TRANSLATIONS,
+  type LangCode,
+} from '../lib/i18n.ts';
 import { cloneSampleSession } from '../mocks/sampleSession.ts';
 
 function rankQuestions(requirements: Requirement[]): Requirement[] {
@@ -20,6 +34,7 @@ function rankQuestions(requirements: Requirement[]): Requirement[] {
 
 export default function Intake() {
   const { token } = useParams();
+  const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -38,21 +53,42 @@ export default function Intake() {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    async function loadSession() {
       if (!token) {
         setError('Missing invite token. Please sign in from the home page.');
         setLoading(false);
         return;
       }
-      const mock = cloneSampleSession();
-      setSession(mock);
-      setBriefText(mock.messages.map((m) => m.text).join('\n\n'));
-      setLoading(false);
-    }, 280);
-
-    return () => window.clearTimeout(timer);
+      setLoading(true);
+      setError(null);
+      try {
+        if (token !== 'demo-intake') {
+          const res = await apiFetch(`/api/session?token=${encodeURIComponent(token)}`);
+          if (res.ok) {
+            const data = (await res.json()) as GetSessionResponse;
+            if (!cancelled) {
+              setSession(data.session);
+              setBriefText(data.session.messages.map((m) => m.text).join('\n\n'));
+              setLoading(false);
+            }
+            return;
+          }
+        }
+      } catch {
+        // Fallback to sample session if API is unavailable
+      }
+      if (!cancelled) {
+        const mock = cloneSampleSession();
+        setSession(mock);
+        setBriefText(mock.messages.map((m) => m.text).join('\n\n'));
+        setLoading(false);
+      }
+    }
+    void loadSession();
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   const rankedQuestions = useMemo(
@@ -66,17 +102,30 @@ export default function Intake() {
     ).length;
   }, [rankedQuestions, answers]);
 
-  function handleAnalyze() {
+  async function handleAnalyze() {
     if (!briefText.trim()) {
       setBriefError('Please enter your project brief before continuing.');
       return;
     }
     setBriefError(null);
     setAnalyzing(true);
-    window.setTimeout(() => {
-      setAnalyzed(true);
-      setAnalyzing(false);
-    }, 320);
+    try {
+      if (token && token !== 'demo-intake') {
+        const res = await apiFetch('/api/analyse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, text: briefText }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as AnalyseResponse;
+          setSession(data.session);
+        }
+      }
+    } catch {
+      // Keep local sample session on offline fallback
+    }
+    setAnalyzed(true);
+    setAnalyzing(false);
   }
 
   function handleStartAnswer(req: Requirement) {
@@ -85,7 +134,7 @@ export default function Intake() {
     setDraftError(null);
   }
 
-  function handleSaveAnswer(reqId: string) {
+  async function handleSaveAnswer(reqId: string) {
     const cleaned = draftAnswer.trim();
     if (!cleaned) {
       setDraftError('Please enter an answer or choose "Decide later".');
@@ -104,6 +153,22 @@ export default function Intake() {
     setActiveAnswerId(null);
     setDraftAnswer('');
     setDraftError(null);
+
+    try {
+      if (token && token !== 'demo-intake') {
+        const res = await apiFetch('/api/answer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, requirementId: reqId, answer: cleaned }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as AnswerResponse;
+          setSession(data.session);
+        }
+      }
+    } catch {
+      // Local state already updated
+    }
   }
 
   function handleToggleDefer(reqId: string) {
@@ -122,17 +187,32 @@ export default function Intake() {
     }
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!briefText.trim()) {
       setBriefError('Please enter your project brief before submitting.');
       return;
     }
     setSubmitting(true);
-    window.setTimeout(() => {
-      setSubmitted(true);
-      setSubmitting(false);
-    }, 320);
+    try {
+      if (token && token !== 'demo-intake') {
+        const res = await apiFetch('/api/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as SubmitResponse;
+          setSession(data.session);
+        }
+      }
+    } catch {
+      // Fallback to local confirmation
+    }
+    setSubmitted(true);
+    setSubmitting(false);
   }
+
+  const t = TRANSLATIONS[lang];
 
   function handleRetry() {
     setError(null);
@@ -160,12 +240,21 @@ export default function Intake() {
             </Link>
             <span className="text-slate-700">/</span>
             <h1 className="text-sm font-semibold text-white">
-              Client Intake Portal
+              {t.clientPortal}
             </h1>
           </div>
-          <span className="rounded-full border border-fuchsia-400/35 bg-fuchsia-500/15 px-3 py-1 text-xs font-semibold text-fuchsia-200">
-            Client Dashboard
-          </span>
+          <div className="flex items-center gap-2.5">
+            <LanguageSwitcher
+              lang={lang}
+              onChange={(next) => {
+                setLang(next);
+                saveLang(next);
+              }}
+            />
+            <span className="rounded-full border border-fuchsia-400/35 bg-fuchsia-500/15 px-3 py-1 text-xs font-semibold text-fuchsia-200">
+              {t.client}
+            </span>
+          </div>
         </div>
       </header>
 
