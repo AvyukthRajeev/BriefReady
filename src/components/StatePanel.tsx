@@ -10,10 +10,17 @@ export function LoadingState({ label = 'Loading session…' }: { label?: string 
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-col items-center justify-center rounded-2xl border border-white/12 bg-white/[0.04] px-6 py-14 text-center backdrop-blur-xl"
+      className="glass-card rounded-2xl p-6"
     >
-      <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-pink-400" />
-      <p className="mt-4 text-sm font-medium text-slate-300">{label}</p>
+      <div className="flex items-center gap-3">
+        <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/15 border-t-pink-400" />
+        <p className="text-sm font-medium text-slate-300">{label}</p>
+      </div>
+      <div className="mt-5 space-y-3">
+        <div className="h-3 w-3/4 animate-pulse rounded-full bg-white/10" />
+        <div className="h-3 w-1/2 animate-pulse rounded-full bg-white/10" />
+        <div className="h-20 w-full animate-pulse rounded-xl bg-white/[0.06]" />
+      </div>
     </div>
   );
 }
@@ -30,7 +37,7 @@ export function ErrorState({ title, description, actionLabel = 'Try again', onAc
         <button
           type="button"
           onClick={onAction}
-          className="mt-5 inline-flex items-center rounded-xl border border-rose-400/40 bg-rose-500/20 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-500/30"
+          className="mt-5 inline-flex items-center rounded-xl border border-rose-400/40 bg-rose-500/20 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-500/30 active:scale-[0.98]"
         >
           {actionLabel}
         </button>
@@ -48,7 +55,7 @@ export function EmptyState({ title, description, actionLabel, onAction }: StateP
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 inline-flex items-center rounded-xl border border-pink-500/45 bg-white/[0.08] px-4 py-2 text-sm font-medium text-white transition hover:bg-pink-500/25"
+          className="btn-premium mt-4 inline-flex items-center rounded-xl px-4 py-2 text-sm font-medium text-white"
         >
           {actionLabel}
         </button>
