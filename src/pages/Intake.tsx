@@ -7,6 +7,7 @@ import type {
   SubmitResponse,
 } from '../../shared/api.ts';
 import type { Requirement, Session } from '../../shared/types.ts';
+import { ClientDoubtBot } from '../components/ClientDoubtBot.tsx';
 import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel.tsx';
@@ -51,6 +52,7 @@ export default function Intake() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [clientTab, setClientTab] = useState<'intake' | 'progress'>('intake');
 
   useEffect(() => {
     let cancelled = false;
@@ -244,6 +246,30 @@ export default function Intake() {
             </h1>
           </div>
           <div className="flex items-center gap-2.5">
+            <div className="flex items-center rounded-xl border border-white/15 bg-white/[0.05] p-0.5 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => setClientTab('intake')}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  clientTab === 'intake'
+                    ? 'bg-pink-500/25 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Intake
+              </button>
+              <button
+                type="button"
+                onClick={() => setClientTab('progress')}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  clientTab === 'progress'
+                    ? 'bg-pink-500/25 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {t.projectProgress}
+              </button>
+            </div>
             <LanguageSwitcher
               lang={lang}
               onChange={(next) => {
@@ -276,7 +302,63 @@ export default function Intake() {
           />
         )}
 
-        {!loading && !error && session && submitted && (
+        {!loading && !error && session && clientTab === 'progress' && (
+          <section className="space-y-4 rounded-2xl border border-white/12 bg-white/[0.045] p-5 backdrop-blur-xl sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-semibold text-white">
+                  {t.projectProgress}
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Read-only live task status from your freelancer
+                </p>
+              </div>
+              <span className="rounded-full border border-pink-500/35 bg-pink-500/15 px-3 py-1 text-xs font-semibold text-pink-200">
+                {session.tasks.filter((tk) => tk.state === 'done').length} / {session.tasks.length} {t.tasksCompleted}
+              </span>
+            </div>
+
+            {session.tasks.length === 0 ? (
+              <EmptyState
+                title="No tasks yet"
+                description="Tasks will appear here once your freelancer starts scoping."
+              />
+            ) : (
+              <ul className="divide-y divide-white/10">
+                {session.tasks.map((task) => (
+                  <li key={task.id} className="flex items-center justify-between gap-3 py-3">
+                    <span
+                      className={`text-sm ${
+                        task.state === 'done'
+                          ? 'text-slate-500 line-through'
+                          : 'text-slate-200'
+                      }`}
+                    >
+                      {task.title}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                        task.state === 'done'
+                          ? 'bg-emerald-500/15 text-emerald-300'
+                          : task.state === 'doing'
+                            ? 'bg-amber-500/15 text-amber-300'
+                            : 'bg-white/10 text-slate-300'
+                      }`}
+                    >
+                      {task.state === 'done'
+                        ? 'Done'
+                        : task.state === 'doing'
+                          ? 'In progress'
+                          : 'To do'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {!loading && !error && session && clientTab === 'intake' && submitted && (
           <section className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-6 text-center backdrop-blur-xl sm:p-10">
             <h2 className="text-xl font-semibold text-white">
               Brief submitted to your freelancer
@@ -303,15 +385,14 @@ export default function Intake() {
           </section>
         )}
 
-        {!loading && !error && session && !submitted && (
+        {!loading && !error && session && clientTab === 'intake' && !submitted && (
           <>
             <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-5 backdrop-blur-xl sm:p-6">
               <h2 className="text-lg font-semibold text-white">
-                Describe your project
+                {t.describeProject}
               </h2>
               <p className="mt-1 text-sm text-slate-400">
-                Write or paste what you need in plain language. No technical
-                jargon required.
+                {t.describeProjectSub}
               </p>
 
               <label htmlFor="brief-input" className="sr-only">
@@ -342,10 +423,10 @@ export default function Intake() {
                   className="inline-flex items-center rounded-xl border border-pink-500/55 bg-white/[0.08] px-4 py-2 text-sm font-semibold text-white backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-pink-500/25 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {analyzing
-                    ? 'Checking brief…'
+                    ? t.checkingBrief
                     : analyzed
-                      ? 'Re-check questions'
-                      : 'Show ranked questions'}
+                      ? t.recheckQuestions
+                      : t.showRankedQuestions}
                 </button>
                 <span className="text-xs text-slate-400">
                   Sample session: Harbor Roast Coffee
@@ -369,14 +450,14 @@ export default function Intake() {
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h2 className="text-lg font-semibold text-white">
-                      Ranked questions
+                      {t.rankedQuestionsTitle}
                     </h2>
                     <p className="text-sm text-slate-400">
-                      Answer what you know now, or click &ldquo;Decide later&rdquo;.
+                      {t.rankedQuestionsSub}
                     </p>
                   </div>
                   <span className="text-sm font-medium text-pink-300">
-                    {resolvedCount} / {rankedQuestions.length} addressed
+                    {resolvedCount} / {rankedQuestions.length} {t.addressedLabel}
                   </span>
                 </div>
 
@@ -455,7 +536,7 @@ export default function Intake() {
                                   onClick={() => handleSaveAnswer(req.id)}
                                   className="rounded-lg border border-pink-500/50 bg-pink-500/25 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-pink-500/40"
                                 >
-                                  Save answer
+                                  {t.saveAnswerBtn}
                                 </button>
                                 <button
                                   type="button"
@@ -465,7 +546,7 @@ export default function Intake() {
                                   }}
                                   className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10"
                                 >
-                                  Cancel
+                                  {t.cancelBtn}
                                 </button>
                               </div>
                             </div>
@@ -478,14 +559,14 @@ export default function Intake() {
                                 onClick={() => handleStartAnswer(req)}
                                 className="rounded-lg border border-pink-500/45 bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-pink-500/25"
                               >
-                                {savedAnswer ? 'Edit answer' : 'Answer'}
+                                {savedAnswer ? t.editAnswerBtn : t.answerBtn}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleDefer(req.id)}
                                 className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10"
                               >
-                                {req.deferred ? 'Undo decide later' : 'Decide later'}
+                                {req.deferred ? t.undoDecideLaterBtn : t.decideLaterBtn}
                               </button>
                             </div>
                           )}
@@ -502,7 +583,7 @@ export default function Intake() {
                     disabled={submitting}
                     className="inline-flex items-center justify-center rounded-xl border border-pink-500/55 bg-white/[0.08] px-6 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-pink-500/25 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {submitting ? 'Submitting…' : 'Submit brief'}
+                    {submitting ? t.submittingBtn : t.submitBriefBtn}
                   </button>
                 </div>
               </section>
@@ -510,6 +591,8 @@ export default function Intake() {
           </>
         )}
       </main>
+
+      <ClientDoubtBot session={session} />
     </div>
   );
 }
