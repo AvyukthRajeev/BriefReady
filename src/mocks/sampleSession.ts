@@ -5,6 +5,7 @@ export const DEMO_WORKSPACE_TOKEN = 'demo-workspace';
 
 export const sampleSession: Session = {
   id: 'sess-harbor-roast-001',
+  ownerUid: 'demo-owner',
   stage: 'review',
   messages: [
     {
