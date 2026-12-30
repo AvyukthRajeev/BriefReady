@@ -1,7 +1,7 @@
 ﻿import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import type { Session } from '../shared/types.ts';
-import { diffScope } from './_lib/scopeDiff.ts';
+import { diffScope } from './_lib/scopeDiff';
 
 const ScopeRequestSchema = z.discriminatedUnion('action', [
   z.object({
