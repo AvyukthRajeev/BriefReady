@@ -405,30 +405,38 @@ export default function Home() {
             <Reveal>
               <p className="inline-flex items-center gap-2 rounded-full border border-pink-500/35 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300 backdrop-blur-md">
                 <span className="h-1.5 w-1.5 rounded-full bg-pink-400" />
-                {content.eyebrow}
+                {role === 'freelancer' ? t.freelancerEyebrow : t.clientEyebrow}
               </p>
             </Reveal>
 
             <Reveal delayMs={80}>
               <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
-                {content.headlineTop}
+                {role === 'freelancer'
+                  ? t.freelancerHeadlineTop
+                  : t.clientHeadlineTop}
                 <br />
                 <span className="bg-gradient-to-r from-pink-300 via-fuchsia-200 to-violet-200 bg-clip-text text-transparent">
-                  {content.headlineAccent}
+                  {role === 'freelancer'
+                    ? t.freelancerHeadlineAccent
+                    : t.clientHeadlineAccent}
                 </span>
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                {content.subtitle}
+                {role === 'freelancer' ? t.freelancerSubtitle : t.clientSubtitle}
               </p>
             </Reveal>
 
             <Reveal delayMs={140}>
               <div className="border-l-4 border-pink-500 pl-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-pink-300">
-                  {content.calloutLabel}
+                  {role === 'freelancer'
+                    ? t.freelancerCalloutLabel
+                    : t.clientCalloutLabel}
                 </p>
                 <p className="mt-0.5 text-base font-semibold text-white underline decoration-pink-500/60 underline-offset-4">
-                  {content.calloutText}
+                  {role === 'freelancer'
+                    ? t.freelancerCalloutText
+                    : t.clientCalloutText}
                 </p>
               </div>
             </Reveal>
@@ -439,13 +447,13 @@ export default function Home() {
                   href="#outcomes"
                   className="rounded-xl border border-pink-500/50 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25 hover:shadow-[0_0_24px_rgba(236,72,153,0.35)]"
                 >
-                  See how it works ↓
+                  {t.seeHowItWorks}
                 </a>
                 <a
                   href="#login-window"
                   className="rounded-xl border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-slate-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/10"
                 >
-                  Jump to Sign In
+                  {t.jumpToSignIn}
                 </a>
               </div>
             </Reveal>
@@ -457,19 +465,19 @@ export default function Home() {
               <div className="rounded-2xl border border-white/15 bg-white/[0.045] p-5 shadow-[0_0_45px_rgba(219,39,119,0.12)] backdrop-blur-xl sm:p-6">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-pink-300">
-                    Interactive Demo · Click an outcome
+                    {t.interactiveDemoTitle}
                   </p>
                   <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-slate-300">
-                    Live preview
+                    {t.livePreview}
                   </span>
                 </div>
 
                 <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur-md">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Client request
+                    {t.clientRequestLabel}
                   </p>
                   <p className="mt-1 text-sm font-medium text-white">
-                    &ldquo;Modern website, 5 pages. ASAP.&rdquo;
+                    {t.sampleRequestQuote}
                   </p>
                 </div>
 
@@ -523,13 +531,19 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
             <p className="text-xs font-bold uppercase tracking-wider text-pink-400">
-              {content.benefitsEyebrow}
+              {role === 'freelancer'
+                ? t.freelancerBenefitsEyebrow
+                : t.clientBenefitsEyebrow}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              {content.benefitsTitle}
+              {role === 'freelancer'
+                ? t.freelancerBenefitsTitle
+                : t.clientBenefitsTitle}
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-slate-400 sm:text-base">
-              {content.benefitsSubtitle}
+              {role === 'freelancer'
+                ? t.freelancerBenefitsSubtitle
+                : t.clientBenefitsSubtitle}
             </p>
           </Reveal>
 
@@ -559,10 +573,12 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
             <p className="text-xs font-bold uppercase tracking-wider text-pink-400">
-              Interactive Workflow · Click any step
+              {t.interactiveWorkflowEyebrow}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              {content.workflowTitle}
+              {role === 'freelancer'
+                ? t.freelancerWorkflowTitle
+                : t.clientWorkflowTitle}
             </h2>
           </Reveal>
 
@@ -610,14 +626,13 @@ export default function Home() {
           <Reveal>
             <div className="mb-8 text-center">
               <span className="inline-block rounded-full border border-pink-500/35 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300 backdrop-blur-md">
-                Get Started
+                {t.getStarted}
               </span>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-white">
-                Ready to start with verified scope?
+                {t.readyToStart}
               </h2>
               <p className="mt-2 text-sm text-slate-400">
-                Choose your role below and sign in to open your Workspace or
-                Client Intake Portal.
+                {t.readyToStartSub}
               </p>
             </div>
           </Reveal>
@@ -628,13 +643,13 @@ export default function Home() {
                 <div>
                   <h3 className="text-lg font-bold text-white">
                     {role === 'freelancer'
-                      ? 'Freelancer Sign In'
-                      : 'Client Intake Sign In'}
+                      ? t.freelancerSignIn
+                      : t.clientSignIn}
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-400">
                     {role === 'freelancer'
-                      ? 'Open your workspace or create a new project'
-                      : 'Enter your details and invite link to begin'}
+                      ? t.freelancerSignInSub
+                      : t.clientSignInSub}
                   </p>
                 </div>
                 <button
@@ -642,7 +657,7 @@ export default function Home() {
                   onClick={fillDemo}
                   className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-pink-300 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/12"
                 >
-                  Fill demo
+                  {t.fillDemo}
                 </button>
               </div>
 
@@ -748,10 +763,10 @@ export default function Home() {
                   className="w-full rounded-xl border border-pink-500/55 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25 hover:shadow-[0_0_26px_rgba(236,72,153,0.4)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting
-                    ? 'Opening…'
+                    ? t.opening
                     : role === 'freelancer'
-                      ? 'Get Started · Open Workspace'
-                      : 'Get Started · Open Intake Portal'}
+                      ? t.openWorkspaceBtn
+                      : t.openIntakeBtn}
                 </button>
               </form>
 
@@ -763,7 +778,7 @@ export default function Home() {
                     disabled={submitting}
                     className="w-full rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-slate-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/10 disabled:opacity-60"
                   >
-                    + Create new project &amp; share intake link
+                    {t.createProject}
                   </button>
                 </div>
               )}
@@ -782,7 +797,7 @@ export default function Home() {
       </button>
 
       <footer className="relative z-10 py-8 text-center text-xs text-slate-500">
-        Team Ctrl Alt Elite · BriefReady · Proof or Ask
+        {t.footerText}
       </footer>
     </div>
   );

@@ -6,6 +6,7 @@ import type {
   UpdateRequirementResponse,
 } from '../../shared/api.ts';
 import type { Requirement, Session, Status, Task } from '../../shared/types.ts';
+import { ClientDoubtBot } from '../components/ClientDoubtBot.tsx';
 import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { RequirementsMindMap } from '../components/RequirementsMindMap.tsx';
 import { Starfield } from '../components/Starfield.tsx';
@@ -86,6 +87,7 @@ export default function Workspace() {
   const [editError, setEditError] = useState<string | null>(null);
 
   const [frozen, setFrozen] = useState(false);
+  const [frozenAt, setFrozenAt] = useState<string | null>(null);
   const [newRequestText, setNewRequestText] = useState('');
   const [newRequestError, setNewRequestError] = useState<string | null>(null);
   const [flaggedChanges, setFlaggedChanges] = useState<FlaggedChange[]>([]);
@@ -93,6 +95,34 @@ export default function Workspace() {
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedReplyId, setCopiedReplyId] = useState<string | null>(null);
+  const [copiedQuestionId, setCopiedQuestionId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 2200);
+  }
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setEditingId(null);
+        setSelectedReqId(null);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+  const [taskPriorities, setTaskPriorities] = useState<Record<string, 'High' | 'Medium' | 'Low'>>({
+    'task-1': 'High',
+    'task-2': 'Medium',
+    'task-3': 'High',
+    'task-4': 'High',
+    'task-5': 'Medium',
+    'task-6': 'Low',
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -152,6 +182,12 @@ export default function Workspace() {
     () => session?.requirements.find((r) => r.id === selectedReqId) ?? null,
     [session, selectedReqId],
   );
+
+  const clarityScore = useMemo(() => {
+    if (!session || session.requirements.length === 0) return 0;
+    const confirmed = session.requirements.filter((r) => r.status === 'CONFIRMED').length;
+    return Math.round((confirmed / session.requirements.length) * 100);
+  }, [session]);
 
   const progress = useMemo(() => {
     if (!session || session.tasks.length === 0) return { done: 0, total: 0, percent: 0 };
@@ -283,6 +319,7 @@ export default function Workspace() {
     try {
       await navigator.clipboard.writeText(draftUpdate(session));
       setCopied(true);
+      showToast('Update copied to clipboard');
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
@@ -295,6 +332,7 @@ export default function Workspace() {
     try {
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
+      showToast('Client invite link copied');
       window.setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       setCopiedLink(false);
@@ -310,6 +348,49 @@ export default function Workspace() {
     } catch {
       setCopiedReplyId(null);
     }
+  }
+
+  async function handleCopyQuestion(req: Requirement) {
+    if (!req.clarificationQuestion) return;
+    try {
+      await navigator.clipboard.writeText(req.clarificationQuestion);
+      setCopiedQuestionId(req.id);
+      window.setTimeout(() => setCopiedQuestionId(null), 2000);
+    } catch {
+      setCopiedQuestionId(null);
+    }
+  }
+
+  function handleExportMarkdown() {
+    if (!session) return;
+    const confirmed = session.requirements.filter((r) => r.status === 'CONFIRMED');
+    const unclear = session.requirements.filter((r) => r.status === 'UNCLEAR');
+    const missing = session.requirements.filter((r) => r.status === 'MISSING');
+    const md = [
+      `# BriefReady Project Brief (${frozen ? 'Frozen v1' : 'Draft'})`,
+      '',
+      `Progress: ${progress.done}/${progress.total} tasks (${progress.percent}%)`,
+      '',
+      '## Confirmed Requirements',
+      ...confirmed.map((r) => `- **${r.category}**: ${r.value}${r.exactQuote ? ` ("${r.exactQuote}")` : ''}`),
+      '',
+      '## Unclear Requirements',
+      ...unclear.map((r) => `- **${r.category}**: ${r.value}`),
+      '',
+      '## Missing Requirements',
+      ...missing.map((r) => `- **${r.category}**: ${r.value}`),
+      '',
+      '## Tasks',
+      ...session.tasks.map((task) => `- [${task.state === 'done' ? 'x' : ' '}] ${task.title} (${task.state})`),
+    ].join('\n');
+
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'briefready-brief.md';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   const t = TRANSLATIONS[lang];
@@ -364,8 +445,11 @@ export default function Workspace() {
             <button
               type="button"
               onClick={() => {
-                setFrozen((prev) => !prev);
+                const next = !frozen;
+                setFrozen(next);
+                setFrozenAt(next ? new Date().toLocaleString() : null);
                 setEditingId(null);
+                showToast(next ? 'Brief v1 frozen' : 'Brief unfrozen');
               }}
               disabled={!session}
               className={`inline-flex items-center rounded-xl border px-3.5 py-2 text-xs font-semibold backdrop-blur-md transition disabled:opacity-50 ${
@@ -378,9 +462,17 @@ export default function Workspace() {
             </button>
             <button
               type="button"
+              onClick={handleExportMarkdown}
+              disabled={!session}
+              className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 backdrop-blur-md transition hover:bg-white/12 disabled:opacity-50"
+            >
+              Export .md
+            </button>
+            <button
+              type="button"
               onClick={handleCopyUpdate}
               disabled={!session}
-              className="inline-flex items-center rounded-xl border border-pink-500/55 bg-white/[0.08] px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-pink-500/25 disabled:opacity-50"
+              className="btn-premium inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
             >
               {copied ? 'Update copied!' : t.copyUpdate}
             </button>
@@ -413,23 +505,26 @@ export default function Workspace() {
                 role="status"
                 className="rounded-xl border border-amber-400/35 bg-amber-500/15 px-4 py-3 text-sm text-amber-200 backdrop-blur-md"
               >
-                <span className="font-semibold">Brief is frozen.</span> Editing
-                existing requirements is locked. New requests added below will
-                be flagged as scope changes.
+              {t.frozenBanner}
+{frozenAt && (
+  <span className="ml-2 text-xs text-amber-300/80">
+    (Frozen at {frozenAt} · Clarity: {clarityScore}%)
+  </span>
+)}
               </div>
             )}
 
-            <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
+            <section className="glass-card rounded-2xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-white">
-                    Project progress
+                    {t.projectProgress}
                   </h2>
-                  <p className="text-xs text-slate-400">
-                    {progress.done} of {progress.total} tasks completed
+                  <p className="text-xs tabular-nums text-slate-400">
+                    {progress.done} / {progress.total} {t.tasksCompleted}
                   </p>
                 </div>
-                <span className="text-sm font-bold text-pink-300">
+                <span className="text-sm font-bold tabular-nums text-pink-300">
                   {progress.percent}%
                 </span>
               </div>
@@ -451,10 +546,10 @@ export default function Workspace() {
               <aside className="lg:col-span-4">
                 <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
                   <h2 className="text-sm font-semibold text-white">
-                    Original message
+                    {t.originalMessage}
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-400">
-                    Click a requirement to highlight its exact quote here.
+                    {t.originalMessageSub}
                   </p>
 
                   {selectedRequirement && !selectedRequirement.exactQuote && (
@@ -611,13 +706,27 @@ export default function Workspace() {
                                           &ldquo;{req.exactQuote}&rdquo;
                                         </p>
                                       )}
-                                      <div className="mt-2 flex items-center justify-between gap-2">
+                                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                                         <StatusBadge status={req.status} />
-                                        {isSelected && (
-                                          <span className="text-[11px] font-medium text-amber-300">
-                                            Highlighted
-                                          </span>
-                                        )}
+                                        <div className="flex items-center gap-2">
+                                          {req.clarificationQuestion && req.status !== 'CONFIRMED' && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                void handleCopyQuestion(req);
+                                              }}
+                                              className="rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-slate-200 hover:bg-white/15"
+                                            >
+                                              {copiedQuestionId === req.id ? 'Copied!' : 'Copy question'}
+                                            </button>
+                                          )}
+                                          {isSelected && (
+                                            <span className="text-[11px] font-medium text-amber-300">
+                                              Highlighted
+                                            </span>
+                                          )}
+                                        </div>
                                       </div>
                                     </>
                                   )}
@@ -636,11 +745,10 @@ export default function Workspace() {
             <div className="grid gap-6 lg:grid-cols-2">
               <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
                 <h2 className="text-sm font-semibold text-white">
-                  New request
+                  {t.newRequestTitle}
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Log a new client message. If frozen, it is flagged as a scope
-                  change.
+                  {t.newRequestSub}
                 </p>
                 <label htmlFor="new-request-input" className="sr-only">
                   New client request
@@ -666,14 +774,14 @@ export default function Workspace() {
                   onClick={handleAddNewRequest}
                   className="mt-3 inline-flex items-center rounded-xl border border-pink-500/50 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-white transition hover:bg-pink-500/25"
                 >
-                  Flag request
+                  {t.flagRequestBtn}
                 </button>
               </section>
 
               <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-white">
-                    Flagged changes
+                    {t.flaggedChangesTitle}
                   </h2>
                   <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
                     {flaggedChanges.length}
@@ -742,10 +850,10 @@ export default function Workspace() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-white">
-                    Task checklist
+                    {t.taskChecklist}
                   </h2>
                   <p className="text-xs text-slate-400">
-                    Check off tasks as work moves forward to update the progress bar.
+                    {t.taskChecklistSub}
                   </p>
                 </div>
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
@@ -782,7 +890,22 @@ export default function Workspace() {
                             {task.title}
                           </span>
                         </label>
-                        <div className="pl-7 sm:pl-0">
+                        <div className="flex items-center gap-2 pl-7 sm:pl-0">
+                          <select
+                            aria-label={`Priority for ${task.title}`}
+                            value={taskPriorities[task.id] ?? 'Medium'}
+                            onChange={(e) =>
+                              setTaskPriorities((prev) => ({
+                                ...prev,
+                                [task.id]: e.target.value as 'High' | 'Medium' | 'Low',
+                              }))
+                            }
+                            className="rounded-lg border border-white/15 bg-black/40 px-2 py-1 text-xs font-medium text-pink-200 focus:border-pink-400 focus:outline-none"
+                          >
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                          </select>
                           <select
                             aria-label={`Status for ${task.title}`}
                             value={task.state}
@@ -806,10 +929,10 @@ export default function Workspace() {
             <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
               <div className="mb-3">
                 <h2 className="text-sm font-semibold text-white">
-                  Verified requirements mind map
+                  {t.mindMap}
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Built from confirmed requirements, grouped by category.
+                  {t.mindMapSub}
                 </p>
               </div>
               <RequirementsMindMap
@@ -820,6 +943,18 @@ export default function Workspace() {
           </>
         )}
       </main>
+
+      <ClientDoubtBot session={session} />
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="glass-card fixed right-5 bottom-5 z-50 rounded-xl border-pink-500/40 px-4 py-2.5 text-xs font-semibold text-white"
+        >
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
