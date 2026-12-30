@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
 import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
@@ -204,40 +204,115 @@ const ROLE_CONTENT: Record<
   },
 };
 
-const OUTCOME_EXAMPLES = [
-  {
-    id: 'confirmed',
-    badge: 'CONFIRMED',
-    badgeClass: 'bg-emerald-500/20 text-emerald-300',
-    rowClass: 'border-emerald-400/30 bg-emerald-500/10',
-    label: '5 pages',
-    detail: 'Explicitly stated in client message ("5 pages"). Ready for deliverables.',
-  },
-  {
-    id: 'unclear',
-    badge: 'UNCLEAR',
-    badgeClass: 'bg-amber-500/20 text-amber-300',
-    rowClass: 'border-amber-400/30 bg-amber-500/10',
-    label: 'Deadline: "ASAP"',
-    detail: 'Vague timeframe. BriefReady asks: "What exact launch date do you need?"',
-  },
-  {
-    id: 'missing',
-    badge: 'MISSING',
-    badgeClass: 'bg-rose-500/20 text-rose-300',
-    rowClass: 'border-rose-400/30 bg-rose-500/10',
-    label: 'Page names',
-    detail: 'Not mentioned yet. Marked Missing—never guessed or invented.',
-  },
-];
-
 export default function Home() {
   const navigate = useNavigate();
 
   const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [role, setRole] = useState<Role>('freelancer');
   const [roleChosen, setRoleChosen] = useState(false);
-  const [selectedOutcome, setSelectedOutcome] = useState<string>('confirmed');
+  const [beamTab, setBeamTab] = useState<'gatekeeper' | 'shield'>('gatekeeper');
+  const [beamFocus, setBeamFocus] = useState<'pages' | 'asap' | 'missing'>('pages');
+
+  const beamContainerRef = useRef<HTMLDivElement | null>(null);
+  const pagesWordRef = useRef<HTMLElement | null>(null);
+  const asapWordRef = useRef<HTMLElement | null>(null);
+  const missingWordRef = useRef<HTMLElement | null>(null);
+  const confirmedCardRef = useRef<HTMLButtonElement | null>(null);
+  const unclearCardRef = useRef<HTMLButtonElement | null>(null);
+  const missingCardRef = useRef<HTMLButtonElement | null>(null);
+
+  const [beamPaths, setBeamPaths] = useState<{
+    width: number;
+    height: number;
+    pages: string;
+    pagesStart: { x: number; y: number } | null;
+    asap: string;
+    asapStart: { x: number; y: number } | null;
+    missing: string;
+    missingStart: { x: number; y: number } | null;
+  }>({
+    width: 0,
+    height: 0,
+    pages: '',
+    pagesStart: null,
+    asap: '',
+    asapStart: null,
+    missing: '',
+    missingStart: null,
+  });
+
+  const measureBeams = useCallback(() => {
+    const container = beamContainerRef.current;
+    const pagesWord = pagesWordRef.current;
+    const asapWord = asapWordRef.current;
+    const missingWord = missingWordRef.current;
+    const confirmedCard = confirmedCardRef.current;
+    const unclearCard = unclearCardRef.current;
+    const missingCard = missingCardRef.current;
+
+    if (
+      !container ||
+      !pagesWord ||
+      !asapWord ||
+      !missingWord ||
+      !confirmedCard ||
+      !unclearCard ||
+      !missingCard
+    ) {
+      return;
+    }
+
+    const cRect = container.getBoundingClientRect();
+    const toLocal = (rect: DOMRect, xRatio: number, yRatio: number) => ({
+      x: rect.left - cRect.left + rect.width * xRatio,
+      y: rect.top - cRect.top + rect.height * yRatio,
+    });
+
+    const pStart = toLocal(pagesWord.getBoundingClientRect(), 0.5, 1);
+    const pEnd = toLocal(confirmedCard.getBoundingClientRect(), 0.5, 0);
+    const pMidY = (pStart.y + pEnd.y) / 2;
+    const pagesPath = `M ${pStart.x} ${pStart.y} C ${pStart.x} ${pMidY}, ${pEnd.x} ${pMidY}, ${pEnd.x} ${pEnd.y}`;
+
+    const aStart = toLocal(asapWord.getBoundingClientRect(), 0.5, 1);
+    const aEnd = toLocal(unclearCard.getBoundingClientRect(), 0.5, 0);
+    const aMidY = (aStart.y + aEnd.y) / 2;
+    const asapPath = `M ${aStart.x} ${aStart.y} C ${aStart.x} ${aMidY}, ${aEnd.x} ${aMidY}, ${aEnd.x} ${aEnd.y}`;
+
+    const mStart = toLocal(missingWord.getBoundingClientRect(), 0.5, 1);
+    const mEnd = toLocal(missingCard.getBoundingClientRect(), 0.5, 0);
+    const mMidY = (mStart.y + mEnd.y) / 2;
+    const missingPath = `M ${mStart.x} ${mStart.y} C ${mStart.x} ${mMidY}, ${mEnd.x} ${mMidY}, ${mEnd.x} ${mEnd.y}`;
+
+    setBeamPaths({
+      width: cRect.width,
+      height: cRect.height,
+      pages: pagesPath,
+      pagesStart: pStart,
+      asap: asapPath,
+      asapStart: aStart,
+      missing: missingPath,
+      missingStart: mStart,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!roleChosen || beamTab !== 'gatekeeper') return;
+    const raf = window.requestAnimationFrame(measureBeams);
+    const container = beamContainerRef.current;
+    const observer =
+      typeof ResizeObserver !== 'undefined' && container
+        ? new ResizeObserver(measureBeams)
+        : null;
+    if (observer && container) {
+      observer.observe(container);
+    }
+    window.addEventListener('resize', measureBeams);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', measureBeams);
+      observer?.disconnect();
+    };
+  }, [roleChosen, beamTab, measureBeams]);
   const [activeStep, setActiveStep] = useState<number>(0);
   const [nearBottom, setNearBottom] = useState(false);
 
@@ -339,8 +414,6 @@ export default function Home() {
 
   const content = ROLE_CONTENT[role];
   const t = TRANSLATIONS[lang];
-  const activeOutcome =
-    OUTCOME_EXAMPLES.find((o) => o.id === selectedOutcome) ?? OUTCOME_EXAMPLES[0];
 
   if (!roleChosen) {
     return (
@@ -560,127 +633,391 @@ export default function Home() {
         </div>
       </header>
 
-      {/* PAGE 1: Hero + Interactive Preview (No Login Form Here!) */}
+      {/* PAGE 1: The Living Quote Beam Hero (matching cosmic theme!) */}
       <section id="top" className="relative z-10">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="space-y-6 lg:col-span-6">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:min-h-[calc(100vh-68px)] lg:grid-cols-12 lg:gap-12 lg:py-8">
+          {/* Left: Sharp, punchy copy */}
+          <div className="space-y-6 lg:col-span-5">
             <Reveal>
-              <p className="inline-flex items-center gap-2 rounded-full border border-pink-500/35 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300 backdrop-blur-md">
-                <span className="h-1.5 w-1.5 rounded-full bg-pink-400" />
-                {role === 'freelancer' ? t.freelancerEyebrow : t.clientEyebrow}
-              </p>
-            </Reveal>
-
-            <Reveal delayMs={80}>
-              <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
-                {role === 'freelancer'
-                  ? t.freelancerHeadlineTop
-                  : t.clientHeadlineTop}
-                <br />
-                <span className="bg-gradient-to-r from-pink-300 via-fuchsia-200 to-violet-200 bg-clip-text text-transparent">
-                  {role === 'freelancer'
-                    ? t.freelancerHeadlineAccent
-                    : t.clientHeadlineAccent}
-                </span>
-              </h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                {role === 'freelancer' ? t.freelancerSubtitle : t.clientSubtitle}
-              </p>
-            </Reveal>
-
-            <Reveal delayMs={140}>
-              <div className="border-l-4 border-pink-500 pl-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-pink-300">
-                  {role === 'freelancer'
-                    ? t.freelancerCalloutLabel
-                    : t.clientCalloutLabel}
-                </p>
-                <p className="mt-0.5 text-base font-semibold text-white underline decoration-pink-500/60 underline-offset-4">
-                  {role === 'freelancer'
-                    ? t.freelancerCalloutText
-                    : t.clientCalloutText}
-                </p>
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 font-mono text-[11px] font-semibold tracking-widest text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.2)] backdrop-blur-md">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
+                {role === 'freelancer' ? 'PROOF OR ASK' : 'GUIDED INTAKE'}
               </div>
             </Reveal>
 
-            <Reveal delayMs={180}>
-              <div className="flex flex-wrap gap-3 pt-2">
-                <a
-                  href="#outcomes"
-                  className="rounded-xl border border-pink-500/50 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25 hover:shadow-[0_0_24px_rgba(236,72,153,0.35)]"
+            <Reveal delayMs={60}>
+              <h1 className="text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl xl:text-[3.35rem]">
+                {role === 'freelancer' ? (
+                  <>
+                    Stop building from
+                    <br />
+                    <span className="text-amber-300/80 line-through decoration-rose-400/80 decoration-2">
+                      &ldquo;modern, ASAP.&rdquo;
+                    </span>
+                    <br />
+                    <span className="bg-gradient-to-r from-emerald-300 via-cyan-200 to-pink-300 bg-clip-text text-transparent">
+                      Start with verified scope.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {t.clientHeadlineTop}
+                    <br />
+                    <span className="bg-gradient-to-r from-emerald-300 via-cyan-200 to-pink-300 bg-clip-text text-transparent">
+                      {t.clientHeadlineAccent}
+                    </span>
+                  </>
+                )}
+              </h1>
+              <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-300">
+                {role === 'freelancer'
+                  ? 'Every requirement links to a client\u2019s exact words. Everything else gets asked\u2014never guessed.'
+                  : t.clientSubtitle}
+              </p>
+            </Reveal>
+
+            <Reveal delayMs={120}>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={
+                    role === 'freelancer'
+                      ? handleNewProject
+                      : () => navigate('/intake/demo-intake')
+                  }
+                  className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-pink-500 to-fuchsia-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_0_28px_rgba(236,72,153,0.4)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110"
                 >
-                  {t.seeHowItWorks}
-                </a>
-                <a
-                  href="#login-window"
-                  className="rounded-xl border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-slate-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/10"
+                  {role === 'freelancer'
+                    ? 'Start Verified Brief \u2192'
+                    : 'Start Guided Intake \u2192'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      role === 'freelancer'
+                        ? '/workspace/demo-workspace'
+                        : '/intake/demo-intake',
+                    )
+                  }
+                  className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/[0.05] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/10"
                 >
-                  {t.jumpToSignIn}
-                </a>
+                  Try Live Demo
+                </button>
               </div>
             </Reveal>
           </div>
 
-          {/* Interactive "One Request. Three Outcomes." Card */}
-          <div className="lg:col-span-6">
-            <Reveal delayMs={140}>
-              <div className="rounded-2xl border border-white/15 bg-white/[0.045] p-5 shadow-[0_0_45px_rgba(219,39,119,0.12)] backdrop-blur-xl sm:p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-pink-300">
-                    {t.interactiveDemoTitle}
-                  </p>
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-slate-300">
-                    {t.livePreview}
-                  </span>
-                </div>
+          {/* Right: The Living Quote Beam (Visual Centerpiece) */}
+          <div className="lg:col-span-7">
+            <Reveal delayMs={120}>
+              <div className="relative">
+                {/* Ambient cosmic glow */}
+                <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-emerald-500/15 via-fuchsia-500/15 to-pink-500/20 blur-3xl" />
 
-                <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur-md">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    {t.clientRequestLabel}
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-white">
-                    {t.sampleRequestQuote}
-                  </p>
-                </div>
+                <div className="relative rounded-3xl border border-white/15 bg-black/25 p-5 shadow-[0_24px_90px_rgba(0,0,0,0.4)] backdrop-blur-md sm:p-7">
+                  {/* Top Switch */}
+                  <div className="flex items-center justify-between gap-2 pb-5">
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-300">
+                      {beamTab === 'gatekeeper'
+                        ? 'Living Quote Beam'
+                        : 'Scope Creep Shield'}
+                    </span>
 
-                <div className="my-2.5 flex justify-center text-pink-400" aria-hidden="true">
-                  ↓
-                </div>
-
-                <div className="space-y-2">
-                  {OUTCOME_EXAMPLES.map((item) => {
-                    const isActive = item.id === selectedOutcome;
-                    return (
+                    <div className="flex items-center gap-1 rounded-xl border border-white/15 bg-black/35 p-1">
                       <button
-                        key={item.id}
                         type="button"
-                        onClick={() => setSelectedOutcome(item.id)}
-                        className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left backdrop-blur-sm transition duration-200 ${
-                          item.rowClass
-                        } ${
-                          isActive
-                            ? 'scale-[1.01] ring-1 ring-white/40'
-                            : 'opacity-80 hover:opacity-100'
+                        onClick={() => setBeamTab('gatekeeper')}
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                          beamTab === 'gatekeeper'
+                            ? 'bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400/50'
+                            : 'text-slate-400 hover:text-white'
                         }`}
                       >
-                        <span
-                          className={`w-24 shrink-0 rounded-md px-2 py-0.5 text-center text-[11px] font-bold ${item.badgeClass}`}
-                        >
-                          {item.badge}
-                        </span>
-                        <span className="text-sm font-medium text-slate-100">
-                          {item.label}
-                        </span>
+                        Gatekeeper
                       </button>
-                    );
-                  })}
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => setBeamTab('shield')}
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                          beamTab === 'shield'
+                            ? 'bg-amber-500/30 text-amber-100 ring-1 ring-amber-400/50'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        Scope Shield
+                      </button>
+                    </div>
+                  </div>
 
-                <div className="mt-3 rounded-xl border border-white/10 bg-black/35 px-3.5 py-2.5 text-xs text-slate-300">
-                  <span className="font-semibold text-pink-300">
-                    {activeOutcome.badge}:{' '}
-                  </span>
-                  {activeOutcome.detail}
+                  {beamTab === 'gatekeeper' ? (
+                    <div ref={beamContainerRef} className="relative">
+                      {/* Dynamic SVG Connectors measured via refs + getBoundingClientRect() */}
+                      {beamPaths.width > 0 && (
+                        <svg
+                          width={beamPaths.width}
+                          height={beamPaths.height}
+                          viewBox={`0 0 ${beamPaths.width} ${beamPaths.height}`}
+                          className="pointer-events-none absolute inset-0 z-10 hidden overflow-visible sm:block"
+                          aria-hidden="true"
+                        >
+                          <defs>
+                            <filter id="glowEmerald" x="-50%" y="-50%" width="200%" height="200%">
+                              <feGaussianBlur stdDeviation="3.5" result="blur" />
+                              <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                              </feMerge>
+                            </filter>
+                            <filter id="glowAmber" x="-50%" y="-50%" width="200%" height="200%">
+                              <feGaussianBlur stdDeviation="3.5" result="blur" />
+                              <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                              </feMerge>
+                            </filter>
+                            <filter id="glowRose" x="-50%" y="-50%" width="200%" height="200%">
+                              <feGaussianBlur stdDeviation="3" result="blur" />
+                              <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                              </feMerge>
+                            </filter>
+                          </defs>
+
+                          {/* Green curve: bottom-center of "5-page" -> top-center of CONFIRMED card */}
+                          {beamPaths.pages && (
+                            <path
+                              d={beamPaths.pages}
+                              fill="none"
+                              stroke="#34d399"
+                              strokeWidth={beamFocus === 'pages' ? 2.6 : 1.5}
+                              strokeOpacity={beamFocus === 'pages' ? 1 : 0.35}
+                              filter={beamFocus === 'pages' ? 'url(#glowEmerald)' : undefined}
+                              className="transition-all duration-200"
+                            />
+                          )}
+                          {beamPaths.pagesStart && (
+                            <circle
+                              cx={beamPaths.pagesStart.x}
+                              cy={beamPaths.pagesStart.y}
+                              r={beamFocus === 'pages' ? 4 : 2.5}
+                              fill="#34d399"
+                              fillOpacity={beamFocus === 'pages' ? 1 : 0.6}
+                              filter={beamFocus === 'pages' ? 'url(#glowEmerald)' : undefined}
+                            />
+                          )}
+
+                          {/* Amber curve: bottom-center of "ASAP" -> top-center of UNCLEAR card */}
+                          {beamPaths.asap && (
+                            <path
+                              d={beamPaths.asap}
+                              fill="none"
+                              stroke="#fbbf24"
+                              strokeWidth={beamFocus === 'asap' ? 2.6 : 1.5}
+                              strokeOpacity={beamFocus === 'asap' ? 1 : 0.35}
+                              filter={beamFocus === 'asap' ? 'url(#glowAmber)' : undefined}
+                              className="transition-all duration-200"
+                            />
+                          )}
+                          {beamPaths.asapStart && (
+                            <circle
+                              cx={beamPaths.asapStart.x}
+                              cy={beamPaths.asapStart.y}
+                              r={beamFocus === 'asap' ? 4 : 2.5}
+                              fill="#fbbf24"
+                              fillOpacity={beamFocus === 'asap' ? 1 : 0.6}
+                              filter={beamFocus === 'asap' ? 'url(#glowAmber)' : undefined}
+                            />
+                          )}
+
+                          {/* Red dashed curve: bottom-center of "pages later" -> top-center of MISSING card */}
+                          {beamPaths.missing && (
+                            <path
+                              d={beamPaths.missing}
+                              fill="none"
+                              stroke="#fb7185"
+                              strokeWidth={beamFocus === 'missing' ? 2.6 : 1.5}
+                              strokeDasharray="5 5"
+                              strokeOpacity={beamFocus === 'missing' ? 1 : 0.35}
+                              filter={beamFocus === 'missing' ? 'url(#glowRose)' : undefined}
+                              className="transition-all duration-200"
+                            />
+                          )}
+                          {beamPaths.missingStart && (
+                            <circle
+                              cx={beamPaths.missingStart.x}
+                              cy={beamPaths.missingStart.y}
+                              r={beamFocus === 'missing' ? 4 : 2.5}
+                              fill="#fb7185"
+                              fillOpacity={beamFocus === 'missing' ? 1 : 0.6}
+                              filter={beamFocus === 'missing' ? 'url(#glowRose)' : undefined}
+                            />
+                          )}
+                        </svg>
+                      )}
+
+                      {/* Single Balanced Client Message Bubble */}
+                      <div className="relative z-0 rounded-2xl border border-white/15 bg-black/30 px-5 py-4 text-center text-[15px] leading-relaxed text-white sm:text-base">
+                        &ldquo;Build a{' '}
+                        <mark
+                          ref={pagesWordRef}
+                          onMouseEnter={() => setBeamFocus('pages')}
+                          onClick={() => setBeamFocus('pages')}
+                          className={`cursor-pointer rounded px-1.5 py-0.5 font-semibold transition duration-200 ${
+                            beamFocus === 'pages'
+                              ? 'bg-emerald-400/30 text-emerald-100 ring-1 ring-emerald-300 shadow-[0_0_20px_rgba(52,211,153,0.55)]'
+                              : 'bg-emerald-400/15 text-emerald-200'
+                          }`}
+                        >
+                          5-page site
+                        </mark>
+                        , launch{' '}
+                        <mark
+                          ref={asapWordRef}
+                          onMouseEnter={() => setBeamFocus('asap')}
+                          onClick={() => setBeamFocus('asap')}
+                          className={`cursor-pointer rounded px-1.5 py-0.5 font-semibold transition duration-200 ${
+                            beamFocus === 'asap'
+                              ? 'bg-amber-400/30 text-amber-100 ring-1 ring-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.55)]'
+                              : 'bg-amber-400/15 text-amber-200'
+                          }`}
+                        >
+                          ASAP
+                        </mark>
+                        , and I&rsquo;ll send{' '}
+                        <mark
+                          ref={missingWordRef}
+                          onMouseEnter={() => setBeamFocus('missing')}
+                          onClick={() => setBeamFocus('missing')}
+                          className={`cursor-pointer rounded px-1.5 py-0.5 font-semibold transition duration-200 ${
+                            beamFocus === 'missing'
+                              ? 'bg-rose-400/30 text-rose-100 ring-1 ring-rose-300 shadow-[0_0_20px_rgba(251,113,133,0.55)]'
+                              : 'bg-rose-400/15 text-rose-200'
+                          }`}
+                        >
+                          pages later
+                        </mark>
+                        .&rdquo;
+                      </div>
+
+                      {/* Spacer for dynamic SVG curves */}
+                      <div className="h-6 sm:h-16" aria-hidden="true" />
+
+                      {/* 3 Aligned Translucent Proof Nodes */}
+                      <div className="relative z-20 grid gap-3 sm:grid-cols-3">
+                        <button
+                          ref={confirmedCardRef}
+                          type="button"
+                          onMouseEnter={() => setBeamFocus('pages')}
+                          onClick={() => setBeamFocus('pages')}
+                          className={`rounded-2xl border p-4 text-left backdrop-blur-md transition duration-200 ${
+                            beamFocus === 'pages'
+                              ? 'border-emerald-400/70 bg-emerald-500/[0.14] shadow-[0_0_28px_rgba(52,211,153,0.3)]'
+                              : 'border-emerald-400/20 bg-emerald-500/[0.04] hover:border-emerald-400/45'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
+                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                              Confirmed
+                            </span>
+                          </div>
+                          <p className="mt-2 text-sm font-bold text-white">
+                            5 pages
+                          </p>
+                          <p className="mt-1 text-[11px] text-emerald-200/80">
+                            Exact quote linked
+                          </p>
+                        </button>
+
+                        <button
+                          ref={unclearCardRef}
+                          type="button"
+                          onMouseEnter={() => setBeamFocus('asap')}
+                          onClick={() => setBeamFocus('asap')}
+                          className={`rounded-2xl border p-4 text-left backdrop-blur-md transition duration-200 ${
+                            beamFocus === 'asap'
+                              ? 'border-amber-400/70 bg-amber-500/[0.14] shadow-[0_0_28px_rgba(251,191,36,0.3)]'
+                              : 'border-amber-400/20 bg-amber-500/[0.04] hover:border-amber-400/45'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]" />
+                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                              Unclear
+                            </span>
+                          </div>
+                          <p className="mt-2 text-sm font-bold text-white">
+                            &ldquo;ASAP&rdquo;
+                          </p>
+                          <p className="mt-1 text-[11px] text-amber-200/80">
+                            Asks: Exact date?
+                          </p>
+                        </button>
+
+                        <button
+                          ref={missingCardRef}
+                          type="button"
+                          onMouseEnter={() => setBeamFocus('missing')}
+                          onClick={() => setBeamFocus('missing')}
+                          className={`rounded-2xl border border-dashed p-4 text-left backdrop-blur-md transition duration-200 ${
+                            beamFocus === 'missing'
+                              ? 'border-rose-400/70 bg-rose-500/[0.14] shadow-[0_0_28px_rgba(251,113,133,0.28)]'
+                              : 'border-rose-400/30 bg-rose-500/[0.04] hover:border-rose-400/55'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="h-2.5 w-2.5 rounded-full bg-rose-400 shadow-[0_0_10px_#fb7185]" />
+                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                              Missing
+                            </span>
+                          </div>
+                          <p className="mt-2 text-sm font-bold text-white">
+                            Page names
+                          </p>
+                          <p className="mt-1 text-[11px] text-rose-200/80">
+                            Not supplied yet
+                          </p>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {/* Frozen Brief v1 */}
+                      <div className="flex items-center justify-between rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-5 py-4 shadow-[0_0_28px_rgba(52,211,153,0.12)]">
+                        <div>
+                          <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                            Brief v1 · Frozen
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-white">
+                            5 pages · Contact form · Confirmed launch date
+                          </p>
+                        </div>
+                        <span className="rounded-full border border-emerald-400/30 bg-emerald-400/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+                          Locked
+                        </span>
+                      </div>
+
+                      {/* Incoming Scope Creep */}
+                      <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-500/15 to-rose-500/15 p-5 shadow-[0_0_32px_rgba(251,191,36,0.15)]">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-200">
+                            Incoming client message
+                          </span>
+                          <span className="rounded-full border border-rose-400/40 bg-rose-500/25 px-2.5 py-0.5 font-mono text-[10px] font-bold text-rose-100">
+                            + PHASE 2 ADDITION
+                          </span>
+                        </div>
+                        <p className="mt-3 text-lg font-semibold text-white">
+                          &ldquo;Also add online booking.&rdquo;
+                        </p>
+                        <p className="mt-2 text-xs text-amber-100/80">
+                          Flagged outside frozen Brief v1 — estimate &amp; approve before building.
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </Reveal>
