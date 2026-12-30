@@ -236,6 +236,7 @@ export default function Home() {
 
   const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [role, setRole] = useState<Role>('freelancer');
+  const [roleChosen, setRoleChosen] = useState(false);
   const [selectedOutcome, setSelectedOutcome] = useState<string>('confirmed');
   const [activeStep, setActiveStep] = useState<number>(0);
   const [nearBottom, setNearBottom] = useState(false);
@@ -340,6 +341,167 @@ export default function Home() {
   const t = TRANSLATIONS[lang];
   const activeOutcome =
     OUTCOME_EXAMPLES.find((o) => o.id === selectedOutcome) ?? OUTCOME_EXAMPLES[0];
+
+  if (!roleChosen) {
+    return (
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-12 text-slate-100">
+        <Starfield />
+
+        {/* Ambient cosmic nebula orbs & orbital rings */}
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-fuchsia-600/25 blur-[120px] animate-pulse" />
+          <div className="absolute -bottom-28 -right-20 h-[28rem] w-[28rem] rounded-full bg-emerald-500/20 blur-[130px] animate-pulse" />
+          <div className="absolute left-1/2 top-1/2 h-[36rem] w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]" />
+          <div className="absolute left-1/2 top-1/2 h-[52rem] w-[52rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-pink-400/[0.07]" />
+          <div className="absolute left-1/2 top-1/2 h-[68rem] w-[68rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-emerald-400/[0.05]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(6,5,10,0.75)_100%)]" />
+        </div>
+
+        {/* Language switcher */}
+        <div className="fixed right-4 top-4 z-20 sm:right-6 sm:top-6">
+          <LanguageSwitcher lang={lang} onChange={handleLangChange} />
+        </div>
+
+        {/* Main portal */}
+        <div className="relative z-10 w-full max-w-4xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-1.5 text-xs font-medium tracking-wide text-pink-200 shadow-[0_0_24px_rgba(236,72,153,0.2)] backdrop-blur-md">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
+            BriefReady · AI Scope Gatekeeper · 6 Languages
+          </div>
+
+          <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-6xl">
+            Enter as a{' '}
+            <span className="bg-gradient-to-r from-pink-400 via-fuchsia-300 to-emerald-300 bg-clip-text text-transparent">
+              Freelancer
+            </span>
+            <br className="hidden sm:block" /> or a{' '}
+            <span className="bg-gradient-to-r from-emerald-300 via-cyan-300 to-pink-400 bg-clip-text text-transparent">
+              Client
+            </span>
+            ?
+          </h1>
+
+          <p className="mx-auto mt-4 max-w-xl text-sm text-slate-300/90 sm:text-base">
+            Pick your portal. BriefReady adapts the entire workflow, proof checks,
+            and live workspace around your role.
+          </p>
+
+          <div className="mt-10 grid gap-6 sm:grid-cols-2">
+            {/* Freelancer Portal Card */}
+            <button
+              type="button"
+              onClick={() => {
+                selectRole('freelancer');
+                setRoleChosen(true);
+              }}
+              className="group relative rounded-3xl p-[1px] text-left transition duration-300 hover:-translate-y-2 focus:outline-none focus:ring-2 focus:ring-pink-400/70"
+            >
+              <span className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-br from-pink-500/60 via-fuchsia-500/20 to-white/10 opacity-60 transition duration-300 group-hover:opacity-100 group-hover:shadow-[0_0_50px_rgba(236,72,153,0.35)]" />
+              <div className="relative flex h-full flex-col rounded-[23px] bg-[#0b0814]/90 p-7 backdrop-blur-2xl sm:p-8">
+                <div className="flex items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-pink-400/30 bg-pink-500/15 text-pink-300 shadow-[0_0_24px_rgba(236,72,153,0.25)] transition duration-300 group-hover:scale-110">
+                    <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+                    </svg>
+                  </div>
+                  <span className="rounded-full border border-pink-400/30 bg-pink-500/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-pink-200">
+                    Builder Mode
+                  </span>
+                </div>
+
+                <h2 className="mt-6 text-2xl font-bold tracking-tight text-white">
+                  I&apos;m a Freelancer
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                  Turn vague client messages into verified, editable briefs, linked
+                  deliverables, and locked scope.
+                </p>
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
+                    Exact Quote Proof
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
+                    Freeze Scope
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
+                    Mind Map
+                  </span>
+                </div>
+
+                <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-4">
+                  <span className="text-sm font-semibold text-pink-300">
+                    Enter Freelancer Portal
+                  </span>
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-pink-500/20 text-pink-200 transition duration-300 group-hover:translate-x-1 group-hover:bg-pink-500 group-hover:text-white">
+                    →
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            {/* Client Portal Card */}
+            <button
+              type="button"
+              onClick={() => {
+                selectRole('client');
+                setRoleChosen(true);
+              }}
+              className="group relative rounded-3xl p-[1px] text-left transition duration-300 hover:-translate-y-2 focus:outline-none focus:ring-2 focus:ring-emerald-400/70"
+            >
+              <span className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-br from-emerald-400/60 via-cyan-400/20 to-white/10 opacity-60 transition duration-300 group-hover:opacity-100 group-hover:shadow-[0_0_50px_rgba(52,211,153,0.3)]" />
+              <div className="relative flex h-full flex-col rounded-[23px] bg-[#071112]/90 p-7 backdrop-blur-2xl sm:p-8">
+                <div className="flex items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.25)] transition duration-300 group-hover:scale-110">
+                    <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 14h5m-9 6l2.4-2.4A2 2 0 017.8 17H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12.2c0 .9 1.1 1.3 1.7.7z" />
+                    </svg>
+                  </div>
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-emerald-200">
+                    Guided Intake
+                  </span>
+                </div>
+
+                <h2 className="mt-6 text-2xl font-bold tracking-tight text-white">
+                  I&apos;m a Client
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                  Share your vision in plain language and answer quick questions —
+                  no jargon, no surprises, no login needed.
+                </p>
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
+                    No Login Needed
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
+                    AI Doubt Bot
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
+                    Live Progress
+                  </span>
+                </div>
+
+                <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-4">
+                  <span className="text-sm font-semibold text-emerald-300">
+                    Enter Client Portal
+                  </span>
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-200 transition duration-300 group-hover:translate-x-1 group-hover:bg-emerald-500 group-hover:text-white">
+                    →
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <p className="mt-8 text-xs text-slate-400">
+            You can switch roles anytime inside the navigation bar.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen text-slate-100">
