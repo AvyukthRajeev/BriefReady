@@ -10,10 +10,10 @@ export function LoadingState({ label = 'Loading session…' }: { label?: string 
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-12 text-center shadow-xs"
+      className="flex flex-col items-center justify-center rounded-2xl border border-white/12 bg-white/[0.04] px-6 py-14 text-center backdrop-blur-xl"
     >
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
-      <p className="mt-3 text-sm font-medium text-slate-600">{label}</p>
+      <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-pink-400" />
+      <p className="mt-4 text-sm font-medium text-slate-300">{label}</p>
     </div>
   );
 }
@@ -22,15 +22,15 @@ export function ErrorState({ title, description, actionLabel = 'Try again', onAc
   return (
     <div
       role="alert"
-      className="rounded-xl border border-rose-200 bg-rose-50 px-6 py-8 text-center"
+      className="rounded-2xl border border-rose-500/35 bg-rose-500/10 px-6 py-8 text-center backdrop-blur-xl"
     >
-      <h2 className="text-base font-semibold text-rose-900">{title}</h2>
-      <p className="mt-1 text-sm text-rose-700">{description}</p>
+      <h2 className="text-base font-semibold text-rose-200">{title}</h2>
+      <p className="mt-1.5 text-sm text-rose-300/90">{description}</p>
       {onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 inline-flex items-center rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+          className="mt-5 inline-flex items-center rounded-xl border border-rose-400/40 bg-rose-500/20 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-500/30"
         >
           {actionLabel}
         </button>
@@ -41,14 +41,14 @@ export function ErrorState({ title, description, actionLabel = 'Try again', onAc
 
 export function EmptyState({ title, description, actionLabel, onAction }: StatePanelProps) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
-      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
+    <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-10 text-center backdrop-blur-xl">
+      <h3 className="text-sm font-semibold text-slate-200">{title}</h3>
+      <p className="mt-1 text-sm text-slate-400">{description}</p>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          className="mt-4 inline-flex items-center rounded-xl border border-pink-500/45 bg-white/[0.08] px-4 py-2 text-sm font-medium text-white transition hover:bg-pink-500/25"
         >
           {actionLabel}
         </button>

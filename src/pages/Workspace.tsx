@@ -1,11 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Link, useParams } from 'react-router-dom';
+import type {
+  GetSessionResponse,
+  TaskResponse,
+  UpdateRequirementResponse,
+} from '../../shared/api.ts';
 import type { Requirement, Session, Status, Task } from '../../shared/types.ts';
+import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { RequirementsMindMap } from '../components/RequirementsMindMap.tsx';
+import { Starfield } from '../components/Starfield.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel.tsx';
 import { CategoryTag, StatusBadge } from '../components/StatusBadge.tsx';
-import { auth, signInWithGoogle, signOutUser } from '../lib/firebase.ts';
+import { apiFetch } from '../lib/api.ts';
+import {
+  getSavedLang,
+  saveLang,
+  TRANSLATIONS,
+  type LangCode,
+} from '../lib/i18n.ts';
+import { draftUpdate, progress as calcProgress } from '../lib/update.ts';
 import { cloneSampleSession } from '../mocks/sampleSession.ts';
 
 interface FlaggedChange {
@@ -24,19 +37,19 @@ const COLUMN_CONFIG: Array<{
   {
     status: 'CONFIRMED',
     title: 'Confirmed',
-    accent: 'border-t-emerald-500',
+    accent: 'border-t-emerald-400',
     emptyText: 'No confirmed requirements yet.',
   },
   {
     status: 'UNCLEAR',
     title: 'Unclear',
-    accent: 'border-t-amber-500',
+    accent: 'border-t-amber-400',
     emptyText: 'No unclear items remaining.',
   },
   {
     status: 'MISSING',
     title: 'Missing',
-    accent: 'border-t-rose-500',
+    accent: 'border-t-rose-400',
     emptyText: 'No missing requirements.',
   },
 ];
@@ -48,33 +61,25 @@ function renderHighlightedText(text: string, quote: string | null) {
   const matchIndex = lowerText.indexOf(lowerQuote);
   if (matchIndex === -1) return text;
 
-  const before = text.slice(0, matchIndex);
-  const match = text.slice(matchIndex, matchIndex + quote.length);
-  const after = text.slice(matchIndex + quote.length);
-
   return (
     <>
-      {before}
-      <mark className="rounded bg-amber-200/90 px-1 py-0.5 font-medium text-slate-900">
-        {match}
+      {text.slice(0, matchIndex)}
+      <mark className="rounded bg-amber-400/25 px-1 py-0.5 font-medium text-amber-200 ring-1 ring-amber-400/40">
+        {text.slice(matchIndex, matchIndex + quote.length)}
       </mark>
-      {after}
+      {text.slice(matchIndex + quote.length)}
     </>
   );
 }
 
 export default function Workspace() {
   const { token } = useParams();
-  const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [authError, setAuthError] = useState<string | null>(null);
-
+  const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
 
   const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
-
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [editStatus, setEditStatus] = useState<Status>('CONFIRMED');
@@ -86,39 +91,62 @@ export default function Workspace() {
   const [flaggedChanges, setFlaggedChanges] = useState<FlaggedChange[]>([]);
 
   const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedReplyId, setCopiedReplyId] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser);
-      setAuthLoading(false);
-    });
-    return unsubscribe;
-  }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    setLoading(true);
-    setError(null);
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    async function initialLoad() {
       if (!token) {
-        setError('Missing workspace token. Please return home and try again.');
+        setError('Missing workspace token. Please sign in from Home.');
         setLoading(false);
         return;
       }
-      setSession(cloneSampleSession());
-      setLoading(false);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [token, user]);
-
-  async function handleSignIn() {
-    setAuthError(null);
-    try {
-      await signInWithGoogle();
-    } catch {
-      setAuthError('Sign-in failed. Please try again.');
+      setLoading(true);
+      setError(null);
+      try {
+        if (token !== 'demo-workspace') {
+          const res = await apiFetch(`/api/session?token=${encodeURIComponent(token)}`);
+          if (res.ok) {
+            const data = (await res.json()) as GetSessionResponse;
+            if (!cancelled) {
+              setSession(data.session);
+              setLoading(false);
+            }
+            return;
+          }
+        }
+      } catch {
+        // Fallback to sample session
+      }
+      if (!cancelled) {
+        setSession(cloneSampleSession());
+        setLoading(false);
+      }
     }
-  }
+    void initialLoad();
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  // Refresh workspace every 5 seconds without wiping active user drafts
+  useEffect(() => {
+    if (!token || token === 'demo-workspace') return;
+    const interval = window.setInterval(async () => {
+      if (editingId !== null || newRequestText.trim().length > 0) return;
+      try {
+        const res = await apiFetch(`/api/session?token=${encodeURIComponent(token)}`);
+        if (res.ok) {
+          const data = (await res.json()) as GetSessionResponse;
+          setSession(data.session);
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 5000);
+    return () => window.clearInterval(interval);
+  }, [token, editingId, newRequestText]);
 
   const selectedRequirement = useMemo(
     () => session?.requirements.find((r) => r.id === selectedReqId) ?? null,
@@ -129,7 +157,7 @@ export default function Workspace() {
     if (!session || session.tasks.length === 0) return { done: 0, total: 0, percent: 0 };
     const done = session.tasks.filter((t) => t.state === 'done').length;
     const total = session.tasks.length;
-    return { done, total, percent: Math.round((done / total) * 100) };
+    return { done, total, percent: Math.round(calcProgress(session.tasks)) };
   }, [session]);
 
   function startEdit(req: Requirement) {
@@ -140,7 +168,7 @@ export default function Workspace() {
     setEditError(null);
   }
 
-  function saveEdit(reqId: string) {
+  async function saveEdit(reqId: string) {
     const cleaned = editValue.trim();
     if (!cleaned) {
       setEditError('Requirement text cannot be empty.');
@@ -159,6 +187,21 @@ export default function Workspace() {
     });
     setEditingId(null);
     setEditError(null);
+    try {
+      if (token && token !== 'demo-workspace') {
+        const res = await apiFetch('/api/requirement', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, id: reqId, value: cleaned, status: editStatus }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as UpdateRequirementResponse;
+          setSession(data.session);
+        }
+      }
+    } catch {
+      // Local state already updated
+    }
   }
 
   function toggleTaskDone(taskId: string) {
@@ -175,7 +218,7 @@ export default function Workspace() {
     });
   }
 
-  function setTaskState(taskId: string, state: Task['state']) {
+  async function setTaskState(taskId: string, state: Task['state']) {
     setSession((prev) => {
       if (!prev) return prev;
       return {
@@ -185,6 +228,21 @@ export default function Workspace() {
         ),
       };
     });
+    try {
+      if (token && token !== 'demo-workspace') {
+        const res = await apiFetch('/api/task', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, action: 'update', taskId, state }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as TaskResponse;
+          setSession(data.session);
+        }
+      }
+    } catch {
+      // Local state already updated
+    }
   }
 
   function handleAddNewRequest() {
@@ -222,25 +280,8 @@ export default function Workspace() {
 
   async function handleCopyUpdate() {
     if (!session) return;
-    const confirmed = session.requirements.filter((r) => r.status === 'CONFIRMED');
-    const unclear = session.requirements.filter((r) => r.status === 'UNCLEAR');
-    const missing = session.requirements.filter((r) => r.status === 'MISSING');
-
-    const lines = [
-      `BriefReady Update — ${progress.percent}% tasks done (${progress.done}/${progress.total})`,
-      '',
-      `Confirmed (${confirmed.length}):`,
-      ...confirmed.map((r) => `- ${r.value}`),
-      '',
-      `Unclear (${unclear.length}):`,
-      ...unclear.map((r) => `- ${r.value}`),
-      '',
-      `Missing (${missing.length}):`,
-      ...missing.map((r) => `- ${r.value}`),
-    ];
-
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+      await navigator.clipboard.writeText(draftUpdate(session));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -248,69 +289,77 @@ export default function Workspace() {
     }
   }
 
+  async function handleCopyClientLink() {
+    const intakeToken = token === 'demo-workspace' || !token ? 'demo-intake' : token;
+    const url = `${window.location.origin}/intake/${encodeURIComponent(intakeToken)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  async function handleCopyPhase2Reply(change: FlaggedChange) {
+    const reply = `Thanks for sharing this idea ("${change.text}"). Since Brief v1 is currently frozen, I've logged this as a Phase 2 scope addition so we can keep our current launch timeline on track. Let me know if you'd like a separate estimate for it!`;
+    try {
+      await navigator.clipboard.writeText(reply);
+      setCopiedReplyId(change.id);
+      window.setTimeout(() => setCopiedReplyId(null), 2000);
+    } catch {
+      setCopiedReplyId(null);
+    }
+  }
+
+  const t = TRANSLATIONS[lang];
+
   function handleRetry() {
     setError(null);
     setLoading(true);
     window.setTimeout(() => {
       setSession(cloneSampleSession());
       setLoading(false);
-    }, 300);
-  }
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-slate-50 p-8">
-        <LoadingState label="Checking authentication…" />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-slate-50 p-8">
-        <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h1 className="text-xl font-semibold text-slate-900">Workspace</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Sign in with your Google account to access this workspace.
-          </p>
-          <button
-            type="button"
-            onClick={handleSignIn}
-            className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
-          >
-            Sign in with Google
-          </button>
-          {authError && <p className="mt-3 text-sm text-rose-600">{authError}</p>}
-        </div>
-      </div>
-    );
+    }, 280);
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="relative min-h-screen text-slate-100">
+      <Starfield />
+
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#06050a]/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="text-sm font-medium text-slate-600 transition hover:text-slate-900"
+              className="text-sm font-medium text-slate-400 transition hover:text-white"
             >
               ← BriefReady
             </Link>
-            <span className="text-slate-300">/</span>
-            <h1 className="text-base font-semibold text-slate-900">Workspace</h1>
+            <span className="text-slate-700">/</span>
+            <h1 className="text-sm font-semibold text-white">
+              {t.freelancerWorkspace}
+            </h1>
+            <span className="hidden rounded-full border border-pink-500/35 bg-pink-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-pink-200 sm:inline-flex">
+              {t.freelancer}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden text-xs font-medium text-slate-500 sm:inline">
-              {user.displayName ?? user.email}
-            </span>
+            <LanguageSwitcher
+              lang={lang}
+              onChange={(next) => {
+                setLang(next);
+                saveLang(next);
+              }}
+            />
             <button
               type="button"
-              onClick={signOutUser}
-              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              onClick={handleCopyClientLink}
+              disabled={!session}
+              className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 backdrop-blur-md transition hover:bg-white/12 disabled:opacity-50"
             >
-              Sign out
+              {copiedLink ? 'Link copied!' : t.copyClientLink}
             </button>
             <button
               type="button"
@@ -319,28 +368,28 @@ export default function Workspace() {
                 setEditingId(null);
               }}
               disabled={!session}
-              className={`inline-flex items-center rounded-lg border px-3.5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`inline-flex items-center rounded-xl border px-3.5 py-2 text-xs font-semibold backdrop-blur-md transition disabled:opacity-50 ${
                 frozen
-                  ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'border-amber-400/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                  : 'border-white/15 bg-white/[0.06] text-slate-200 hover:bg-white/12'
               }`}
             >
-              {frozen ? 'Unfreeze brief' : 'Freeze brief'}
+              {frozen ? t.unfreezeBrief : t.freezeBrief}
             </button>
             <button
               type="button"
               onClick={handleCopyUpdate}
               disabled={!session}
-              className="inline-flex items-center rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center rounded-xl border border-pink-500/55 bg-white/[0.08] px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-pink-500/25 disabled:opacity-50"
             >
-              {copied ? 'Update copied!' : 'Copy update'}
+              {copied ? 'Update copied!' : t.copyUpdate}
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        {loading && <LoadingState label="Loading workspace…" />}
+      <main className="relative z-10 mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+        {loading && <LoadingState label="Loading freelancer workspace…" />}
 
         {!loading && error && (
           <ErrorState
@@ -353,7 +402,7 @@ export default function Workspace() {
         {!loading && !error && !session && (
           <EmptyState
             title="No workspace data"
-            description="Start a new project to create a workspace."
+            description="Return to the home page to open or create a workspace."
           />
         )}
 
@@ -362,25 +411,25 @@ export default function Workspace() {
             {frozen && (
               <div
                 role="status"
-                className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+                className="rounded-xl border border-amber-400/35 bg-amber-500/15 px-4 py-3 text-sm text-amber-200 backdrop-blur-md"
               >
                 <span className="font-semibold">Brief is frozen.</span> Editing
-                existing requirements is locked. Any new client requests added
-                below will be flagged as scope changes.
+                existing requirements is locked. New requests added below will
+                be flagged as scope changes.
               </div>
             )}
 
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+            <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-900">
+                  <h2 className="text-sm font-semibold text-white">
                     Project progress
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-400">
                     {progress.done} of {progress.total} tasks completed
                   </p>
                 </div>
-                <span className="text-sm font-bold text-blue-700">
+                <span className="text-sm font-bold text-pink-300">
                   {progress.percent}%
                 </span>
               </div>
@@ -389,10 +438,10 @@ export default function Workspace() {
                 aria-valuenow={progress.percent}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-200"
+                className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/10"
               >
                 <div
-                  className="h-full rounded-full bg-blue-600 transition-all duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-pink-500 to-emerald-400 transition-all duration-300"
                   style={{ width: `${progress.percent}%` }}
                 />
               </div>
@@ -400,57 +449,45 @@ export default function Workspace() {
 
             <div className="grid gap-6 lg:grid-cols-12">
               <aside className="lg:col-span-4">
-                <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-                  <h2 className="text-sm font-semibold text-slate-900">
+                <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
+                  <h2 className="text-sm font-semibold text-white">
                     Original message
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-400">
                     Click a requirement to highlight its exact quote here.
                   </p>
 
                   {selectedRequirement && !selectedRequirement.exactQuote && (
-                    <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">
-                      Selected requirement has no exact quote in the source
-                      message.
+                    <p className="mt-3 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 text-xs text-slate-300">
+                      Selected requirement has no exact quote in the source message.
                     </p>
                   )}
 
-                  {session.messages.length === 0 ? (
-                    <div className="mt-4">
-                      <EmptyState
-                        title="No messages yet"
-                        description="Client messages will appear here once submitted."
-                      />
-                    </div>
-                  ) : (
-                    <div className="mt-4 space-y-3">
-                      {session.messages.map((msg) => {
-                        const quoteToHighlight =
-                          selectedRequirement &&
-                          selectedRequirement.sourceMessageId === msg.id
-                            ? selectedRequirement.exactQuote
-                            : null;
+                  <div className="mt-4 space-y-3">
+                    {session.messages.map((msg) => {
+                      const quoteToHighlight =
+                        selectedRequirement &&
+                        selectedRequirement.sourceMessageId === msg.id
+                          ? selectedRequirement.exactQuote
+                          : null;
 
-                        return (
-                          <div
-                            key={msg.id}
-                            className={`rounded-lg border p-3.5 text-sm leading-relaxed text-slate-700 transition ${
-                              quoteToHighlight
-                                ? 'border-amber-300 bg-amber-50/40'
-                                : 'border-slate-200 bg-slate-50'
-                            }`}
-                          >
-                            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                              {msg.from === 'client' ? 'Client' : 'Freelancer'}
-                            </p>
-                            <p>
-                              {renderHighlightedText(msg.text, quoteToHighlight)}
-                            </p>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`rounded-xl border p-3.5 text-sm leading-relaxed transition ${
+                            quoteToHighlight
+                              ? 'border-amber-400/50 bg-amber-500/10 text-slate-100'
+                              : 'border-white/10 bg-black/35 text-slate-300'
+                          }`}
+                        >
+                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                            {msg.from === 'client' ? 'Client' : 'Freelancer'}
+                          </p>
+                          <p>{renderHighlightedText(msg.text, quoteToHighlight)}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </section>
               </aside>
 
@@ -463,19 +500,19 @@ export default function Workspace() {
                     return (
                       <div
                         key={col.status}
-                        className={`rounded-xl border border-t-4 border-slate-200 bg-white p-3.5 shadow-xs ${col.accent}`}
+                        className={`rounded-2xl border border-t-2 border-white/12 bg-white/[0.045] p-3.5 backdrop-blur-xl ${col.accent}`}
                       >
                         <div className="mb-3 flex items-center justify-between">
-                          <h2 className="text-sm font-semibold text-slate-900">
+                          <h2 className="text-sm font-semibold text-white">
                             {col.title}
                           </h2>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-slate-200">
                             {items.length}
                           </span>
                         </div>
 
                         {items.length === 0 ? (
-                          <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-xs text-slate-500">
+                          <p className="rounded-xl border border-dashed border-white/15 px-3 py-6 text-center text-xs text-slate-500">
                             {col.emptyText}
                           </p>
                         ) : (
@@ -491,10 +528,10 @@ export default function Workspace() {
                                       setSelectedReqId(isSelected ? null : req.id);
                                     }
                                   }}
-                                  className={`cursor-pointer rounded-lg border p-3 transition ${
+                                  className={`cursor-pointer rounded-xl border p-3 transition ${
                                     isSelected
-                                      ? 'border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/20'
-                                      : 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                                      ? 'border-pink-400/60 bg-pink-500/10 ring-1 ring-pink-400/30'
+                                      : 'border-white/10 bg-black/35 hover:border-white/25'
                                   }`}
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -506,7 +543,7 @@ export default function Workspace() {
                                           e.stopPropagation();
                                           startEdit(req);
                                         }}
-                                        className="text-xs font-semibold text-blue-600 transition hover:text-blue-800"
+                                        className="text-xs font-semibold text-pink-300 hover:text-pink-200"
                                       >
                                         Edit
                                       </button>
@@ -525,7 +562,7 @@ export default function Workspace() {
                                           setEditValue(e.target.value);
                                           if (editError) setEditError(null);
                                         }}
-                                        className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white focus:border-pink-400 focus:outline-none"
                                       />
                                       <select
                                         value={editStatus}
@@ -533,14 +570,14 @@ export default function Workspace() {
                                           setEditStatus(e.target.value as Status)
                                         }
                                         aria-label="Requirement status"
-                                        className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2 py-1.5 text-xs text-white focus:border-pink-400 focus:outline-none"
                                       >
                                         <option value="CONFIRMED">Confirmed</option>
                                         <option value="UNCLEAR">Unclear</option>
                                         <option value="MISSING">Missing</option>
                                       </select>
                                       {editError && (
-                                        <p className="text-xs text-rose-600">
+                                        <p className="text-xs text-rose-400">
                                           {editError}
                                         </p>
                                       )}
@@ -548,7 +585,7 @@ export default function Workspace() {
                                         <button
                                           type="button"
                                           onClick={() => saveEdit(req.id)}
-                                          className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700"
+                                          className="rounded-md bg-pink-500/30 px-2.5 py-1 text-xs font-semibold text-white hover:bg-pink-500/45"
                                         >
                                           Save
                                         </button>
@@ -558,7 +595,7 @@ export default function Workspace() {
                                             setEditingId(null);
                                             setEditError(null);
                                           }}
-                                          className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                          className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-white/10"
                                         >
                                           Cancel
                                         </button>
@@ -566,18 +603,18 @@ export default function Workspace() {
                                     </div>
                                   ) : (
                                     <>
-                                      <p className="mt-2 text-xs leading-relaxed text-slate-800">
+                                      <p className="mt-2 text-xs leading-relaxed text-slate-200">
                                         {req.value}
                                       </p>
                                       {req.exactQuote && (
-                                        <p className="mt-2 border-l-2 border-slate-300 pl-2 text-[11px] italic text-slate-500">
+                                        <p className="mt-2 border-l-2 border-white/20 pl-2 text-[11px] italic text-slate-400">
                                           &ldquo;{req.exactQuote}&rdquo;
                                         </p>
                                       )}
                                       <div className="mt-2 flex items-center justify-between gap-2">
                                         <StatusBadge status={req.status} />
                                         {isSelected && (
-                                          <span className="text-[11px] font-medium text-blue-700">
+                                          <span className="text-[11px] font-medium text-amber-300">
                                             Highlighted
                                           </span>
                                         )}
@@ -597,13 +634,13 @@ export default function Workspace() {
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
-              <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-                <h2 className="text-sm font-semibold text-slate-900">
+              <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
+                <h2 className="text-sm font-semibold text-white">
                   New request
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Log a new client message. If the brief is frozen, it will be
-                  flagged as a scope change.
+                <p className="mt-0.5 text-xs text-slate-400">
+                  Log a new client message. If frozen, it is flagged as a scope
+                  change.
                 </p>
                 <label htmlFor="new-request-input" className="sr-only">
                   New client request
@@ -617,66 +654,79 @@ export default function Workspace() {
                     if (newRequestError) setNewRequestError(null);
                   }}
                   placeholder="e.g., Can we also add a wholesale inquiry form?"
-                  className="mt-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="mt-3 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-pink-400 focus:outline-none focus:ring-2 focus:ring-pink-500/25"
                 />
                 {newRequestError && (
-                  <p role="alert" className="mt-1.5 text-xs text-rose-600">
+                  <p role="alert" className="mt-1.5 text-xs text-rose-400">
                     {newRequestError}
                   </p>
                 )}
                 <button
                   type="button"
                   onClick={handleAddNewRequest}
-                  className="mt-3 inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+                  className="mt-3 inline-flex items-center rounded-xl border border-pink-500/50 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-white transition hover:bg-pink-500/25"
                 >
                   Flag request
                 </button>
               </section>
 
-              <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+              <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-slate-900">
+                  <h2 className="text-sm font-semibold text-white">
                     Flagged changes
                   </h2>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
                     {flaggedChanges.length}
                   </span>
                 </div>
                 {flaggedChanges.length === 0 ? (
                   <EmptyState
                     title="No flagged changes"
-                    description="New client requests added on this workspace will appear here."
+                    description="New client requests logged here will appear in this list."
                   />
                 ) : (
                   <ul className="space-y-2.5">
                     {flaggedChanges.map((change) => (
                       <li
                         key={change.id}
-                        className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+                        className="rounded-xl border border-white/10 bg-black/35 p-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span
                             className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                               change.afterFreeze
-                                ? 'bg-rose-100 text-rose-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-rose-500/20 text-rose-300'
+                                : 'bg-amber-500/20 text-amber-300'
                             }`}
                           >
                             {change.afterFreeze ? 'Scope change' : 'New request'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => toggleAcknowledgeChange(change.id)}
-                            className="text-xs font-semibold text-slate-700 transition hover:text-slate-900"
-                          >
-                            {change.acknowledged ? 'Reopen' : 'Acknowledge'}
-                          </button>
+                          <div className="flex items-center gap-2">
+                            {change.afterFreeze && (
+                              <button
+                                type="button"
+                                onClick={() => handleCopyPhase2Reply(change)}
+                                className="rounded-md border border-pink-500/40 bg-pink-500/15 px-2 py-0.5 text-[11px] font-semibold text-pink-200 hover:bg-pink-500/25"
+                              >
+                                {copiedReplyId === change.id
+                                  ? 'Reply copied!'
+                                  : 'Copy Phase 2 reply'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => toggleAcknowledgeChange(change.id)}
+                              className="text-xs font-semibold text-slate-300 hover:text-white"
+                            >
+                              {change.acknowledged ? 'Reopen' : 'Acknowledge'}
+                            </button>
+                          </div>
                         </div>
                         <p
                           className={`mt-2 text-sm ${
                             change.acknowledged
-                              ? 'text-slate-400 line-through'
-                              : 'text-slate-800'
+                              ? 'text-slate-500 line-through'
+                              : 'text-slate-200'
                           }`}
                         >
                           {change.text}
@@ -688,17 +738,17 @@ export default function Workspace() {
               </section>
             </div>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+            <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-900">
+                  <h2 className="text-sm font-semibold text-white">
                     Task checklist
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-400">
                     Check off tasks as work moves forward to update the progress bar.
                   </p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
                   {progress.done}/{progress.total} done
                 </span>
               </div>
@@ -709,7 +759,7 @@ export default function Workspace() {
                   description="Tasks generated from confirmed requirements will appear here."
                 />
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-white/10">
                   {session.tasks.map((task) => {
                     const isDone = task.state === 'done';
                     return (
@@ -722,11 +772,11 @@ export default function Workspace() {
                             type="checkbox"
                             checked={isDone}
                             onChange={() => toggleTaskDone(task.id)}
-                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                            className="mt-0.5 h-4 w-4 rounded border-white/25 bg-black/40 text-pink-500 focus:ring-pink-500"
                           />
                           <span
                             className={`text-sm ${
-                              isDone ? 'text-slate-400 line-through' : 'text-slate-800'
+                              isDone ? 'text-slate-500 line-through' : 'text-slate-200'
                             }`}
                           >
                             {task.title}
@@ -739,7 +789,7 @@ export default function Workspace() {
                             onChange={(e) =>
                               setTaskState(task.id, e.target.value as Task['state'])
                             }
-                            className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
+                            className="rounded-lg border border-white/15 bg-black/40 px-2 py-1 text-xs font-medium text-slate-200 focus:border-pink-400 focus:outline-none"
                           >
                             <option value="todo">To do</option>
                             <option value="doing">In progress</option>
@@ -753,17 +803,19 @@ export default function Workspace() {
               )}
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+            <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
               <div className="mb-3">
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-white">
                   Verified requirements mind map
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Automatically built from confirmed requirements, grouped by
-                  category.
+                <p className="text-xs text-slate-400">
+                  Built from confirmed requirements, grouped by category.
                 </p>
               </div>
-              <RequirementsMindMap requirements={session.requirements} />
+              <RequirementsMindMap
+                requirements={session.requirements}
+                onJumpToQuote={(req) => setSelectedReqId(req.id)}
+              />
             </section>
           </>
         )}
