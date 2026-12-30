@@ -10,7 +10,7 @@ import { verifyRequirements, verifyScopeDiff } from './verify';
 
 export type { ScopeDiffItem, ScopeDiffResult };
 
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM_INSTRUCTION = `You are a strict requirements extraction engine for BriefReady.
 Your job is to extract structured project requirements from client and freelancer messages into a JSON array.
@@ -34,6 +34,7 @@ Return ONLY a JSON array of Requirement objects matching this exact TypeScript s
 }
 
 EXTRACTION RULES:
+- Category definitions: "pages" (pages/routes), "feature" (functionality/integrations), "content" (copy/text/logos/photos/assets), "deadline" (dates/timelines), "design" (colors/fonts/style/layout), "acceptance" (performance/browser/sign-off criteria).
 - Keep existing requirement IDs from <previous_requirements> whenever a requirement is already tracked, updating its value/status/quote if new messages clarify or change it.
 - Do NOT drop previously tracked requirements unless they were merged/superseded; preserve their id and deferred flag.
 - Use status "CONFIRMED" only when the requirement is clearly and concretely specified in the messages and backed by an exactQuote.
@@ -79,6 +80,46 @@ function createGeminiClient(): { ai: GoogleGenAI; model: string } {
   return { ai: new GoogleGenAI({ apiKey }), model };
 }
 
+function isTransientGeminiError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    msg.includes('"code":503') ||
+    msg.includes('"code":429') ||
+    msg.includes('UNAVAILABLE') ||
+    msg.includes('high demand')
+  );
+}
+
+async function generateJsonText(
+  ai: GoogleGenAI,
+  model: string,
+  systemInstruction: string,
+  contents: string,
+): Promise<string> {
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction,
+          responseMimeType: 'application/json',
+          temperature: 0.1,
+        },
+      });
+      return response.text ?? '';
+    } catch (err) {
+      if (attempt < maxAttempts && isTransientGeminiError(err)) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        continue;
+      }
+      throw err;
+    }
+  }
+  return '';
+}
+
 /**
  * Analyses conversation messages using Gemini and returns verified Requirements.
  * Preserves existing requirement IDs, validates output with Zod (retrying once),
@@ -95,19 +136,13 @@ export async function analyseMessages(
   const { ai, model } = createGeminiClient();
 
   const validated = await validateRequirementsWithRetry(
-    async (_attempt, previousError) => {
-      const response = await ai.models.generateContent({
+    async (_attempt, previousError) =>
+      generateJsonText(
+        ai,
         model,
-        contents: buildAnalysisPrompt(messages, previous, previousError),
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          responseMimeType: 'application/json',
-          temperature: 0.1,
-        },
-      });
-
-      return response.text ?? '';
-    },
+        SYSTEM_INSTRUCTION,
+        buildAnalysisPrompt(messages, previous, previousError),
+      ),
   );
 
   return verifyRequirements(validated, messages);
@@ -200,19 +235,13 @@ export async function diffScope(
   const { ai, model } = createGeminiClient();
 
   const validated = await validateScopeDiffWithRetry(
-    async (_attempt, previousError) => {
-      const response = await ai.models.generateContent({
+    async (_attempt, previousError) =>
+      generateJsonText(
+        ai,
         model,
-        contents: buildDiffScopePrompt(baseline, trimmed, previousError),
-        config: {
-          systemInstruction: DIFF_SCOPE_SYSTEM_INSTRUCTION,
-          responseMimeType: 'application/json',
-          temperature: 0.1,
-        },
-      });
-
-      return response.text ?? '';
-    },
+        DIFF_SCOPE_SYSTEM_INSTRUCTION,
+        buildDiffScopePrompt(baseline, trimmed, previousError),
+      ),
   );
 
   return verifyScopeDiff(validated, trimmed);
