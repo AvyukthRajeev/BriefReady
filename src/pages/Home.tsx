@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Reveal } from '../components/Reveal.tsx';
+import { Scroll3DModels } from '../components/Scroll3DModels.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 
 type Role = 'freelancer' | 'client';
@@ -319,6 +320,7 @@ export default function Home() {
   return (
     <div className="relative min-h-screen text-slate-100">
       <Starfield />
+      <Scroll3DModels />
 
       {/* Top Navigation */}
       <header className="sticky top-0 z-20 border-b border-white/10 bg-[#06050a]/60 backdrop-blur-xl">
