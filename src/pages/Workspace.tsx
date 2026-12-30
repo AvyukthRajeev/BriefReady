@@ -413,9 +413,7 @@ export default function Workspace() {
                 role="status"
                 className="rounded-xl border border-amber-400/35 bg-amber-500/15 px-4 py-3 text-sm text-amber-200 backdrop-blur-md"
               >
-                <span className="font-semibold">Brief is frozen.</span> Editing
-                existing requirements is locked. New requests added below will
-                be flagged as scope changes.
+              {t.frozenBanner}
               </div>
             )}
 
@@ -423,10 +421,10 @@ export default function Workspace() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-white">
-                    Project progress
+                    {t.projectProgress}
                   </h2>
                   <p className="text-xs text-slate-400">
-                    {progress.done} of {progress.total} tasks completed
+                    {progress.done} / {progress.total} {t.tasksCompleted}
                   </p>
                 </div>
                 <span className="text-sm font-bold text-pink-300">
@@ -451,10 +449,10 @@ export default function Workspace() {
               <aside className="lg:col-span-4">
                 <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
                   <h2 className="text-sm font-semibold text-white">
-                    Original message
+                    {t.originalMessage}
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-400">
-                    Click a requirement to highlight its exact quote here.
+                    {t.originalMessageSub}
                   </p>
 
                   {selectedRequirement && !selectedRequirement.exactQuote && (
@@ -636,11 +634,10 @@ export default function Workspace() {
             <div className="grid gap-6 lg:grid-cols-2">
               <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
                 <h2 className="text-sm font-semibold text-white">
-                  New request
+                  {t.newRequestTitle}
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Log a new client message. If frozen, it is flagged as a scope
-                  change.
+                  {t.newRequestSub}
                 </p>
                 <label htmlFor="new-request-input" className="sr-only">
                   New client request
@@ -666,14 +663,14 @@ export default function Workspace() {
                   onClick={handleAddNewRequest}
                   className="mt-3 inline-flex items-center rounded-xl border border-pink-500/50 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-white transition hover:bg-pink-500/25"
                 >
-                  Flag request
+                  {t.flagRequestBtn}
                 </button>
               </section>
 
               <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-white">
-                    Flagged changes
+                    {t.flaggedChangesTitle}
                   </h2>
                   <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
                     {flaggedChanges.length}
@@ -742,10 +739,10 @@ export default function Workspace() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-white">
-                    Task checklist
+                    {t.taskChecklist}
                   </h2>
                   <p className="text-xs text-slate-400">
-                    Check off tasks as work moves forward to update the progress bar.
+                    {t.taskChecklistSub}
                   </p>
                 </div>
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
@@ -806,10 +803,10 @@ export default function Workspace() {
             <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5">
               <div className="mb-3">
                 <h2 className="text-sm font-semibold text-white">
-                  Verified requirements mind map
+                  {t.mindMap}
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Built from confirmed requirements, grouped by category.
+                  {t.mindMapSub}
                 </p>
               </div>
               <RequirementsMindMap
