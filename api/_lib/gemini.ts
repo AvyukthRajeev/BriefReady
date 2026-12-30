@@ -36,8 +36,8 @@ Return ONLY a JSON array of Requirement objects matching this exact TypeScript s
 EXTRACTION RULES:
 - Keep existing requirement IDs from <previous_requirements> whenever a requirement is already tracked, updating its value/status/quote if new messages clarify or change it.
 - Do NOT drop previously tracked requirements unless they were merged/superseded; preserve their id and deferred flag.
-- Use status "CONFIRMED" only when the requirement is clearly specified in the messages and backed by an exactQuote.
-- Use status "UNCLEAR" when a requirement is mentioned (with an exactQuote) but ambiguous or incomplete, and provide a clarificationQuestion.
+- Use status "CONFIRMED" only when the requirement is clearly and concretely specified in the messages and backed by an exactQuote.
+- Use status "UNCLEAR" when a requirement is mentioned (with an exactQuote) but ambiguous, incomplete, or a vague Round 2 reply (e.g. "I'll send a nice logo soon", "something modern", "soon", "maybe later"), and provide a specific clarificationQuestion. Never mark vague or non-committal replies as "CONFIRMED".
 - Use status "MISSING" only when a requirement is explicitly noted as missing/undecided or was previously MISSING and remains unanswered; set sourceMessageId to null and exactQuote to null.
 - If the messages contain only casual greetings or chitchat with no project requirements (and <previous_requirements> is empty), return [].`;
 

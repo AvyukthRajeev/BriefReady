@@ -188,17 +188,34 @@ export const FICTIONAL_TEST_CASES: TestCase[] = [
   },
   {
     id: '09-ambiguous-acceptance',
-    description: 'Ambiguous performance and payment integration request',
+    description: 'Round 2 vague reply ("I\'ll send a nice logo soon") and ambiguous acceptance criteria',
     messages: [
       {
-        id: 'm9',
+        id: 'm9-1',
+        from: 'freelancer',
+        text: 'Can you share your logo files, target browsers, and payment provider?',
+      },
+      {
+        id: 'm9-2',
         from: 'client',
-        text: 'It should be fast and work everywhere, and integrate with whatever payment thing is easiest.',
+        text: "I'll send a nice logo soon. It should be fast and work everywhere, and integrate with whatever payment thing is easiest.",
       },
     ],
-    previous: [],
+    previous: [
+      {
+        id: 'req-logo-1',
+        category: 'content',
+        value: 'Client logo files',
+        status: 'MISSING',
+        sourceMessageId: null,
+        exactQuote: null,
+        clarificationQuestion: 'Can you share your logo files?',
+        deferred: false,
+      },
+    ],
     expected: {
       expectedStatuses: ['UNCLEAR'],
+      mustPreserveIds: ['req-logo-1'],
     },
   },
   {
