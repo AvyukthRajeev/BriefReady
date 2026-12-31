@@ -1,16 +1,33 @@
 import { createHash } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
+import type { Session } from '../shared/types.ts';
 import { assertOwner, requireFreelancerUid } from './_lib/auth.js';
 import {
+  getDb,
   getSessionByToken,
   revokeSessionTokens,
   rotateSessionTokens,
+  saveSession,
 } from './_lib/firebase.js';
 
 const SessionActionSchema = z.object({
   token: z.string().min(1).optional(),
   action: z.enum(['revoke', 'rotate']),
+});
+
+const PatchSessionSchema = z.object({
+  id: z.string().trim().min(1).optional(),
+  token: z.string().trim().min(1).optional(),
+  title: z.string().trim().min(1).max(160).optional(),
+  clientName: z.string().trim().max(160).optional(),
+  projectType: z.string().trim().max(120).optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  deadline: z.string().trim().max(64).nullable().optional(),
+  progress: z.number().min(0).max(100).optional(),
+  nextAction: z.string().trim().max(400).optional(),
+  frozen: z.boolean().optional(),
+  stage: z.enum(['intake', 'review', 'executing']).optional(),
 });
 
 function extractToken(req: VercelRequest): string {
@@ -61,6 +78,64 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true, action: 'rotate', ...rotated });
     } catch (err) {
       console.error('POST /api/session error:', err);
+      return res.status(500).json({ error: 'Internal Server Error' });
+    }
+  }
+
+  if (req.method === 'PATCH' || req.method === 'DELETE') {
+    const uid = await requireFreelancerUid(req, res);
+    if (!uid) return;
+
+    const bodyObj = (req.body ?? {}) as Record<string, unknown>;
+    const sessionId =
+      typeof req.query?.id === 'string' && req.query.id.trim()
+        ? req.query.id.trim()
+        : typeof bodyObj.id === 'string'
+          ? bodyObj.id.trim()
+          : '';
+    const token = extractToken(req);
+
+    try {
+      let targetSession: Session | null = null;
+      if (sessionId) {
+        const snap = await getDb().collection('sessions').doc(sessionId).get();
+        if (snap.exists) {
+          targetSession = snap.data() as Session;
+        }
+      } else if (token) {
+        const lookup = await getSessionByToken(token);
+        if (lookup) {
+          targetSession = lookup.session;
+        }
+      }
+
+      if (!targetSession) {
+        return res.status(404).json({ error: 'Session not found' });
+      }
+      if (!assertOwner(targetSession, uid, res)) return;
+
+      if (req.method === 'DELETE') {
+        await revokeSessionTokens(targetSession.id);
+        await getDb().collection('sessions').doc(targetSession.id).delete();
+        return res.status(200).json({ ok: true, deletedId: targetSession.id });
+      }
+
+      const parsedPatch = PatchSessionSchema.safeParse(req.body ?? {});
+      if (!parsedPatch.success) {
+        return res
+          .status(400)
+          .json({ error: 'Invalid patch body', details: parsedPatch.error.flatten() });
+      }
+
+      const { id: _id, token: _tok, ...patchFields } = parsedPatch.data;
+      const updated = {
+        ...targetSession,
+        ...patchFields,
+      } as Session;
+      await saveSession(updated);
+      return res.status(200).json({ ok: true, session: updated });
+    } catch (err) {
+      console.error(`${req.method} /api/session error:`, err);
       return res.status(500).json({ error: 'Internal Server Error' });
     }
   }

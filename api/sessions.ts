@@ -1,12 +1,24 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { z } from 'zod';
 import type { CreateSessionResponse } from '../shared/api.ts';
 import { requireFreelancerUid } from './_lib/auth.js';
-import { createSession, getDb } from './_lib/firebase.js';
+import { createSession, getDb, saveSession } from './_lib/firebase.js';
 
 interface ChatPreviewItem {
   text?: string;
   content?: string;
 }
+
+const CreateSessionSchema = z.object({
+  title: z.string().trim().min(1).max(160).optional(),
+  clientName: z.string().trim().max(160).optional(),
+  projectType: z.string().trim().max(120).optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  deadline: z.string().trim().max(64).optional(),
+  progress: z.number().min(0).max(100).optional(),
+  nextAction: z.string().trim().max(400).optional(),
+  frozen: z.boolean().optional(),
+});
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET' && req.method !== 'POST') {
@@ -39,6 +51,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               (data.title as string) ??
               (data.projectTitle as string) ??
               'Untitled Project',
+            clientName: (data.clientName as string) ?? '',
+            projectType: (data.projectType as string) ?? '',
+            priority: (data.priority as string) ?? 'medium',
+            deadline: (data.deadline as string | null) ?? null,
+            nextAction: (data.nextAction as string) ?? '',
+            frozen: Boolean(data.frozen),
             stage:
               (data.stage as string) ?? (data.status as string) ?? 'intake',
             progress: typeof data.progress === 'number' ? data.progress : 0,
@@ -55,9 +73,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
+  const parsed = CreateSessionSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res
+      .status(400)
+      .json({ error: 'Invalid request', details: parsed.error.flatten() });
+  }
+
   try {
+    // Always use createSession(uid) so SHA-256 hashed tokens are stored in tokenHashes.
     const created = await createSession(uid);
-    const response: CreateSessionResponse = {
+    const meta = parsed.data;
+    if (Object.keys(meta).length > 0) {
+      await saveSession({
+        ...created.session,
+        ...meta,
+      } as never);
+    }
+
+    const response: CreateSessionResponse & { id: string } = {
+      id: created.session.id,
       intakeToken: created.intakeToken,
       workspaceToken: created.freelancerToken,
     };

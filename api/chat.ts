@@ -1,24 +1,28 @@
-﻿import { randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { z } from 'zod';
 import { getSessionByToken, saveSession } from './_lib/firebase.js';
+
+const ChatRequestSchema = z.object({
+  token: z.string().trim().min(1, 'Missing token'),
+  text: z.string().trim().min(1, 'Message text is required').max(4000, 'Message text too long'),
+});
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const { token, text, sender } = (req.body ?? {}) as {
-    token?: string;
-    text?: string;
-    sender?: 'client' | 'freelancer';
-  };
+  const parsed = ChatRequestSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    const hasTokenError = parsed.error.issues.some((i) => i.path[0] === 'token');
+    return res.status(hasTokenError ? 401 : 400).json({
+      error: hasTokenError ? 'Missing token' : 'Invalid request',
+      details: parsed.error.flatten(),
+    });
+  }
 
-  if (!token || typeof token !== 'string') {
-    return res.status(401).json({ error: 'Missing token' });
-  }
-  if (!text || !text.trim()) {
-    return res.status(400).json({ error: 'Message text is required' });
-  }
+  const { token, text } = parsed.data;
 
   try {
     const result = await getSessionByToken(token);
@@ -26,20 +30,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(403).json({ error: 'Forbidden: invalid session token' });
     }
 
+    const role = String(result.role);
+    const derivedSender: 'freelancer' | 'client' =
+      role === 'freelancer' || role === 'workspace' ? 'freelancer' : 'client';
+
     const session = result.session as unknown as Record<string, unknown>;
     const existingMessages = Array.isArray(session.messages) ? session.messages : [];
-    const roleSender =
-      sender === 'client' || sender === 'freelancer'
-        ? sender
-        : String(result.role) === 'freelancer' || String(result.role) === 'workspace'
-          ? 'freelancer'
-          : 'client';
 
     const message = {
       id: randomBytes(8).toString('base64url'),
       kind: 'chat' as const,
-      sender: roleSender,
-      text: text.trim(),
+      sender: derivedSender,
+      text,
       createdAt: new Date().toISOString(),
     };
 
