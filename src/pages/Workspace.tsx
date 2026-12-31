@@ -815,13 +815,13 @@ export default function Workspace() {
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div className="glass-card rounded-2xl p-5">
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-[#d4d0e0]">
-                        Brief Clarity Score
+                        Evidence Strength
                       </p>
                       <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#d4ff00]">
                         {stats.clarityScore}%
                       </p>
                       <p className="mt-1 text-xs text-[#9e97b0]">
-                        {stats.confirmed} of {stats.totalReqs} requirements confirmed
+                        {stats.confirmed} of {stats.totalReqs} verified by client quote
                       </p>
                     </div>
 

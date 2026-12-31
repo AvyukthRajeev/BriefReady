@@ -85,7 +85,7 @@ export function RequirementsMindMap({
     builtNodes.push({
       id: 'root',
       position: { x: 0, y: 120 },
-      data: { label: `${projectName}\nBrief MindMap` },
+      data: { label: `${projectName}\nEvidence Graph` },
       style: {
         background: 'linear-gradient(135deg, #1f083b 0%, #3d0b63 100%)',
         color: '#f4f6f9',
@@ -145,7 +145,8 @@ export function RequirementsMindMap({
 
       if (!isCollapsed) {
         items.forEach((req, idx) => {
-          const isConfirmed = req.status === 'CONFIRMED';
+          const isConfirmed =
+            req.status === 'CONFIRMED' || req.status === 'CLIENT_CONFIRMED';
           const isUnclear = req.status === 'UNCLEAR';
           const isSelected = req.id === selectedId;
           const borderColor = isConfirmed
@@ -276,7 +277,7 @@ export function RequirementsMindMap({
       ) : (
         <div
           className={`relative w-full overflow-hidden rounded-xl border border-[#2e3b4e] bg-[#120324] ${
-            fullscreen ? 'mt-3 flex-1' : 'h-[420px] sm:h-[490px]'
+            fullscreen ? 'mt-3 flex-1' : 'h-[460px]'
           }`}
         >
           <ReactFlow
@@ -327,6 +328,29 @@ export function RequirementsMindMap({
               <p className="mt-3 text-sm font-medium text-[#ffffff]">
                 {selectedReq.value}
               </p>
+
+              <div className="mt-2.5 rounded-lg border border-[#3d0b63] bg-[#1f083b]/80 p-2.5 text-[11px]">
+                <p className="font-semibold text-[#d4ff00]">
+                  Evidence strength:{' '}
+                  {selectedReq.status === 'CONFIRMED' ||
+                  selectedReq.status === 'CLIENT_CONFIRMED'
+                    ? 'Strong'
+                    : selectedReq.exactQuote
+                      ? 'Partial'
+                      : 'None'}
+                </p>
+                <p className="mt-0.5 text-[#8e9bae]">
+                  {selectedReq.contradictions?.length
+                    ? 'Conflict detected across multiple quotes'
+                    : selectedReq.exactQuote &&
+                        (selectedReq.status === 'CONFIRMED' ||
+                          selectedReq.status === 'CLIENT_CONFIRMED')
+                      ? 'Quote found · client-authored · no negation · no conflict'
+                      : selectedReq.exactQuote
+                        ? 'Quote found · needs client clarification'
+                        : 'No client quote attached yet'}
+                </p>
+              </div>
 
               {selectedReq.exactQuote ? (
                 <div className="mt-3 rounded-lg border border-[#2e3b4e] bg-[#120324]/80 p-2.5">

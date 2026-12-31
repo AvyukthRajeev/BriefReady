@@ -739,7 +739,7 @@ export default function Home() {
             <Reveal delayMs={120}>
               {role === 'client' ? (
                 <div className="relative">
-                  <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-[#3d0b63]/55 via-[#1f083b]/35 to-[#d4ff00]/10 blur-3xl" />
+                  <div className="pointer-events-none absolute -inset-5 hidden rounded-[2.5rem] bg-gradient-to-tr from-[#3d0b63]/55 via-[#1f083b]/35 to-[#d4ff00]/10 blur-3xl sm:block motion-reduce:hidden" />
 
                   <div className="relative rounded-3xl border border-[#3d0b63] bg-[#1f083b]/90 p-5 shadow-[0_24px_90px_rgba(18,3,36,0.7)] backdrop-blur-md sm:p-7">
                     {/* Header + Mini Switch */}
@@ -946,7 +946,7 @@ export default function Home() {
               ) : (
               <div className="relative">
                 {/* Ambient cosmic glow */}
-                <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-[#d4ff00]/12 via-[#3d0b63]/45 to-[#1f083b]/35 blur-3xl" />
+                <div className="pointer-events-none absolute -inset-5 hidden rounded-[2.5rem] bg-gradient-to-tr from-[#d4ff00]/12 via-[#3d0b63]/45 to-[#1f083b]/35 blur-3xl sm:block motion-reduce:hidden" />
 
                 <div className="relative rounded-3xl border border-white/15 bg-black/25 p-5 shadow-[0_24px_90px_rgba(0,0,0,0.4)] backdrop-blur-md sm:p-7">
                   {/* Top Switch */}
