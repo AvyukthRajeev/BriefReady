@@ -152,12 +152,12 @@ export function ClientDoubtBot({
         <div className="glass-panel-premium mb-3 flex h-[430px] w-[330px] flex-col overflow-hidden rounded-2xl sm:w-[370px]">
           <div className="flex items-center justify-between border-b border-white/10 bg-black/30 px-4 py-3">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#64e9f5] shadow-[0_0_10px_rgba(100,233,245,0.9)]" />
+              <span className="h-2 w-2 rounded-full bg-[#d4a373] shadow-[0_0_10px_rgba(100,233,245,0.9)]" />
               <div>
-                <p className="font-display text-xs font-bold text-[#f5f5f7]">
+                <p className="font-display text-xs font-bold text-[#f2efe9]">
                   BriefReady AI Assistant
                 </p>
-                <p className="text-[10px] text-[#a5a0ae]">
+                <p className="text-[10px] text-[#a8a298]">
                   Instant scope &amp; doubt solver
                 </p>
               </div>
@@ -189,8 +189,8 @@ export function ClientDoubtBot({
                 key={m.id}
                 className={`max-w-[88%] whitespace-pre-line rounded-xl px-3 py-2 leading-relaxed ${
                   m.sender === 'user'
-                    ? 'ml-auto border border-[#a855f7]/40 bg-[#7828c8]/30 text-[#f5f5f7]'
-                    : 'border border-white/10 bg-[#09070e]/90 text-[#f5f5f7]'
+                    ? 'ml-auto border border-[#81b29a]/40 bg-[#81b29a]/30 text-[#f2efe9]'
+                    : 'border border-white/10 bg-[#121513]/90 text-[#f2efe9]'
                 }`}
               >
                 {m.text}
@@ -211,7 +211,7 @@ export function ClientDoubtBot({
                 type="button"
                 onClick={() => void sendQuestion(s)}
                 disabled={thinking}
-                className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-[#64e9f5] transition hover:border-[#64e9f5]/40 hover:bg-[#64e9f5]/10 disabled:opacity-50"
+                className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-[#d4a373] transition hover:border-[#d4a373]/40 hover:bg-[#d4a373]/10 disabled:opacity-50"
               >
                 {s}
               </button>
@@ -228,7 +228,7 @@ export function ClientDoubtBot({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask any doubt…"
-              className="flex-1 rounded-xl border border-white/10 bg-[#040206]/80 px-3 py-1.5 text-xs text-[#f5f5f7] placeholder:text-[#716b7a] focus:border-[#64e9f5]/60 focus:outline-none"
+              className="flex-1 rounded-xl border border-white/10 bg-[#0c0e0d]/80 px-3 py-1.5 text-xs text-[#f2efe9] placeholder:text-[#7c776e] focus:border-[#d4a373]/60 focus:outline-none"
             />
             <button
               type="submit"
@@ -246,7 +246,7 @@ export function ClientDoubtBot({
         onClick={() => setOpen((prev) => !prev)}
         className="btn-premium inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-white"
       >
-        <span className="h-2 w-2 rounded-full bg-[#040206]" />
+        <span className="h-2 w-2 rounded-full bg-[#0c0e0d]" />
         {open ? 'Close AI Help' : 'Ask AI Assistant'}
       </button>
     </div>

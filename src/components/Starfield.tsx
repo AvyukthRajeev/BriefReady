@@ -36,7 +36,7 @@ export function Starfield() {
             animationDelay: star.delay,
             animationDuration: star.duration,
           }}
-          className="animate-float-star absolute rounded-full bg-[#7828c8] shadow-[0_0_8px_rgba(120,40,200,0.9)] will-change-transform"
+          className="animate-float-star absolute rounded-full bg-[#d4a373]/75 shadow-[0_0_8px_rgba(212,163,115,0.5)] will-change-transform"
         />
       ))}
     </div>
