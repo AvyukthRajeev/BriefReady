@@ -2,5 +2,7 @@ node_modules/
 dist/
 .env
 .env.local
+.vercel/
+JUDGE_PROGRESS.md
 qa-reports/playwright-html/
 qa-reports/test-results/
