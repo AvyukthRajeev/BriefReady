@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Session } from '../../shared/types.ts';
+import { apiFetch } from '../lib/api.ts';
 
 interface ChatMsg {
   id: string;
@@ -16,7 +17,6 @@ function generateSmartReply(question: string, session: Session | null): string {
   const tasks = session?.tasks ?? [];
   const doneTasks = tasks.filter((t) => t.state === 'done').length;
 
-  // Check specific intents before generic "scope" or "confirm"
   if (q.includes('decide later') || q.includes('defer') || q.includes('not sure')) {
     return 'Clicking "Decide later" lets you skip any question you are not ready to answer yet without blocking the project. It stays marked as pending so nothing is guessed.';
   }
@@ -56,7 +56,7 @@ function generateSmartReply(question: string, session: Session | null): string {
     return `Here is what is currently CONFIRMED (${confirmed.length} items):\n${confirmed.map((r) => `• ${r.value}`).join('\n')}`;
   }
 
-  return `I'm your BriefReady AI Assistant. Based on your current brief (${confirmed.length} confirmed, ${unclear.length} unclear, ${missing.length} missing), I can explain what's in scope, list missing details, check task progress (${doneTasks}/${tasks.length} done), or clarify how changes work. What would you like to check?`;
+  return `Based on your current brief (${confirmed.length} confirmed, ${unclear.length} unclear, ${missing.length} missing, ${doneTasks}/${tasks.length} tasks done), I can help with:\n• What is confirmed in scope\n• What details are still missing\n• Deadlines, "Decide later", and Phase 2 changes\nTry asking one of those!`;
 }
 
 const SUGGESTIONS = [
@@ -66,9 +66,16 @@ const SUGGESTIONS = [
   'What is the current progress?',
 ];
 
-export function ClientDoubtBot({ session }: { session: Session | null }) {
+export function ClientDoubtBot({
+  session,
+  token,
+}: {
+  session: Session | null;
+  token?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [thinking, setThinking] = useState(false);
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       id: 'welcome',
@@ -79,12 +86,14 @@ export function ClientDoubtBot({ session }: { session: Session | null }) {
 
   const msgCounterRef = useRef(0);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      inputRef.current?.focus();
     }
-  }, [messages, open]);
+  }, [messages, open, thinking]);
 
   useEffect(() => {
     if (!open) return;
@@ -95,26 +104,46 @@ export function ClientDoubtBot({ session }: { session: Session | null }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  function sendQuestion(text: string) {
+  async function sendQuestion(text: string) {
     const cleaned = text.trim();
-    if (!cleaned) return;
+    if (!cleaned || thinking) return;
 
     msgCounterRef.current += 1;
     const uId = `u-${msgCounterRef.current}`;
+    setMessages((prev) => [...prev, { id: uId, sender: 'user', text: cleaned }]);
+    setInput('');
+    setThinking(true);
+
+    let reply: string | null = null;
+    if (token && token !== 'demo-intake' && token !== 'demo-workspace') {
+      try {
+        const res = await apiFetch('/api/followup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, question: cleaned }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { answer?: string; reply?: string };
+          reply = data.answer ?? data.reply ?? null;
+        }
+      } catch {
+        // Fallback to local smart responder
+      }
+    }
+
+    if (!reply) {
+      reply = generateSmartReply(cleaned, session);
+    }
+
     msgCounterRef.current += 1;
     const bId = `b-${msgCounterRef.current}`;
-
-    setMessages((prev) => [
-      ...prev,
-      { id: uId, sender: 'user', text: cleaned },
-      { id: bId, sender: 'bot', text: generateSmartReply(cleaned, session) },
-    ]);
-    setInput('');
+    setMessages((prev) => [...prev, { id: bId, sender: 'bot', text: reply! }]);
+    setThinking(false);
   }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    sendQuestion(input);
+    void sendQuestion(input);
   }
 
   return (
@@ -133,14 +162,25 @@ export function ClientDoubtBot({ session }: { session: Session | null }) {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close AI Assistant"
-              className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-white/10 hover:text-white"
-            >
-              ✕
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setMessages((prev) => (prev.length > 0 ? [prev[0]] : []))
+                }
+                className="rounded-lg px-2 py-1 text-[10px] text-slate-400 hover:bg-white/10 hover:text-white"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close AI Assistant"
+                className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-white/10 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
           </div>
 
           <div className="flex-1 space-y-2.5 overflow-y-auto p-3.5 text-xs">
@@ -156,6 +196,11 @@ export function ClientDoubtBot({ session }: { session: Session | null }) {
                 {m.text}
               </div>
             ))}
+            {thinking && (
+              <div className="max-w-[60%] rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-slate-400">
+                Thinking…
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </div>
 
@@ -164,8 +209,9 @@ export function ClientDoubtBot({ session }: { session: Session | null }) {
               <button
                 key={s}
                 type="button"
-                onClick={() => sendQuestion(s)}
-                className="shrink-0 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[10px] font-medium text-pink-200 hover:bg-pink-500/20"
+                onClick={() => void sendQuestion(s)}
+                disabled={thinking}
+                className="shrink-0 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[10px] font-medium text-pink-200 hover:bg-pink-500/20 disabled:opacity-50"
               >
                 {s}
               </button>
@@ -177,6 +223,7 @@ export function ClientDoubtBot({ session }: { session: Session | null }) {
             className="flex items-center gap-2 border-t border-white/10 bg-black/30 p-2.5"
           >
             <input
+              ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -185,7 +232,8 @@ export function ClientDoubtBot({ session }: { session: Session | null }) {
             />
             <button
               type="submit"
-              className="btn-premium rounded-xl px-3 py-1.5 text-xs font-semibold text-white"
+              disabled={thinking}
+              className="btn-premium rounded-xl px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
             >
               Ask
             </button>

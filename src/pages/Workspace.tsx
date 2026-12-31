@@ -944,7 +944,7 @@ export default function Workspace() {
         )}
       </main>
 
-      <ClientDoubtBot session={session} />
+      <ClientDoubtBot session={session} token={token} />
 
       {toast && (
         <div

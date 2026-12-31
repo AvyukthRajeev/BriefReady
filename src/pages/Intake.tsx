@@ -592,7 +592,7 @@ export default function Intake() {
         )}
       </main>
 
-      <ClientDoubtBot session={session} />
+      <ClientDoubtBot session={session} token={token} />
     </div>
   );
 }
