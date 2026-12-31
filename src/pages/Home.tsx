@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
 import { CursorSpotlight } from '../components/CursorSpotlight.tsx';
 import { Reveal } from '../components/Reveal.tsx';
-import { Scroll3DModels } from '../components/Scroll3DModels.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { apiFetch } from '../lib/api.ts';
 import {
@@ -402,9 +401,17 @@ export default function Home() {
 
     window.setTimeout(() => {
       if (role === 'freelancer') {
-        navigate(`/workspace/${encodeURIComponent(targetToken)}`);
+        navigate(
+          targetToken === 'demo-workspace'
+            ? '/dashboard'
+            : `/workspace/${encodeURIComponent(targetToken)}`,
+        );
       } else {
-        navigate(`/intake/${encodeURIComponent(targetToken)}`);
+        navigate(
+          targetToken === 'demo-intake' || targetToken === 'demo-workspace'
+            ? '/client'
+            : `/client?invite=${encodeURIComponent(targetToken)}`,
+        );
       }
     }, 250);
   }
@@ -587,7 +594,6 @@ export default function Home() {
       }}
     >
       <Starfield />
-      <Scroll3DModels />
 
       {/* Top Navigation */}
       <header className="sticky top-0 z-20 border-b border-[#2e3b4e]/60 bg-[#120324]/80 backdrop-blur-xl">
@@ -710,8 +716,8 @@ export default function Home() {
                   onClick={() =>
                     navigate(
                       role === 'freelancer'
-                        ? '/workspace/demo-workspace'
-                        : '/intake/demo-intake',
+                        ? '/dashboard'
+                        : '/client',
                     )
                   }
                   className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/[0.05] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/10"
