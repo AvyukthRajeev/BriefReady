@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
 import { CursorSpotlight } from '../components/CursorSpotlight.tsx';
 import { Reveal } from '../components/Reveal.tsx';
@@ -609,6 +609,9 @@ export default function Home() {
           </a>
 
           <nav className="flex items-center gap-2.5 text-sm text-[#8e9bae] sm:gap-4">
+            <Link to="/proof" className="hidden transition hover:text-[#d4ff00] md:inline">
+              Proof
+            </Link>
             <a href="#outcomes" className="hidden transition hover:text-[#f4f6f9] md:inline">
               {t.benefits}
             </a>
