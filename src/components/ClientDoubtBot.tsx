@@ -69,6 +69,7 @@ const SUGGESTIONS = [
 export function ClientDoubtBot({ session }: { session: Session | null }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [thinking, setThinking] = useState(false);
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       id: 'welcome',
@@ -95,9 +96,9 @@ export function ClientDoubtBot({ session }: { session: Session | null }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  function sendQuestion(text: string) {
+  async function sendQuestion(text: string) {
     const cleaned = text.trim();
-    if (!cleaned) return;
+    if (!cleaned || thinking) return;
 
     msgCounterRef.current += 1;
     const uId = `u-${msgCounterRef.current}`;
@@ -107,9 +108,36 @@ export function ClientDoubtBot({ session }: { session: Session | null }) {
     setMessages((prev) => [
       ...prev,
       { id: uId, sender: 'user', text: cleaned },
-      { id: bId, sender: 'bot', text: generateSmartReply(cleaned, session) },
+      { id: bId, sender: 'bot', text: 'Thinking…' },
     ]);
     setInput('');
+    setThinking(true);
+
+    let replyText = generateSmartReply(cleaned, session);
+    try {
+      const res = await fetch('/api/faq', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: cleaned,
+          requirements: session?.requirements ?? [],
+          tasks: session?.tasks ?? [],
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { answer?: string };
+        if (data.answer && data.answer.trim().length > 0) {
+          replyText = data.answer.trim();
+        }
+      }
+    } catch {
+      // Offline / local Vite dev fallback uses deterministic generateSmartReply
+    } finally {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === bId ? { ...m, text: replyText } : m)),
+      );
+      setThinking(false);
+    }
   }
 
   function handleSubmit(e: FormEvent) {

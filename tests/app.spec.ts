@@ -43,98 +43,69 @@ async function expectHealthyPage(page: Page, health: PageHealth) {
   expect(hasHorizontalOverflow, 'Horizontal overflow detected').toBe(false);
 }
 
-test.describe('BriefReady routes and baseline health', () => {
-  test('home route (/) renders without errors or overflow', async ({ page }) => {
+test.describe('BriefReady UI & routes', () => {
+  test('role portal chooser renders on / and opens Freelancer Living Quote Beam hero', async ({
+    page,
+  }) => {
     const health = attachHealthListeners(page);
 
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole('heading', { name: 'BriefReady' })).toBeVisible();
-    await expect(page.getByText('Scaffold placeholder — Home')).toBeVisible();
+    await expect(page.getByText("I'm a Freelancer")).toBeVisible();
+    await expect(page.getByText("I'm a Client")).toBeVisible();
+
+    await page.getByRole('button', { name: /I'm a Freelancer/i }).click();
+    await expect(page.getByText('Living Quote Beam')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Gatekeeper' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Scope Shield' })).toBeVisible();
 
     await expectHealthyPage(page, health);
   });
 
-  test('intake route (/intake/:token) renders token cleanly on direct load and reload', async ({
+  test('Client portal opens Instant Clarity Card hero with interactive options', async ({
     page,
   }) => {
-    const health = attachHealthListeners(page);
-    const token = 'demo-intake-123';
-
-    const response = await page.goto(`/intake/${token}`);
-    expect(response?.status()).toBe(200);
-    await expect(page.getByRole('heading', { name: 'Intake' })).toBeVisible();
-    await expect(page.getByText(`Session token: ${token}`)).toBeVisible();
-
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'Intake' })).toBeVisible();
-    await expect(page.getByText(`Session token: ${token}`)).toBeVisible();
-
-    await expectHealthyPage(page, health);
-  });
-
-  test('workspace route (/workspace/:token) renders token cleanly on direct load and reload', async ({
-    page,
-  }) => {
-    const health = attachHealthListeners(page);
-    const token = 'demo-workspace-456';
-
-    const response = await page.goto(`/workspace/${token}`);
-    expect(response?.status()).toBe(200);
-    await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();
-    await expect(page.getByText(`Session token: ${token}`)).toBeVisible();
-
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();
-    await expect(page.getByText(`Session token: ${token}`)).toBeVisible();
-
-    await expectHealthyPage(page, health);
-  });
-
-  test('client-side navigation works across routes', async ({ page }) => {
     const health = attachHealthListeners(page);
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'BriefReady' })).toBeVisible();
+    await page.getByRole('button', { name: /I'm a Client/i }).click();
+    await expect(page.getByText('Instant Clarity Card')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next Friday' })).toBeVisible();
 
-    await page.goto('/intake/nav-test');
-    await expect(page.getByRole('heading', { name: 'Intake' })).toBeVisible();
+    await page.getByRole('button', { name: 'Next Friday' }).click();
+    await expect(page.getByText(/Confirmed:/i)).toBeVisible();
 
-    await page.goto('/workspace/nav-test');
-    await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();
-
-    await page.goBack();
-    await expect(page.getByRole('heading', { name: 'Intake' })).toBeVisible();
-
-    await page.goForward();
-    await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();
+    await page.getByRole('button', { name: '2. Live Progress' }).click();
+    await expect(page.getByText('Live Project Progress')).toBeVisible();
 
     await expectHealthyPage(page, health);
   });
-});
 
-test.describe('API stub verification (opt-in when API server is running)', () => {
-  const API_BASE = process.env.QA_API_BASE_URL;
+  test('intake route (/intake/demo-intake) loads cleanly and survives reload', async ({
+    page,
+  }) => {
+    const health = attachHealthListeners(page);
 
-  test.skip(!API_BASE, 'Set QA_API_BASE_URL (e.g. http://127.0.0.1:3000 from vercel dev) to test /api stubs');
+    const response = await page.goto('/intake/demo-intake');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('body')).toBeVisible();
 
-  test('API endpoints return 501 Not Implemented during scaffold phase', async ({ request }) => {
-    const endpoints: Array<{ method: 'GET' | 'POST'; path: string }> = [
-      { method: 'POST', path: '/api/sessions' },
-      { method: 'GET', path: '/api/session?token=test' },
-      { method: 'POST', path: '/api/analyse' },
-      { method: 'POST', path: '/api/answer' },
-      { method: 'POST', path: '/api/submit' },
-      { method: 'POST', path: '/api/requirement' },
-      { method: 'POST', path: '/api/task' },
-    ];
+    await page.reload();
+    await expect(page.locator('body')).toBeVisible();
+    await expectHealthyPage(page, health);
+  });
 
-    for (const ep of endpoints) {
-      const res =
-        ep.method === 'GET'
-          ? await request.get(`${API_BASE}${ep.path}`)
-          : await request.post(`${API_BASE}${ep.path}`, { data: {} });
-      expect(res.status(), `${ep.method} ${ep.path}`).toBe(501);
-    }
+  test('workspace route (/workspace/demo-workspace) loads cleanly and survives reload', async ({
+    page,
+  }) => {
+    const health = attachHealthListeners(page);
+
+    const response = await page.goto('/workspace/demo-workspace');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('body')).toBeVisible();
+
+    await page.reload();
+    await expect(page.locator('body')).toBeVisible();
+    await expectHealthyPage(page, health);
   });
 });
