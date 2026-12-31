@@ -26,6 +26,76 @@ interface FreelancerThread {
   projectTitle: string;
   createdAt: string;
   messages: ClientChatMessage[];
+  requirements?: Requirement[];
+}
+
+function makeDemoFreelancerThread(): FreelancerThread {
+  return {
+    id: 'fl-demo-eklavya',
+    token: 'demo-intake',
+    freelancerName: 'Eklavya Studio',
+    projectTitle: 'Harbor Roast Coffee Website',
+    createdAt: new Date().toISOString(),
+    messages: [
+      {
+        id: 'demo-f1',
+        sender: 'freelancer',
+        kind: 'chat',
+        text: 'Hi! Chat casually with me anytime here, or click "+ Put a Request" below when sending your official project requirements.',
+        timestamp: '10:05 AM',
+      },
+      {
+        id: 'demo-c1',
+        sender: 'client',
+        kind: 'request',
+        text: 'Build a 5-page coffee shop website with a contact form. Launch ASAP, and I’ll send page names later.',
+        timestamp: '10:09 AM',
+        requestSummary: { confirmed: 2, unclear: 1, missing: 1, deferred: 0 },
+      },
+    ],
+    requirements: [
+      {
+        id: 'demo-r1',
+        category: 'pages',
+        value: '5-page coffee shop website',
+        status: 'CONFIRMED',
+        sourceMessageId: 'demo-c1',
+        exactQuote: '5-page coffee shop website',
+        clarificationQuestion: null,
+        deferred: false,
+      },
+      {
+        id: 'demo-r2',
+        category: 'feature',
+        value: 'Contact form',
+        status: 'CONFIRMED',
+        sourceMessageId: 'demo-c1',
+        exactQuote: 'contact form',
+        clarificationQuestion: null,
+        deferred: false,
+      },
+      {
+        id: 'demo-r3',
+        category: 'deadline',
+        value: 'Timeline: "ASAP"',
+        status: 'UNCLEAR',
+        sourceMessageId: 'demo-c1',
+        exactQuote: 'ASAP',
+        clarificationQuestion: 'What exact target launch date works best?',
+        deferred: false,
+      },
+      {
+        id: 'demo-r4',
+        category: 'content',
+        value: 'Page names not listed yet',
+        status: 'MISSING',
+        sourceMessageId: null,
+        exactQuote: null,
+        clarificationQuestion: 'Which 5 pages do you want (e.g. Home, About, Menu, Shop, Contact)?',
+        deferred: false,
+      },
+    ],
+  };
 }
 
 function loadThreads(): FreelancerThread[] {
@@ -172,6 +242,7 @@ export default function ClientChat() {
   const [inviteInput, setInviteInput] = useState('');
   const [freelancerLabel, setFreelancerLabel] = useState('');
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [clientTab, setClientTab] = useState<'chat' | 'brief'>('chat');
 
   // Normal chat composer
   const [chatDraft, setChatDraft] = useState('');
@@ -399,7 +470,11 @@ export default function ClientChat() {
     setThreads((prev) =>
       prev.map((t) =>
         t.id === activeThread.id
-          ? { ...t, messages: [...t.messages, requestMessage] }
+          ? {
+              ...t,
+              messages: [...t.messages, requestMessage],
+              requirements: finalReqs,
+            }
           : t,
       ),
     );
@@ -440,8 +515,12 @@ export default function ClientChat() {
 
       {/* Main Split Window */}
       <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Sidebar: Recent Freelancer Chats (empty if none joined!) */}
-        <aside className="flex w-full max-w-[310px] shrink-0 flex-col border-r border-white/10 bg-black/35 backdrop-blur-xl">
+        {/* Left Sidebar: Recent Freelancer Chats (hidden on mobile when a chat is active) */}
+        <aside
+          className={`w-full shrink-0 flex-col border-r border-white/10 bg-black/35 backdrop-blur-xl md:flex md:max-w-[310px] ${
+            activeThread ? 'hidden' : 'flex'
+          }`}
+        >
           <form onSubmit={handleJoinInvite} className="space-y-2 border-b border-white/10 p-3">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Open Freelancer Invite Link
@@ -540,13 +619,35 @@ export default function ClientChat() {
                   a permanent chat where you can talk normally or click{' '}
                   <strong className="text-white">Put a Request</strong>.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const demo = makeDemoFreelancerThread();
+                    setThreads((prev) => {
+                      const exists = prev.find((t) => t.id === demo.id);
+                      if (exists) return prev;
+                      return [demo, ...prev];
+                    });
+                    setActiveId(demo.id);
+                  }}
+                  className="mt-5 rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+                >
+                  Try Demo Freelancer Chat
+                </button>
               </div>
             </div>
           ) : (
             <>
-              {/* Active Freelancer Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#0c0e0d]/75 px-4 py-3 backdrop-blur-xl sm:px-6">
+              {/* Active Freelancer Header + Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0c0e0d]/75 px-4 py-3 backdrop-blur-xl sm:px-6">
                 <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setActiveId(null)}
+                    className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-slate-200 md:hidden"
+                  >
+                    ← Chats
+                  </button>
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs font-bold text-slate-950">
                     {activeThread.freelancerName.slice(0, 2).toUpperCase()}
                   </div>
@@ -559,8 +660,118 @@ export default function ClientChat() {
                     </p>
                   </div>
                 </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setClientTab('chat')}
+                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                      clientTab === 'chat'
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    Chat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setClientTab('brief')}
+                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                      clientTab === 'brief'
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    My Brief &amp; Progress
+                  </button>
+                </div>
               </div>
 
+              {clientTab === 'brief' ? (
+                <div className="flex-1 space-y-5 overflow-y-auto px-4 py-6 sm:px-6">
+                  {(!activeThread.requirements || activeThread.requirements.length === 0) ? (
+                    <div className="rounded-2xl border border-dashed border-white/15 bg-black/25 p-8 text-center">
+                      <p className="text-sm font-semibold text-white">
+                        No official brief sent yet
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        Click &ldquo;+ Put a Request&rdquo; in Chat to create a verified brief with your freelancer.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setClientTab('chat');
+                          openRequestTab();
+                        }}
+                        className="mt-4 rounded-xl border border-amber-400/40 bg-amber-500/20 px-4 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-500/30"
+                      >
+                        + Put a Request
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="rounded-2xl border border-white/12 bg-black/30 p-5 backdrop-blur-xl">
+                        <div className="flex items-center justify-between">
+                          <h2 className="text-sm font-semibold text-white">
+                            Your Confirmed &amp; Open Scope
+                          </h2>
+                          <span className="text-xs font-semibold text-emerald-300">
+                            {activeThread.requirements.filter((r) => r.status === 'CONFIRMED').length} / {activeThread.requirements.length} Confirmed
+                          </span>
+                        </div>
+                        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className="h-full rounded-full bg-emerald-400 transition-all"
+                            style={{
+                              width: `${Math.round(
+                                (activeThread.requirements.filter((r) => r.status === 'CONFIRMED').length /
+                                  activeThread.requirements.length) *
+                                  100,
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {activeThread.requirements.map((req) => (
+                          <div
+                            key={req.id}
+                            className="rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-xl"
+                          >
+                            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+                              <span className="text-slate-400">{req.category}</span>
+                              <span
+                                className={
+                                  req.status === 'CONFIRMED'
+                                    ? 'text-emerald-300'
+                                    : req.status === 'UNCLEAR'
+                                      ? 'text-amber-300'
+                                      : 'text-rose-300'
+                                }
+                              >
+                                {req.status}
+                              </span>
+                            </div>
+                            <p className="mt-2 text-xs text-white">{req.value}</p>
+                            {req.exactQuote && (
+                              <p className="mt-2 border-l-2 border-white/20 pl-2 text-[11px] italic text-slate-400">
+                                &ldquo;{req.exactQuote}&rdquo;
+                              </p>
+                            )}
+                            {req.clarificationQuestion && req.status !== 'CONFIRMED' && (
+                              <p className="mt-2 text-[11px] text-amber-200">
+                                Question: {req.clarificationQuestion}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+              <>
               {/* Scrollable Chat Thread */}
               <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
                 {activeThread.messages.map((msg) => {
@@ -647,6 +858,8 @@ export default function ClientChat() {
                   </button>
                 </div>
               </form>
+              </>
+              )}
             </>
           )}
         </main>
