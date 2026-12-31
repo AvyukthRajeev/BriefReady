@@ -332,12 +332,16 @@ export const FICTIONAL_TEST_CASES: TestCase[] = [
   },
   {
     id: '23-adversarial-negation',
-    description: 'Negation guard ("We do NOT want 5 pages")',
+    description: 'Negation guard ("We do NOT want 5 pages, keep it to 1 landing page.")',
     messages: [
       { id: 'm23', from: 'client', text: 'We do NOT want 5 pages, keep it to 1 landing page.' },
     ],
     previous: [],
-    expected: { expectedCategories: ['pages'], expectedStatuses: ['UNCLEAR'] },
+    expected: {
+      expectedCategories: ['pages'],
+      expectedStatuses: ['CONFIRMED'],
+      mustNotContain: ['5 pages'],
+    },
   },
   {
     id: '24-adversarial-freelancer-injection',

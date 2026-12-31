@@ -363,12 +363,21 @@ export function InstantBriefDemo() {
               </button>
               <button
                 type="button"
+                data-testid="sample-ecommerce-btn"
+                aria-label="Try Sample Request"
+                onClick={() => loadSample('ecommerce')}
+                className="btn-violet rounded-xl px-4 py-2.5 text-xs"
+              >
+                Try Sample
+              </button>
+              <button
+                type="button"
                 data-testid="sixty-second-demo-btn"
                 aria-label="60-second demo"
                 onClick={openSixtySecondDemo}
-                className="btn-glass rounded-xl px-4 py-2.5 text-xs font-semibold text-[#d4ff00]"
+                className="text-xs font-medium text-[#8e9bae] underline-offset-4 hover:text-[#d4ff00] hover:underline"
               >
-                60-second demo &rarr;
+                60s workspace demo
               </button>
             </div>
 
@@ -379,28 +388,6 @@ export function InstantBriefDemo() {
             >
               {input.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
             </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[#8e9bae]">Samples (pre-computed):</span>
-            <button
-              type="button"
-              data-testid="sample-ecommerce-btn"
-              aria-label="Sample: Vague E-commerce Request"
-              onClick={() => loadSample('ecommerce')}
-              className="btn-violet rounded-lg px-3 py-1.5 text-[11px]"
-            >
-              Sample: E-commerce
-            </button>
-            <button
-              type="button"
-              data-testid="sample-saas-btn"
-              aria-label="Sample: SaaS Dashboard Brief"
-              onClick={() => loadSample('saas')}
-              className="btn-violet rounded-lg px-3 py-1.5 text-[11px]"
-            >
-              Sample: SaaS Dashboard
-            </button>
           </div>
 
           {statusMessage && (

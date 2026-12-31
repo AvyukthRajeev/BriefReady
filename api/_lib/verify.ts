@@ -163,13 +163,17 @@ function getClauseSlice(
     .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'");
 }
 
+const CONVERSATIONAL_OPENER_RE =
+  /^\s*(?:not sure (?:if |whether )?you (?:saw|read|got|heard|caught)|not sure if i mentioned)\b[^,]*,\s*/i;
+
 function hasNegationInClause(
   sourceText: string,
   quoteStart: number,
   quoteEnd: number,
 ): boolean {
   const clauseText = getClauseSlice(sourceText, quoteStart, quoteEnd);
-  return NEGATION_RE.test(clauseText);
+  const cleaned = clauseText.replace(CONVERSATIONAL_OPENER_RE, '');
+  return NEGATION_RE.test(cleaned);
 }
 
 function hasInjectionInClause(
@@ -298,6 +302,28 @@ export function verifyRequirements(
         clarificationQuestion:
           req.clarificationQuestion ??
           `You asked for "${matchedOriginal}" — do you have specific brand colors, fonts, or 1–2 reference examples?`,
+      };
+    }
+
+    // Deterministic vague-deadline guard: urgency words without concrete dates/durations are UNCLEAR.
+    if (
+      req.status === 'CONFIRMED' &&
+      req.category === 'deadline' &&
+      /\b(asap|soon|quickly|fast|immediately|urgent|urgently|flexible|later|eventually)\b/i.test(
+        matchedOriginal,
+      ) &&
+      !/\b\d+\b|\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i.test(
+        matchedOriginal,
+      )
+    ) {
+      return {
+        ...req,
+        status: 'UNCLEAR',
+        quoteStart: match.start,
+        quoteEnd: match.end,
+        clarificationQuestion:
+          req.clarificationQuestion ??
+          `You mentioned "${matchedOriginal}" — what exact target date or number of weeks do you need?`,
       };
     }
 
