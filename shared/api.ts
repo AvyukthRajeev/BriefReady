@@ -1,6 +1,6 @@
 import type { Requirement, Session, Status, Task } from './types.ts';
 
-export type SessionRole = 'intake' | 'workspace';
+export type SessionRole = 'intake' | 'workspace' | 'freelancer' | 'progress';
 
 export interface ApiErrorResponse {
   error: string;

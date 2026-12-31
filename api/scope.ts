@@ -1,6 +1,8 @@
-﻿import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import type { Session } from '../shared/types.ts';
+import { assertOwner, requireFreelancerUid } from './_lib/auth';
+import { getSessionByToken, saveSession } from './_lib/firebase';
 import { diffScope } from './_lib/scopeDiff';
 
 const ScopeRequestSchema = z.discriminatedUnion('action', [
@@ -22,18 +24,7 @@ interface FrozenScopeRecord {
   baseline: string | Session;
 }
 
-// Replace with your repo's persistent session/scope store in api/_lib.
-const scopeStore = new Map<string, FrozenScopeRecord>();
-
-function resolveWorkspaceSession(
-  token: string
-): { ok: true; sessionId: string; session?: Session } | { ok: false; status: number; error: string } {
-  // TODO: Wire to api/_lib session lookup and verify role === 'workspace' (owner only).
-  if (!token.trim()) {
-    return { ok: false, status: 401, error: 'Missing workspace token' };
-  }
-  return { ok: false, status: 501, error: 'Workspace session store not wired in api/_lib yet' };
-}
+type SessionWithScope = Session & { frozenScope?: FrozenScopeRecord };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -45,34 +36,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'Invalid request', details: parsed.error.flatten() });
   }
 
-  const auth = resolveWorkspaceSession(parsed.data.token);
-  if (!auth.ok) {
-    return res.status(auth.status).json({ error: auth.error });
+  const lookup = await getSessionByToken(parsed.data.token);
+  if (!lookup) {
+    return res.status(404).json({ error: 'Session not found' });
   }
 
-  const { sessionId, session } = auth;
+  const { session, role } = lookup;
+  if (role !== 'freelancer' && role !== 'workspace') {
+    return res.status(403).json({ error: 'Workspace or freelancer access required' });
+  }
+
+  const uid = await requireFreelancerUid(req, res);
+  if (!uid) return;
+  if (!assertOwner(session, uid, res)) return;
+
+  const sessionWithScope = session as SessionWithScope;
 
   if (parsed.data.action === 'freeze') {
-    const existing = scopeStore.get(sessionId);
-    if (existing) {
+    if (sessionWithScope.frozenScope) {
       return res.status(409).json({
         error: 'Brief v1 is already frozen',
-        version: existing.version,
-        frozenAt: existing.frozenAt,
+        version: sessionWithScope.frozenScope.version,
+        frozenAt: sessionWithScope.frozenScope.frozenAt,
       });
     }
 
     const baseline = parsed.data.briefSnapshot ?? session;
-    if (!baseline) {
-      return res.status(400).json({ error: 'No brief snapshot available to freeze' });
-    }
-
     const record: FrozenScopeRecord = {
       version: 1,
       frozenAt: new Date().toISOString(),
       baseline,
     };
-    scopeStore.set(sessionId, record);
+
+    await saveSession({
+      ...session,
+      frozenScope: record,
+    } as Session);
 
     return res.status(200).json({
       ok: true,
@@ -82,7 +81,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  const record = scopeStore.get(sessionId);
+  const record = sessionWithScope.frozenScope;
   if (!record) {
     return res.status(409).json({ error: 'Brief v1 has not been frozen yet' });
   }
@@ -96,4 +95,3 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     diff,
   });
 }
-
