@@ -111,6 +111,10 @@ export default async function handler(
       res.status(404).json({ error: 'Session not found' });
       return;
     }
+    if (String(lookup.role) === 'progress') {
+      res.status(403).json({ error: 'Forbidden: read-only progress token' });
+      return;
+    }
 
     const roleFrom = lookup.role === 'workspace' ? 'freelancer' : 'client';
     const lastMsg = lookup.session.messages[lookup.session.messages.length - 1];

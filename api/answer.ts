@@ -50,6 +50,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!lookup) {
       return res.status(404).json({ error: 'Session not found' });
     }
+    if (String(lookup.role) === 'progress') {
+      return res.status(403).json({ error: 'Forbidden: read-only progress token' });
+    }
 
     const session = lookup.session;
     const isFrozen = Boolean((session as unknown as { frozenScope?: unknown }).frozenScope);

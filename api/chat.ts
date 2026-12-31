@@ -31,6 +31,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const role = String(result.role);
+    if (role === 'progress') {
+      return res.status(403).json({ error: 'Forbidden: read-only progress token' });
+    }
     const derivedSender: 'freelancer' | 'client' =
       role === 'freelancer' || role === 'workspace' ? 'freelancer' : 'client';
 

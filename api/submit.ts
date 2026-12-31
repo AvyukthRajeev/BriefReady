@@ -25,6 +25,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!result) {
       return res.status(403).json({ error: 'Forbidden: invalid session token' });
     }
+    if (String(result.role) === 'progress') {
+      return res.status(403).json({ error: 'Forbidden: read-only progress token' });
+    }
 
     const session = result.session as unknown as Record<string, unknown>;
     if (session.status === 'submitted') {
