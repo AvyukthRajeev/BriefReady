@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { AnalyseResponse } from '../shared/api.ts';
 import type { Message, Session } from '../shared/types.ts';
-import { getSessionByToken, saveSession } from './_lib/firebase';
-import { analyseMessages } from './_lib/gemini';
-import { AnalyseRequestSchema } from './_lib/schema';
-import { verifyRequirements } from './_lib/verify';
+import { getSessionByToken, saveSession } from './_lib/firebase.js';
+import { analyseMessages } from './_lib/gemini.js';
+import { AnalyseRequestSchema } from './_lib/schema.js';
+import { verifyRequirements } from './_lib/verify.js';
 
 function parseRequestBody(body: unknown): unknown {
   if (typeof body === 'string') {
