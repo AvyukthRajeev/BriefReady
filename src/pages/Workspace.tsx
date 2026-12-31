@@ -30,6 +30,10 @@ interface FlaggedChange {
   text: string;
   afterFreeze: boolean;
   acknowledged: boolean;
+  price?: string;
+  timeline?: string;
+  clientDecision?: 'accepted' | 'declined' | null;
+  decisionAt?: string;
 }
 
 const COLUMN_CONFIG: Array<{
@@ -127,6 +131,9 @@ export default function Workspace() {
 
   const [frozen, setFrozen] = useState(false);
   const [frozenAt, setFrozenAt] = useState<string | null>(null);
+  const [approverName, setApproverName] = useState('Client');
+  const [approvalReceiptId, setApprovalReceiptId] = useState<string | null>(null);
+  const [approvalError, setApprovalError] = useState<string | null>(null);
   const [availability, setAvailability] = useState<'Available' | 'Busy' | 'Unavailable'>('Available');
 
   const [newRequestText, setNewRequestText] = useState('');
@@ -710,17 +717,86 @@ export default function Workspace() {
                     )}
                     <p className="mt-0.5 text-xs text-amber-100/80">{t.frozenBanner}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const receipt = `BriefReady Scope Receipt (Frozen ${frozenAt ?? 'now'})\nClarity: ${stats.clarityScore}%\nConfirmed: ${stats.confirmed} items`;
-                      void navigator.clipboard.writeText(receipt);
-                      showToast('Scope receipt copied');
-                    }}
-                    className="btn-glass rounded-lg px-3 py-1.5 text-xs font-semibold text-amber-200"
-                  >
-                    Copy Receipt
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={approverName}
+                      onChange={(e) => setApproverName(e.target.value)}
+                      placeholder="Approver name"
+                      aria-label="Approver name"
+                      data-testid="approver-name-input"
+                      className="rounded-lg border border-[#2e3b4e] bg-[#120324] px-2.5 py-1.5 text-xs text-[#f4f6f9] focus:border-[#d4ff00] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      data-testid="approve-brief-v1-btn"
+                      onClick={async () => {
+                        if (!session) return;
+                        setApprovalError(null);
+                        try {
+                          const res = await fetch('/api/approve', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              token: token ?? 'demo-workspace',
+                              approverName: approverName.trim() || 'Client',
+                              requirements: session.requirements,
+                            }),
+                          });
+                          const data = (await res.json()) as {
+                            receipt?: { id: string; [key: string]: unknown };
+                            error?: string;
+                          };
+                          if (!res.ok || !data.receipt) {
+                            setApprovalError(data.error ?? 'Could not approve Brief v1.');
+                            return;
+                          }
+                          try {
+                            const existing = JSON.parse(
+                              localStorage.getItem('briefready_receipts_v1') || '{}',
+                            ) as Record<string, unknown>;
+                            existing[data.receipt.id] = data.receipt;
+                            localStorage.setItem(
+                              'briefready_receipts_v1',
+                              JSON.stringify(existing),
+                            );
+                          } catch {
+                            // Ignore storage error
+                          }
+                          setApprovalReceiptId(data.receipt.id);
+                          showToast('Brief v1 approved & SHA-256 receipt created');
+                        } catch {
+                          setApprovalError('Network error while approving Brief v1.');
+                        }
+                      }}
+                      className="btn-premium rounded-lg px-3 py-1.5 text-xs"
+                    >
+                      Approve Brief v1
+                    </button>
+                    {approvalReceiptId && (
+                      <Link
+                        to={`/verify/${approvalReceiptId}`}
+                        data-testid="verify-receipt-link"
+                        className="rounded-lg border border-[#d4ff00]/50 bg-[#1f083b] px-3 py-1.5 text-xs font-semibold text-[#d4ff00] hover:bg-[#3d0b63]"
+                      >
+                        Verify Receipt ↗
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const receipt = `BriefReady Scope Receipt (Frozen ${frozenAt ?? 'now'})\nClarity: ${stats.clarityScore}%\nConfirmed: ${stats.confirmed} items`;
+                        void navigator.clipboard.writeText(receipt);
+                        showToast('Scope receipt copied');
+                      }}
+                      className="btn-glass rounded-lg px-3 py-1.5 text-xs font-semibold text-amber-200"
+                    >
+                      Copy Receipt
+                    </button>
+                  </div>
+                  {approvalError && (
+                    <p className="w-full text-xs text-rose-300">{approvalError}</p>
+                  )}
                 </div>
               )}
 
@@ -1268,6 +1344,91 @@ export default function Workspace() {
                             <p className={`mt-2 text-sm ${change.acknowledged ? 'text-[#9e97b0] line-through' : 'text-[#ffffff]'}`}>
                               {change.text}
                             </p>
+                            {change.afterFreeze && (
+                              <div className="mt-3 space-y-2 rounded-lg border border-[#2e3b4e] bg-[#1f083b]/70 p-2.5 text-xs">
+                                <p className="font-semibold text-[#d4ff00]">
+                                  Change Order (Brief v1 stays unchanged)
+                                </p>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                  <input
+                                    type="text"
+                                    placeholder="Price (e.g. $350)"
+                                    value={change.price ?? ''}
+                                    onChange={(e) =>
+                                      setFlaggedChanges((prev) =>
+                                        prev.map((c) =>
+                                          c.id === change.id ? { ...c, price: e.target.value } : c,
+                                        ),
+                                      )
+                                    }
+                                    className="rounded border border-[#2e3b4e] bg-[#120324] px-2 py-1 text-xs text-[#f4f6f9]"
+                                  />
+                                  <input
+                                    type="text"
+                                    placeholder="Timeline (e.g. +3 days)"
+                                    value={change.timeline ?? ''}
+                                    onChange={(e) =>
+                                      setFlaggedChanges((prev) =>
+                                        prev.map((c) =>
+                                          c.id === change.id ? { ...c, timeline: e.target.value } : c,
+                                        ),
+                                      )
+                                    }
+                                    className="rounded border border-[#2e3b4e] bg-[#120324] px-2 py-1 text-xs text-[#f4f6f9]"
+                                  />
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-[11px] text-[#8e9bae]">
+                                    Client decision:{' '}
+                                    <strong className="text-[#f4f6f9]">
+                                      {change.clientDecision
+                                        ? `${change.clientDecision.toUpperCase()} (${change.decisionAt ?? ''})`
+                                        : 'Pending'}
+                                    </strong>
+                                  </span>
+                                  <div className="flex gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setFlaggedChanges((prev) =>
+                                          prev.map((c) =>
+                                            c.id === change.id
+                                              ? {
+                                                  ...c,
+                                                  clientDecision: 'accepted',
+                                                  decisionAt: new Date().toLocaleTimeString(),
+                                                }
+                                              : c,
+                                          ),
+                                        )
+                                      }
+                                      className="rounded bg-[#d4ff00] px-2 py-0.5 text-[11px] font-bold text-[#120324]"
+                                    >
+                                      Accept
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setFlaggedChanges((prev) =>
+                                          prev.map((c) =>
+                                            c.id === change.id
+                                              ? {
+                                                  ...c,
+                                                  clientDecision: 'declined',
+                                                  decisionAt: new Date().toLocaleTimeString(),
+                                                }
+                                              : c,
+                                          ),
+                                        )
+                                      }
+                                      className="rounded border border-[#2e3b4e] bg-[#120324] px-2 py-0.5 text-[11px] text-[#f4f6f9]"
+                                    >
+                                      Decline
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           </li>
                         ))}
                       </ul>

@@ -8,6 +8,7 @@ import Home from './pages/Home.tsx';
 import NotFound from './pages/NotFound.tsx';
 import Progress from './pages/Progress.tsx';
 import Proof from './pages/Proof.tsx';
+import Verify from './pages/Verify.tsx';
 import Workspace from './pages/Workspace.tsx';
 
 function GlobalHelpBot() {
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/intake/:token" element={<ClientChat />} />
           <Route path="/progress/:token" element={<Progress />} />
           <Route path="/proof" element={<Proof />} />
+          <Route path="/verify/:id" element={<Verify />} />
           <Route path="/workspace/:token" element={<Workspace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
