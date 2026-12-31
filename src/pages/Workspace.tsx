@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type {
   GetSessionResponse,
@@ -7,7 +7,11 @@ import type {
 } from '../../shared/api.ts';
 import type { Requirement, Session, Status, Task } from '../../shared/types.ts';
 import { ClientDoubtBot } from '../components/ClientDoubtBot.tsx';
-import { RequirementsMindMap } from '../components/RequirementsMindMap.tsx';
+const RequirementsMindMap = lazy(() =>
+  import('../components/RequirementsMindMap.tsx').then((m) => ({
+    default: m.RequirementsMindMap,
+  })),
+);
 import { Starfield } from '../components/Starfield.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel.tsx';
 import { CategoryTag, StatusBadge } from '../components/StatusBadge.tsx';
@@ -1230,13 +1234,15 @@ export default function Workspace() {
                     </h2>
                     <p className="text-xs text-[#d4d0e0]">{t.mindMapSub}</p>
                   </div>
-                  <RequirementsMindMap
-                    requirements={session.requirements}
-                    onJumpToQuote={(req) => {
-                      setSelectedReqId(req.id);
-                      setSection('requirements');
-                    }}
-                  />
+                  <Suspense fallback={<LoadingState label="Loading Evidence Graph…" />}>
+                    <RequirementsMindMap
+                      requirements={session.requirements}
+                      onJumpToQuote={(req) => {
+                        setSelectedReqId(req.id);
+                        setSection('requirements');
+                      }}
+                    />
+                  </Suspense>
                 </section>
               )}
 

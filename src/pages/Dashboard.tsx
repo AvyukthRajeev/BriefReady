@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Requirement, Task } from '../../shared/types.ts';
-import { RequirementsMindMap } from '../components/RequirementsMindMap.tsx';
+const RequirementsMindMap = lazy(() =>
+  import('../components/RequirementsMindMap.tsx').then((m) => ({
+    default: m.RequirementsMindMap,
+  })),
+);
 import { Starfield } from '../components/Starfield.tsx';
 import { CategoryTag, StatusBadge } from '../components/StatusBadge.tsx';
 import { apiFetch } from '../lib/api.ts';
@@ -1269,10 +1273,12 @@ export default function Dashboard() {
                       <h2 className="mb-3 text-sm font-semibold text-white">
                         Interactive Mind Map
                       </h2>
-                      <RequirementsMindMap
-                        requirements={reqs}
-                        projectName={activeThread.title}
-                      />
+                      <Suspense fallback={<div className="p-4 text-xs text-[#8e9bae]">Loading Evidence Graph…</div>}>
+                        <RequirementsMindMap
+                          requirements={reqs}
+                          projectName={activeThread.title}
+                        />
+                      </Suspense>
                     </section>
                   </div>
                 );
