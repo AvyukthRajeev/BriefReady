@@ -1,52 +1,43 @@
-﻿import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getAuth } from 'firebase-admin/auth';
-import { getDb } from './firebase';
+import type { Session } from '../../shared/types.ts';
+import { getAdminApp } from './firebase.js';
 
-/**
- * Verifies the Firebase ID token from the Authorization: Bearer <idToken> header.
- * Sends a 401 and returns null if missing or invalid.
- */
+function extractBearerToken(req: VercelRequest): string | null {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    return null;
+  }
+  const token = header.slice('Bearer '.length).trim();
+  return token.length > 0 ? token : null;
+}
+
 export async function requireFreelancerUid(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<string | null> {
-  // Ensure Firebase Admin app is initialized via getDb()
-  getDb();
-
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Missing Authorization Bearer token' });
-    return null;
-  }
-
-  const idToken = authHeader.slice('Bearer '.length).trim();
+  const idToken = extractBearerToken(req);
   if (!idToken) {
-    res.status(401).json({ error: 'Empty ID token' });
+    res.status(401).json({ error: 'Unauthorized: missing Bearer token' });
     return null;
   }
 
   try {
-    const decoded = await getAuth().verifyIdToken(idToken);
+    const decoded = await getAuth(getAdminApp()).verifyIdToken(idToken);
     return decoded.uid;
-  } catch (err) {
-    console.error('verifyIdToken failed:', err);
-    res.status(401).json({ error: 'Invalid or expired ID token' });
+  } catch {
+    res.status(401).json({ error: 'Unauthorized: invalid or expired token' });
     return null;
   }
 }
 
-/**
- * Checks that the authenticated user owns the session.
- * Sends a 403 and returns false if not.
- */
 export function assertOwner(
-  session: unknown,
+  session: Session,
   uid: string,
   res: VercelResponse,
 ): boolean {
-  const ownerUid = (session as Record<string, unknown> | null | undefined)?.ownerUid;
-  if (!ownerUid || ownerUid !== uid) {
-    res.status(403).json({ error: 'Forbidden: you do not own this workspace' });
+  if (session.ownerUid !== uid) {
+    res.status(403).json({ error: 'Forbidden: you do not own this session' });
     return false;
   }
   return true;

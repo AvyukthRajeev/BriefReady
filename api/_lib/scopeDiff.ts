@@ -1,4 +1,5 @@
-﻿import type { Session } from '../../shared/types.ts';
+import type { Session } from '../../shared/types.ts';
+import { exceedsMaxInput, MAX_INPUT_CHARS, neutralizeDelimiters } from './sanitize.js';
 
 export interface ScopeDiffResult {
   baselineSummary: {
@@ -15,18 +16,22 @@ export interface ScopeDiffResult {
 }
 
 export function diffScope(baseline: string | Session, text: string): ScopeDiffResult {
+  if (exceedsMaxInput(text)) {
+    throw new Error(`Scope text exceeds maximum length of ${MAX_INPUT_CHARS} characters`);
+  }
+  const safeText = neutralizeDelimiters(text);
   const baselineText =
     typeof baseline === 'string'
-      ? baseline
+      ? neutralizeDelimiters(baseline)
       : baseline.requirements
-          .map((r) => `[${r.category}] ${r.status}: ${r.value}`)
+          .map((r) => `[${r.category}] ${r.status}: ${neutralizeDelimiters(r.value)}`)
           .join('\n');
 
   const baselineLines = baselineText
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  const nextLines = text
+  const nextLines = safeText
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);

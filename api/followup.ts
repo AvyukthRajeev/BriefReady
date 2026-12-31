@@ -1,6 +1,6 @@
-﻿import { randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getSessionByToken, saveSession } from './_lib/firebase';
+import { getSessionByToken, saveSession } from './_lib/firebase.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {

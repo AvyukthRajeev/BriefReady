@@ -1,4 +1,9 @@
-export type Status = 'CONFIRMED' | 'UNCLEAR' | 'MISSING' | 'UNVERIFIED';
+export type Status =
+  | 'CONFIRMED'
+  | 'UNCLEAR'
+  | 'MISSING'
+  | 'UNVERIFIED'
+  | 'CLARIFIED_PENDING_REVIEW';
 
 export type RequirementCategory =
   | 'pages'
@@ -8,6 +13,12 @@ export type RequirementCategory =
   | 'design'
   | 'acceptance';
 
+export interface ContradictionEntry {
+  messageId: string;
+  exactQuote: string;
+  value?: string;
+}
+
 export interface Requirement {
   id: string;
   category: RequirementCategory;
@@ -15,8 +26,13 @@ export interface Requirement {
   status: Status;
   sourceMessageId: string | null;
   exactQuote: string | null;
+  quoteStart?: number | null;
+  quoteEnd?: number | null;
   clarificationQuestion: string | null;
   deferred: boolean;
+  aiFallback?: boolean;
+  contradiction?: string | null;
+  contradictions?: ContradictionEntry[];
 }
 
 export interface Message {
@@ -34,6 +50,7 @@ export interface Task {
 
 export interface Session {
   id: string;
+  ownerUid: string;
   stage: 'intake' | 'review' | 'executing';
   messages: Message[];
   requirements: Requirement[];

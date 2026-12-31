@@ -1,7 +1,8 @@
-﻿import { randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { Task, TaskRequest } from '../shared/api';
-import { getSessionByToken, saveSession } from './_lib/firebase';
+import type { Task, TaskRequest } from '../shared/api.js';
+import { assertOwner, requireFreelancerUid } from './_lib/auth.js';
+import { getSessionByToken, saveSession } from './_lib/firebase.js';
 
 type ExtendedTaskRequest = TaskRequest & {
   title?: string;
@@ -14,6 +15,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  const uid = await requireFreelancerUid(req, res);
+  if (!uid) return;
+
   const body = (req.body ?? {}) as ExtendedTaskRequest;
   if (!body.token || typeof body.token !== 'string') {
     return res.status(401).json({ error: 'Missing token' });
@@ -24,18 +28,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!result) {
       return res.status(403).json({ error: 'Forbidden: invalid session token' });
     }
-    if (String(result.role) !== 'freelancer') {
+    if (String(result.role) !== 'workspace' && String(result.role) !== 'freelancer') {
       return res.status(403).json({ error: 'Forbidden: only freelancer can manage tasks' });
     }
+    if (!assertOwner(result.session, uid, res)) return;
 
     const session = result.session as unknown as Record<string, unknown>;
     const tasks = (Array.isArray(session.tasks) ? [...session.tasks] : []) as Array<Record<string, unknown>>;
 
     if (body.action === 'generate') {
       const requirements = (Array.isArray(session.requirements) ? session.requirements : []) as Array<Record<string, unknown>>;
-      const generated = requirements.map((r, i) => ({
+      // Proof or Ask: only CONFIRMED, non-deferred, non-fallback requirements may become approved tasks.
+      const approved = requirements.filter(
+        (r) => r.status === 'CONFIRMED' && r.deferred !== true && r.aiFallback !== true,
+      );
+      const generated = approved.map((r, i) => ({
         id: randomBytes(6).toString('base64url'),
-        title: String(r.label || r.title || `Task ${i + 1}`),
+        requirementId: String(r.id ?? ''),
+        title: String(r.value || r.label || r.title || `Task ${i + 1}`),
         state: 'todo',
       }));
       const updatedSession = { ...session, tasks: [...tasks, ...generated] };
@@ -84,5 +94,3 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: 'Internal Server Error' });
   }
 }
-
-
