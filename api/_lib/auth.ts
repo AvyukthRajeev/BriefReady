@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getAuth } from 'firebase-admin/auth';
 import type { Session } from '../../shared/types.ts';
-import { getAdminApp } from './firebase';
+import { getAdminApp } from './firebase.js';
 
 function extractBearerToken(req: VercelRequest): string | null {
   const header = req.headers.authorization;

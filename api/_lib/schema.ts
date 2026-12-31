@@ -122,18 +122,18 @@ export async function validateWithRetry<T>(
 ): Promise<T> {
   const firstRaw = await fetchRaw(1);
   const firstResult = parseJsonWithSchema(firstRaw, schema);
-  if (firstResult.ok) {
+  if (firstResult.ok === true) {
     return firstResult.data;
   }
 
-  const secondRaw = await fetchRaw(2, firstResult.error);
+  const secondRaw = await fetchRaw(2, (firstResult as { ok: false; error: string }).error);
   const secondResult = parseJsonWithSchema(secondRaw, schema);
-  if (secondResult.ok) {
+  if (secondResult.ok === true) {
     return secondResult.data;
   }
 
   throw new Error(
-    `${label} failed validation after retry: ${secondResult.error}`,
+    `${label} failed validation after retry: ${(secondResult as { ok: false; error: string }).error}`,
   );
 }
 
@@ -144,7 +144,11 @@ export async function validateWithRetry<T>(
 export async function validateRequirementsWithRetry(
   fetchRaw: (attempt: number, previousError?: string) => Promise<string>,
 ): Promise<Requirement[]> {
-  return validateWithRetry(fetchRaw, RequirementsArraySchema, 'Requirements response');
+  return (await validateWithRetry(
+    fetchRaw,
+    RequirementsArraySchema,
+    'Requirements response',
+  )) as Requirement[];
 }
 
 /**

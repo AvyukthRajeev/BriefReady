@@ -1,8 +1,8 @@
-﻿import { randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { Task, TaskRequest } from '../shared/api';
-import { assertOwner, requireFreelancerUid } from './_lib/auth';
-import { getSessionByToken, saveSession } from './_lib/firebase';
+import type { Task, TaskRequest } from '../shared/api.js';
+import { assertOwner, requireFreelancerUid } from './_lib/auth.js';
+import { getSessionByToken, saveSession } from './_lib/firebase.js';
 
 type ExtendedTaskRequest = TaskRequest & {
   title?: string;
