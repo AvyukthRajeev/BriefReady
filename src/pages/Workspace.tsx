@@ -22,6 +22,14 @@ import {
 import { draftUpdate, progress as calcProgress } from '../lib/update.ts';
 import { cloneSampleSession } from '../mocks/sampleSession.ts';
 
+type CommandSection =
+  | 'overview'
+  | 'requirements'
+  | 'mindmap'
+  | 'tasks'
+  | 'changes'
+  | 'earnings';
+
 interface FlaggedChange {
   id: string;
   text: string;
@@ -32,25 +40,25 @@ interface FlaggedChange {
 const COLUMN_CONFIG: Array<{
   status: Extract<Status, 'CONFIRMED' | 'UNCLEAR' | 'MISSING'>;
   title: string;
-  accent: string;
+  topBorder: string;
   emptyText: string;
 }> = [
   {
     status: 'CONFIRMED',
     title: 'Confirmed',
-    accent: 'border-t-[#a855f7]/60',
+    topBorder: 'border-t-[#64e9f5]',
     emptyText: 'No confirmed requirements yet.',
   },
   {
     status: 'UNCLEAR',
     title: 'Unclear',
-    accent: 'border-t-[#a855f7]/60',
+    topBorder: 'border-t-amber-400',
     emptyText: 'No unclear items remaining.',
   },
   {
     status: 'MISSING',
     title: 'Missing',
-    accent: 'border-t-[#a855f7]/60',
+    topBorder: 'border-t-rose-400',
     emptyText: 'No missing requirements.',
   },
 ];
@@ -65,7 +73,7 @@ function renderHighlightedText(text: string, quote: string | null) {
   return (
     <>
       {text.slice(0, matchIndex)}
-      <mark className="rounded bg-white/10 px-1 py-0.5 font-medium text-neutral-200 ring-1 ring-white/35">
+      <mark className="rounded bg-[#64e9f5]/20 px-1 py-0.5 font-medium text-[#64e9f5] ring-1 ring-[#64e9f5]/40">
         {text.slice(matchIndex, matchIndex + quote.length)}
       </mark>
       {text.slice(matchIndex + quote.length)}
@@ -73,9 +81,46 @@ function renderHighlightedText(text: string, quote: string | null) {
   );
 }
 
+function CircularGauge({ percent, label }: { percent: number; label: string }) {
+  const r = 36;
+  const c = 2 * Math.PI * r;
+  const offset = c - (percent / 100) * c;
+  return (
+    <div className="relative flex h-24 w-24 items-center justify-center">
+      <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="8" />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          stroke="url(#gaugeGrad)"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={offset}
+          className="transition-all duration-500"
+        />
+        <defs>
+          <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#a855f7" />
+            <stop offset="100%" stopColor="#64e9f5" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <div className="absolute text-center">
+        <p className="font-display text-lg font-bold tabular-nums text-[#f5f5f7]">{percent}%</p>
+        <p className="text-[9px] uppercase tracking-wider text-[#a5a0ae]">{label}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function Workspace() {
   const { token } = useParams();
   const [lang, setLang] = useState<LangCode>(() => getSavedLang());
+  const [section, setSection] = useState<CommandSection>('overview');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -88,6 +133,8 @@ export default function Workspace() {
 
   const [frozen, setFrozen] = useState(false);
   const [frozenAt, setFrozenAt] = useState<string | null>(null);
+  const [availability, setAvailability] = useState<'Available' | 'Busy' | 'Unavailable'>('Available');
+
   const [newRequestText, setNewRequestText] = useState('');
   const [newRequestError, setNewRequestError] = useState<string | null>(null);
   const [flaggedChanges, setFlaggedChanges] = useState<FlaggedChange[]>([]);
@@ -97,6 +144,14 @@ export default function Workspace() {
   const [copiedReplyId, setCopiedReplyId] = useState<string | null>(null);
   const [copiedQuestionId, setCopiedQuestionId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [taskPriorities, setTaskPriorities] = useState<Record<string, 'High' | 'Medium' | 'Low'>>({
+    'task-1': 'High',
+    'task-2': 'Medium',
+    'task-3': 'High',
+    'task-4': 'High',
+    'task-5': 'Medium',
+    'task-6': 'Low',
+  });
 
   function showToast(msg: string) {
     setToast(msg);
@@ -115,14 +170,6 @@ export default function Workspace() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-  const [taskPriorities, setTaskPriorities] = useState<Record<string, 'High' | 'Medium' | 'Low'>>({
-    'task-1': 'High',
-    'task-2': 'Medium',
-    'task-3': 'High',
-    'task-4': 'High',
-    'task-5': 'Medium',
-    'task-6': 'Low',
-  });
 
   useEffect(() => {
     let cancelled = false;
@@ -160,7 +207,7 @@ export default function Workspace() {
     };
   }, [token]);
 
-  // Refresh workspace every 5 seconds without wiping active user drafts
+  // 5-second auto-refresh without wiping active edits
   useEffect(() => {
     if (!token || token === 'demo-workspace') return;
     const interval = window.setInterval(async () => {
@@ -183,18 +230,31 @@ export default function Workspace() {
     [session, selectedReqId],
   );
 
-  const clarityScore = useMemo(() => {
-    if (!session || session.requirements.length === 0) return 0;
-    const confirmed = session.requirements.filter((r) => r.status === 'CONFIRMED').length;
-    return Math.round((confirmed / session.requirements.length) * 100);
+  const stats = useMemo(() => {
+    const reqs = session?.requirements ?? [];
+    const confirmed = reqs.filter((r) => r.status === 'CONFIRMED').length;
+    const unclear = reqs.filter((r) => r.status === 'UNCLEAR').length;
+    const missing = reqs.filter((r) => r.status === 'MISSING').length;
+    const totalReqs = reqs.length;
+    const clarityScore = totalReqs > 0 ? Math.round((confirmed / totalReqs) * 100) : 0;
+
+    const tasks = session?.tasks ?? [];
+    const done = tasks.filter((t) => t.state === 'done').length;
+    const doing = tasks.filter((t) => t.state === 'doing').length;
+    const totalTasks = tasks.length;
+    const taskPercent = totalTasks > 0 ? Math.round(calcProgress(tasks)) : 0;
+
+    return { confirmed, unclear, missing, totalReqs, clarityScore, done, doing, totalTasks, taskPercent };
   }, [session]);
 
-  const progress = useMemo(() => {
-    if (!session || session.tasks.length === 0) return { done: 0, total: 0, percent: 0 };
-    const done = session.tasks.filter((t) => t.state === 'done').length;
-    const total = session.tasks.length;
-    return { done, total, percent: Math.round(calcProgress(session.tasks)) };
-  }, [session]);
+  const filteredRequirements = useMemo(() => {
+    const reqs = session?.requirements ?? [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return reqs;
+    return reqs.filter(
+      (r) => r.value.toLowerCase().includes(q) || r.category.toLowerCase().includes(q),
+    );
+  }, [session, searchQuery]);
 
   function startEdit(req: Requirement) {
     if (frozen) return;
@@ -215,14 +275,13 @@ export default function Workspace() {
       return {
         ...prev,
         requirements: prev.requirements.map((req) =>
-          req.id === reqId
-            ? { ...req, value: cleaned, status: editStatus }
-            : req,
+          req.id === reqId ? { ...req, value: cleaned, status: editStatus } : req,
         ),
       };
     });
     setEditingId(null);
     setEditError(null);
+    showToast('Requirement updated');
     try {
       if (token && token !== 'demo-workspace') {
         const res = await apiFetch('/api/requirement', {
@@ -245,11 +304,11 @@ export default function Workspace() {
       if (!prev) return prev;
       return {
         ...prev,
-        tasks: prev.tasks.map((task) => {
-          if (task.id !== taskId) return task;
-          const nextState: Task['state'] = task.state === 'done' ? 'todo' : 'done';
-          return { ...task, state: nextState };
-        }),
+        tasks: prev.tasks.map((task) =>
+          task.id === taskId
+            ? { ...task, state: task.state === 'done' ? 'todo' : 'done' }
+            : task,
+        ),
       };
     });
   }
@@ -264,6 +323,7 @@ export default function Workspace() {
         ),
       };
     });
+    showToast('Task status updated');
     try {
       if (token && token !== 'demo-workspace') {
         const res = await apiFetch('/api/task', {
@@ -297,21 +357,11 @@ export default function Workspace() {
       if (!prev) return prev;
       return {
         ...prev,
-        messages: [
-          ...prev.messages,
-          { id: `msg-${id}`, from: 'client', text: cleaned },
-        ],
+        messages: [...prev.messages, { id: `msg-${id}`, from: 'client', text: cleaned }],
       };
     });
     setNewRequestText('');
-  }
-
-  function toggleAcknowledgeChange(changeId: string) {
-    setFlaggedChanges((prev) =>
-      prev.map((c) =>
-        c.id === changeId ? { ...c, acknowledged: !c.acknowledged } : c,
-      ),
-    );
+    showToast(frozen ? 'Scope change flagged' : 'New request logged');
   }
 
   async function handleCopyUpdate() {
@@ -344,6 +394,7 @@ export default function Workspace() {
     try {
       await navigator.clipboard.writeText(reply);
       setCopiedReplyId(change.id);
+      showToast('Phase 2 reply copied');
       window.setTimeout(() => setCopiedReplyId(null), 2000);
     } catch {
       setCopiedReplyId(null);
@@ -355,6 +406,7 @@ export default function Workspace() {
     try {
       await navigator.clipboard.writeText(req.clarificationQuestion);
       setCopiedQuestionId(req.id);
+      showToast('Question copied');
       window.setTimeout(() => setCopiedQuestionId(null), 2000);
     } catch {
       setCopiedQuestionId(null);
@@ -367,9 +419,9 @@ export default function Workspace() {
     const unclear = session.requirements.filter((r) => r.status === 'UNCLEAR');
     const missing = session.requirements.filter((r) => r.status === 'MISSING');
     const md = [
-      `# BriefReady Project Brief (${frozen ? 'Frozen v1' : 'Draft'})`,
+      `# BriefReady Project Brief (${frozen ? `Frozen v1${frozenAt ? ` · ${frozenAt}` : ''}` : 'Draft'})`,
       '',
-      `Progress: ${progress.done}/${progress.total} tasks (${progress.percent}%)`,
+      `Clarity Score: ${stats.clarityScore}% | Tasks: ${stats.done}/${stats.totalTasks} (${stats.taskPercent}%)`,
       '',
       '## Confirmed Requirements',
       ...confirmed.map((r) => `- **${r.category}**: ${r.value}${r.exactQuote ? ` ("${r.exactQuote}")` : ''}`),
@@ -391,558 +443,731 @@ export default function Workspace() {
     a.download = 'briefready-brief.md';
     a.click();
     URL.revokeObjectURL(url);
+    showToast('Exported briefready-brief.md');
   }
 
   const t = TRANSLATIONS[lang];
 
-  function handleRetry() {
-    setError(null);
-    setLoading(true);
-    window.setTimeout(() => {
-      setSession(cloneSampleSession());
-      setLoading(false);
-    }, 280);
-  }
+  const navItems: Array<{ id: CommandSection; label: string; count?: number }> = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'requirements', label: 'My Projects & Brief', count: stats.totalReqs },
+    { id: 'mindmap', label: 'Project MindMaps' },
+    { id: 'tasks', label: 'Deliverables', count: stats.totalTasks },
+    { id: 'changes', label: 'Scope Changes', count: flaggedChanges.length },
+    { id: 'earnings', label: 'Earnings & Payments' },
+  ];
 
   return (
-    <div className="relative min-h-screen text-neutral-100">
+    <div className="relative min-h-screen text-[#f5f5f7] lg:flex">
       <Starfield />
 
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#040206]/75 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              className="text-sm font-medium text-[#a5a0ae] transition hover:text-white"
-            >
-              ← BriefReady
-            </Link>
-            <span className="text-neutral-700">/</span>
-            <h1 className="text-sm font-semibold text-white">
-              {t.freelancerWorkspace}
-            </h1>
-            <span className="hidden rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white sm:inline-flex">
-              {t.freelancer}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <LanguageSwitcher
-              lang={lang}
-              onChange={(next) => {
-                setLang(next);
-                saveLang(next);
-              }}
-            />
-            <button
-              type="button"
-              onClick={handleCopyClientLink}
-              disabled={!session}
-              className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-neutral-200 backdrop-blur-md transition hover:bg-white/12 disabled:opacity-50"
-            >
-              {copiedLink ? 'Link copied!' : t.copyClientLink}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !frozen;
-                setFrozen(next);
-                setFrozenAt(next ? new Date().toLocaleString() : null);
-                setEditingId(null);
-                showToast(next ? 'Brief v1 frozen' : 'Brief unfrozen');
-              }}
-              disabled={!session}
-              className={`inline-flex items-center rounded-xl border px-3.5 py-2 text-xs font-semibold backdrop-blur-md transition disabled:opacity-50 ${
-                frozen
-                  ? 'border-white/25 bg-white/10 text-neutral-200 hover:bg-white/10'
-                  : 'border-white/15 bg-white/[0.06] text-neutral-200 hover:bg-white/12'
-              }`}
-            >
-              {frozen ? t.unfreezeBrief : t.freezeBrief}
-            </button>
-            <button
-              type="button"
-              onClick={handleExportMarkdown}
-              disabled={!session}
-              className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-neutral-200 backdrop-blur-md transition hover:bg-white/12 disabled:opacity-50"
-            >
-              Export .md
-            </button>
-            <button
-              type="button"
-              onClick={handleCopyUpdate}
-              disabled={!session}
-              className="btn-premium inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
-            >
-              {copied ? 'Update copied!' : t.copyUpdate}
-            </button>
+      {/* Freelancer Command Centre Sidebar */}
+      <aside className="relative z-20 hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#09070e]/90 backdrop-blur-xl lg:flex">
+        <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-4">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#a855f7] to-[#64e9f5] font-display text-sm font-bold text-[#040206]">
+            B
+          </span>
+          <div>
+            <p className="font-display text-sm font-bold text-[#f5f5f7]">BriefReady</p>
+            <p className="text-[10px] uppercase tracking-wider text-[#a5a0ae]">
+              Freelancer Command
+            </p>
           </div>
         </div>
-      </header>
 
-      <main className="relative z-10 mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        {loading && <LoadingState label="Loading freelancer workspace…" />}
-
-        {!loading && error && (
-          <ErrorState
-            title="Could not load workspace"
-            description={error}
-            onAction={handleRetry}
-          />
-        )}
-
-        {!loading && !error && !session && (
-          <EmptyState
-            title="No workspace data"
-            description="Return to the home page to open or create a workspace."
-          />
-        )}
-
-        {!loading && !error && session && (
-          <>
-            {frozen && (
-              <div
-                role="status"
-                className="rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm text-neutral-200 backdrop-blur-md"
+        <nav className="flex-1 space-y-1 p-3">
+          {navItems.map((item) => {
+            const active = section === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSection(item.id)}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                  active
+                    ? 'border border-[#64e9f5]/35 bg-[#7828c8]/25 text-white shadow-[0_0_20px_rgba(120,40,200,0.2)]'
+                    : 'text-[#a5a0ae] hover:bg-white/[0.05] hover:text-white'
+                }`}
               >
-              {t.frozenBanner}
-{frozenAt && (
-  <span className="ml-2 text-xs text-neutral-200">
-    (Frozen at {frozenAt} · Clarity: {clarityScore}%)
-  </span>
-)}
-              </div>
-            )}
-
-            <section className="glass-card rounded-2xl p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-white">
-                    {t.projectProgress}
-                  </h2>
-                  <p className="text-xs tabular-nums text-[#a5a0ae]">
-                    {progress.done} / {progress.total} {t.tasksCompleted}
-                  </p>
-                </div>
-                <span className="text-sm font-bold tabular-nums text-white">
-                  {progress.percent}%
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      active ? 'bg-[#64e9f5]' : 'bg-white/20'
+                    }`}
+                  />
+                  {item.label}
                 </span>
-              </div>
-              <div
-                role="progressbar"
-                aria-valuenow={progress.percent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/10"
+                {typeof item.count === 'number' && item.count > 0 && (
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[#f5f5f7]">
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Availability Widget inside Sidebar */}
+        <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-[#100d18]/90 p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#716b7a]">
+            Availability Status
+          </p>
+          <select
+            value={availability}
+            onChange={(e) => setAvailability(e.target.value as typeof availability)}
+            className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#040206] px-2.5 py-1.5 text-xs font-medium text-[#64e9f5] focus:border-[#64e9f5]/60 focus:outline-none"
+          >
+            <option value="Available">● Available for work</option>
+            <option value="Busy">● Busy</option>
+            <option value="Unavailable">● Unavailable</option>
+          </select>
+        </div>
+
+        <div className="border-t border-white/10 p-4">
+          <Link to="/" className="text-xs font-medium text-[#a5a0ae] transition hover:text-[#64e9f5]">
+            ← Back to Home
+          </Link>
+        </div>
+      </aside>
+
+      {/* Main Command Centre Column */}
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        {/* Top Navigation Bar */}
+        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#040206]/80 backdrop-blur-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <Link to="/" className="text-xs text-[#a5a0ae] hover:text-white lg:hidden">
+                ← Home
+              </Link>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search requirements, categories…"
+                className="w-full max-w-xs rounded-xl border border-white/10 bg-[#100d18]/90 px-3.5 py-2 text-xs text-[#f5f5f7] placeholder:text-[#716b7a] focus:border-[#64e9f5]/60 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <LanguageSwitcher
+                lang={lang}
+                onChange={(next) => {
+                  setLang(next);
+                  saveLang(next);
+                }}
+              />
+              <button
+                type="button"
+                onClick={handleCopyClientLink}
+                disabled={!session}
+                className="btn-glass rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
               >
+                {copiedLink ? t.linkCopied : t.copyClientLink}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportMarkdown}
+                disabled={!session}
+                className="btn-glass rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                Export .md
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !frozen;
+                  setFrozen(next);
+                  setFrozenAt(next ? new Date().toLocaleString() : null);
+                  setEditingId(null);
+                  showToast(next ? 'Brief v1 frozen' : 'Brief unfrozen');
+                }}
+                disabled={!session}
+                className={`rounded-xl border px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                  frozen
+                    ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
+                    : 'btn-glass'
+                }`}
+              >
+                {frozen ? t.unfreezeBrief : t.freezeBrief}
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyUpdate}
+                disabled={!session}
+                className="btn-premium rounded-xl px-3.5 py-2 text-xs disabled:opacity-50"
+              >
+                {copied ? t.updateCopied : t.copyUpdate}
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Section Tabs */}
+          <div className="flex gap-1.5 overflow-x-auto border-t border-white/10 px-3 py-2 lg:hidden">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSection(item.id)}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  section === item.id
+                    ? 'bg-[#7828c8]/30 text-[#64e9f5] ring-1 ring-[#64e9f5]/40'
+                    : 'text-[#a5a0ae]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+          {loading && <LoadingState label="Loading Freelancer Command Centre…" />}
+          {!loading && error && (
+            <ErrorState
+              title="Could not load workspace"
+              description={error}
+              onAction={() => {
+                setError(null);
+                setSession(cloneSampleSession());
+              }}
+            />
+          )}
+
+          {!loading && !error && session && (
+            <>
+              {frozen && (
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#7828c8] to-[#64e9f5] transition-all duration-300"
-                  style={{ width: `${progress.percent}%` }}
-                />
-              </div>
-            </section>
-
-            <div className="grid gap-6 lg:grid-cols-12">
-              <aside className="lg:col-span-4">
-                <section className="rounded-2xl border border-white/12 glass-card p-4 backdrop-blur-xl sm:p-5">
-                  <h2 className="text-sm font-semibold text-white">
-                    {t.originalMessage}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-[#a5a0ae]">
-                    {t.originalMessageSub}
-                  </p>
-
-                  {selectedRequirement && !selectedRequirement.exactQuote && (
-                    <p className="mt-3 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 text-xs text-neutral-300">
-                      Selected requirement has no exact quote in the source message.
-                    </p>
-                  )}
-
-                  <div className="mt-4 space-y-3">
-                    {session.messages.map((msg) => {
-                      const quoteToHighlight =
-                        selectedRequirement &&
-                        selectedRequirement.sourceMessageId === msg.id
-                          ? selectedRequirement.exactQuote
-                          : null;
-
-                      return (
-                        <div
-                          key={msg.id}
-                          className={`rounded-xl border p-3.5 text-sm leading-relaxed transition ${
-                            quoteToHighlight
-                              ? 'border-white/25 bg-white/10 text-neutral-100'
-                              : 'border-white/10 bg-[#09070e]/75 text-neutral-300'
-                          }`}
-                        >
-                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#716b7a]">
-                            {msg.from === 'client' ? 'Client' : 'Freelancer'}
-                          </p>
-                          <p>{renderHighlightedText(msg.text, quoteToHighlight)}</p>
-                        </div>
-                      );
-                    })}
+                  role="status"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-sm text-amber-200 backdrop-blur-md"
+                >
+                  <div>
+                    <span className="font-semibold">Brief v1 Scope Receipt</span>
+                    {frozenAt && (
+                      <span className="ml-2 text-xs text-amber-300/80">
+                        Frozen {frozenAt} · Clarity {stats.clarityScore}%
+                      </span>
+                    )}
+                    <p className="mt-0.5 text-xs text-amber-100/80">{t.frozenBanner}</p>
                   </div>
-                </section>
-              </aside>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const receipt = `BriefReady Scope Receipt (Frozen ${frozenAt ?? 'now'})\nClarity: ${stats.clarityScore}%\nConfirmed: ${stats.confirmed} items`;
+                      void navigator.clipboard.writeText(receipt);
+                      showToast('Scope receipt copied');
+                    }}
+                    className="btn-glass rounded-lg px-3 py-1.5 text-xs font-semibold text-amber-200"
+                  >
+                    Copy Receipt
+                  </button>
+                </div>
+              )}
 
-              <section className="lg:col-span-8">
-                <div className="grid gap-4 md:grid-cols-3">
-                  {COLUMN_CONFIG.map((col) => {
-                    const items = session.requirements.filter(
-                      (req) => req.status === col.status,
-                    );
-                    return (
-                      <div
-                        key={col.status}
-                        className={`rounded-2xl border border-t-2 border-white/12 glass-card p-3.5 backdrop-blur-xl ${col.accent}`}
-                      >
-                        <div className="mb-3 flex items-center justify-between">
-                          <h2 className="text-sm font-semibold text-white">
-                            {col.title}
-                          </h2>
-                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-neutral-200">
-                            {items.length}
-                          </span>
-                        </div>
+              {/* 4 KPI Cards (real data derived from session; honest empty state for unbacked financials) */}
+              {section === 'overview' && (
+                <div className="space-y-6">
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="glass-card rounded-2xl p-5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a5a0ae]">
+                        Brief Clarity Score
+                      </p>
+                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#64e9f5]">
+                        {stats.clarityScore}%
+                      </p>
+                      <p className="mt-1 text-xs text-[#716b7a]">
+                        {stats.confirmed} of {stats.totalReqs} requirements confirmed
+                      </p>
+                    </div>
 
-                        {items.length === 0 ? (
-                          <p className="rounded-xl border border-dashed border-white/15 px-3 py-6 text-center text-xs text-[#716b7a]">
-                            {col.emptyText}
-                          </p>
-                        ) : (
-                          <ul className="space-y-3">
-                            {items.map((req) => {
-                              const isEditing = editingId === req.id;
-                              const isSelected = selectedReqId === req.id;
-                              return (
-                                <li
-                                  key={req.id}
-                                  onClick={() => {
-                                    if (!isEditing) {
-                                      setSelectedReqId(isSelected ? null : req.id);
-                                    }
-                                  }}
-                                  className={`cursor-pointer rounded-xl border p-3 transition ${
-                                    isSelected
-                                      ? 'border-white/30 bg-white/15 ring-1 ring-white/35'
-                                      : 'border-white/10 bg-[#09070e]/75 hover:border-white/25'
-                                  }`}
-                                >
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <CategoryTag category={req.category} />
-                                    {!isEditing && !frozen && (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          startEdit(req);
-                                        }}
-                                        className="text-xs font-semibold text-white hover:text-white"
-                                      >
-                                        Edit
-                                      </button>
-                                    )}
-                                  </div>
+                    <div className="glass-card rounded-2xl p-5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a5a0ae]">
+                        Task Progress
+                      </p>
+                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#f5f5f7]">
+                        {stats.taskPercent}%
+                      </p>
+                      <p className="mt-1 text-xs text-[#716b7a]">
+                        {stats.done} done · {stats.doing} in progress
+                      </p>
+                    </div>
 
-                                  {isEditing ? (
-                                    <div
-                                      className="mt-2 space-y-2"
-                                      onClick={(e) => e.stopPropagation()}
+                    <div className="glass-card rounded-2xl p-5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a5a0ae]">
+                        Pending Clarifications
+                      </p>
+                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-amber-300">
+                        {stats.unclear + stats.missing}
+                      </p>
+                      <p className="mt-1 text-xs text-[#716b7a]">
+                        {stats.unclear} unclear · {stats.missing} missing
+                      </p>
+                    </div>
+
+                    <div className="glass-card rounded-2xl p-5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a5a0ae]">
+                        Scope Changes Flagged
+                      </p>
+                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#a855f7]">
+                        {flaggedChanges.length}
+                      </p>
+                      <p className="mt-1 text-xs text-[#716b7a]">
+                        {frozen ? 'Brief v1 locked' : 'Brief open for edits'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Overview Widgets */}
+                  <div className="grid gap-5 lg:grid-cols-3">
+                    <div className="glass-panel-premium flex items-center justify-between rounded-2xl p-5">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#a5a0ae]">
+                          Project Understanding
+                        </p>
+                        <p className="mt-1 font-display text-base font-bold text-[#f5f5f7]">
+                          BriefReady MindMap
+                        </p>
+                        <p className="mt-1 text-xs text-[#a5a0ae]">
+                          {stats.confirmed} confirmed · {stats.unclear + stats.missing} pending
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setSection('mindmap')}
+                          className="btn-premium mt-3 rounded-lg px-3 py-1.5 text-xs"
+                        >
+                          Open MindMap
+                        </button>
+                      </div>
+                      <CircularGauge percent={stats.clarityScore} label="Clarity" />
+                    </div>
+
+                    <div className="glass-card flex items-center justify-between rounded-2xl p-5">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#a5a0ae]">
+                          Deliverables Status
+                        </p>
+                        <p className="mt-1 font-display text-base font-bold text-[#f5f5f7]">
+                          {stats.done} / {stats.totalTasks} Complete
+                        </p>
+                        <p className="mt-1 text-xs text-[#716b7a]">
+                          Updated live with every checkbox
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setSection('tasks')}
+                          className="btn-glass mt-3 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                        >
+                          View Checklist
+                        </button>
+                      </div>
+                      <CircularGauge percent={stats.taskPercent} label="Done" />
+                    </div>
+
+                    <div className="glass-card rounded-2xl p-5">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#a5a0ae]">
+                        Quick Actions
+                      </p>
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSection('requirements')}
+                          className="btn-glass rounded-xl px-3 py-2 text-xs font-medium"
+                        >
+                          Edit Brief
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSection('mindmap')}
+                          className="btn-glass rounded-xl px-3 py-2 text-xs font-medium"
+                        >
+                          MindMap
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSection('changes')}
+                          className="btn-glass rounded-xl px-3 py-2 text-xs font-medium"
+                        >
+                          Flag Change
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleExportMarkdown}
+                          className="btn-violet rounded-xl px-3 py-2 text-xs font-medium"
+                        >
+                          Export .md
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Requirements & Source Message Section */}
+              {(section === 'overview' || section === 'requirements') && (
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <aside className="lg:col-span-4">
+                    <section className="glass-card rounded-2xl p-4 sm:p-5">
+                      <h2 className="font-display text-sm font-semibold text-[#f5f5f7]">
+                        {t.originalMessage}
+                      </h2>
+                      <p className="mt-0.5 text-xs text-[#716b7a]">{t.originalMessageSub}</p>
+                      <div className="mt-4 space-y-3">
+                        {session.messages.map((msg) => {
+                          const quoteToHighlight =
+                            selectedRequirement && selectedRequirement.sourceMessageId === msg.id
+                              ? selectedRequirement.exactQuote
+                              : null;
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`rounded-xl border p-3.5 text-sm leading-relaxed transition ${
+                                quoteToHighlight
+                                  ? 'border-[#64e9f5]/50 bg-[#64e9f5]/10 text-white'
+                                  : 'border-white/10 bg-[#040206]/60 text-[#a5a0ae]'
+                              }`}
+                            >
+                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#716b7a]">
+                                {msg.from === 'client' ? 'Client' : 'Freelancer'}
+                              </p>
+                              <p>{renderHighlightedText(msg.text, quoteToHighlight)}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  </aside>
+
+                  <section className="lg:col-span-8">
+                    <div className="grid gap-4 md:grid-cols-3">
+                      {COLUMN_CONFIG.map((col) => {
+                        const items = filteredRequirements.filter((req) => req.status === col.status);
+                        return (
+                          <div
+                            key={col.status}
+                            className={`glass-card rounded-2xl border-t-2 p-3.5 ${col.topBorder}`}
+                          >
+                            <div className="mb-3 flex items-center justify-between">
+                              <h2 className="font-display text-sm font-semibold text-[#f5f5f7]">
+                                {col.title}
+                              </h2>
+                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-[#f5f5f7]">
+                                {items.length}
+                              </span>
+                            </div>
+                            {items.length === 0 ? (
+                              <p className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-xs text-[#716b7a]">
+                                {col.emptyText}
+                              </p>
+                            ) : (
+                              <ul className="space-y-3">
+                                {items.map((req) => {
+                                  const isEditing = editingId === req.id;
+                                  const isSelected = selectedReqId === req.id;
+                                  return (
+                                    <li
+                                      key={req.id}
+                                      onClick={() => {
+                                        if (!isEditing) setSelectedReqId(isSelected ? null : req.id);
+                                      }}
+                                      className={`cursor-pointer rounded-xl border p-3 transition ${
+                                        isSelected
+                                          ? 'border-[#64e9f5]/60 bg-[#64e9f5]/10 ring-1 ring-[#64e9f5]/30'
+                                          : 'border-white/10 bg-[#040206]/60 hover:border-white/25'
+                                      }`}
                                     >
-                                      <textarea
-                                        rows={3}
-                                        value={editValue}
-                                        onChange={(e) => {
-                                          setEditValue(e.target.value);
-                                          if (editError) setEditError(null);
-                                        }}
-                                        className="w-full rounded-lg border border-white/15 bg-[#09070e]/85 px-2.5 py-1.5 text-xs text-white focus:border-white/30 focus:outline-none"
-                                      />
-                                      <select
-                                        value={editStatus}
-                                        onChange={(e) =>
-                                          setEditStatus(e.target.value as Status)
-                                        }
-                                        aria-label="Requirement status"
-                                        className="w-full rounded-lg border border-white/15 bg-[#09070e]/85 px-2 py-1.5 text-xs text-white focus:border-white/30 focus:outline-none"
-                                      >
-                                        <option value="CONFIRMED">Confirmed</option>
-                                        <option value="UNCLEAR">Unclear</option>
-                                        <option value="MISSING">Missing</option>
-                                      </select>
-                                      {editError && (
-                                        <p className="text-xs text-neutral-200">
-                                          {editError}
-                                        </p>
-                                      )}
-                                      <div className="flex gap-2">
-                                        <button
-                                          type="button"
-                                          onClick={() => saveEdit(req.id)}
-                                          className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/15"
-                                        >
-                                          Save
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setEditingId(null);
-                                            setEditError(null);
-                                          }}
-                                          className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-semibold text-neutral-300 hover:bg-white/10"
-                                        >
-                                          Cancel
-                                        </button>
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <CategoryTag category={req.category} />
+                                        {!isEditing && !frozen && (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              startEdit(req);
+                                            }}
+                                            className="text-xs font-semibold text-[#64e9f5] hover:underline"
+                                          >
+                                            Edit
+                                          </button>
+                                        )}
                                       </div>
-                                    </div>
-                                  ) : (
-                                    <>
-                                      <p className="mt-2 text-xs leading-relaxed text-neutral-200">
-                                        {req.value}
-                                      </p>
-                                      {req.exactQuote && (
-                                        <p className="mt-2 border-l-2 border-white/20 pl-2 text-[11px] italic text-[#a5a0ae]">
-                                          &ldquo;{req.exactQuote}&rdquo;
-                                        </p>
-                                      )}
-                                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                                        <StatusBadge status={req.status} />
-                                        <div className="flex items-center gap-2">
-                                          {req.clarificationQuestion && req.status !== 'CONFIRMED' && (
+
+                                      {isEditing ? (
+                                        <div
+                                          className="mt-2 space-y-2"
+                                          onClick={(e) => e.stopPropagation()}
+                                        >
+                                          <textarea
+                                            rows={3}
+                                            value={editValue}
+                                            onChange={(e) => {
+                                              setEditValue(e.target.value);
+                                              if (editError) setEditError(null);
+                                            }}
+                                            className="w-full rounded-lg border border-white/15 bg-[#09070e] px-2.5 py-1.5 text-xs text-white focus:border-[#64e9f5]/60 focus:outline-none"
+                                          />
+                                          <select
+                                            value={editStatus}
+                                            onChange={(e) => setEditStatus(e.target.value as Status)}
+                                            className="w-full rounded-lg border border-white/15 bg-[#09070e] px-2 py-1.5 text-xs text-white focus:border-[#64e9f5]/60 focus:outline-none"
+                                          >
+                                            <option value="CONFIRMED">Confirmed</option>
+                                            <option value="UNCLEAR">Unclear</option>
+                                            <option value="MISSING">Missing</option>
+                                          </select>
+                                          {editError && <p className="text-xs text-rose-400">{editError}</p>}
+                                          <div className="flex gap-2">
                                             <button
                                               type="button"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                void handleCopyQuestion(req);
-                                              }}
-                                              className="rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-neutral-200 hover:bg-white/15"
+                                              onClick={() => void saveEdit(req.id)}
+                                              className="btn-premium rounded-md px-2.5 py-1 text-xs"
                                             >
-                                              {copiedQuestionId === req.id ? 'Copied!' : 'Copy question'}
+                                              Save
                                             </button>
-                                          )}
-                                          {isSelected && (
-                                            <span className="text-[11px] font-medium text-neutral-200">
-                                              Highlighted
-                                            </span>
-                                          )}
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setEditingId(null);
+                                                setEditError(null);
+                                              }}
+                                              className="btn-glass rounded-md px-2.5 py-1 text-xs"
+                                            >
+                                              Cancel
+                                            </button>
+                                          </div>
                                         </div>
-                                      </div>
-                                    </>
-                                  )}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-2">
-              <section className="rounded-2xl border border-white/12 glass-card p-4 backdrop-blur-xl sm:p-5">
-                <h2 className="text-sm font-semibold text-white">
-                  {t.newRequestTitle}
-                </h2>
-                <p className="mt-0.5 text-xs text-[#a5a0ae]">
-                  {t.newRequestSub}
-                </p>
-                <label htmlFor="new-request-input" className="sr-only">
-                  New client request
-                </label>
-                <textarea
-                  id="new-request-input"
-                  rows={3}
-                  value={newRequestText}
-                  onChange={(e) => {
-                    setNewRequestText(e.target.value);
-                    if (newRequestError) setNewRequestError(null);
-                  }}
-                  placeholder="e.g., Can we also add a wholesale inquiry form?"
-                  className="mt-3 w-full rounded-xl border border-white/15 bg-[#09070e]/80 px-3 py-2 text-sm text-white placeholder:text-[#716b7a] focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
-                />
-                {newRequestError && (
-                  <p role="alert" className="mt-1.5 text-xs text-neutral-200">
-                    {newRequestError}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={handleAddNewRequest}
-                  className="mt-3 inline-flex items-center rounded-xl border border-white/30 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
-                >
-                  {t.flagRequestBtn}
-                </button>
-              </section>
-
-              <section className="rounded-2xl border border-white/12 glass-card p-4 backdrop-blur-xl sm:p-5">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-white">
-                    {t.flaggedChangesTitle}
-                  </h2>
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-neutral-200">
-                    {flaggedChanges.length}
-                  </span>
-                </div>
-                {flaggedChanges.length === 0 ? (
-                  <EmptyState
-                    title="No flagged changes"
-                    description="New client requests logged here will appear in this list."
-                  />
-                ) : (
-                  <ul className="space-y-2.5">
-                    {flaggedChanges.map((change) => (
-                      <li
-                        key={change.id}
-                        className="rounded-xl border border-white/10 bg-[#09070e]/75 p-3"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                              change.afterFreeze
-                                ? 'bg-white/10 text-neutral-200'
-                                : 'bg-white/10 text-neutral-200'
-                            }`}
-                          >
-                            {change.afterFreeze ? 'Scope change' : 'New request'}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            {change.afterFreeze && (
-                              <button
-                                type="button"
-                                onClick={() => handleCopyPhase2Reply(change)}
-                                className="rounded-md border border-white/30 bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-white/15"
-                              >
-                                {copiedReplyId === change.id
-                                  ? 'Reply copied!'
-                                  : 'Copy Phase 2 reply'}
-                              </button>
+                                      ) : (
+                                        <>
+                                          <p className="mt-2 text-xs leading-relaxed text-[#f5f5f7]">
+                                            {req.value}
+                                          </p>
+                                          {req.exactQuote && (
+                                            <p className="mt-2 border-l-2 border-[#a855f7]/50 pl-2 text-[11px] italic text-[#a5a0ae]">
+                                              &ldquo;{req.exactQuote}&rdquo;
+                                            </p>
+                                          )}
+                                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                            <StatusBadge status={req.status} />
+                                            {req.clarificationQuestion && req.status !== 'CONFIRMED' && (
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  void handleCopyQuestion(req);
+                                                }}
+                                                className="rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-[#64e9f5] hover:bg-[#64e9f5]/15"
+                                              >
+                                                {copiedQuestionId === req.id ? 'Copied!' : 'Copy Q'}
+                                              </button>
+                                            )}
+                                          </div>
+                                        </>
+                                      )}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => toggleAcknowledgeChange(change.id)}
-                              className="text-xs font-semibold text-neutral-300 hover:text-white"
-                            >
-                              {change.acknowledged ? 'Reopen' : 'Acknowledge'}
-                            </button>
                           </div>
-                        </div>
-                        <p
-                          className={`mt-2 text-sm ${
-                            change.acknowledged
-                              ? 'text-[#716b7a] line-through'
-                              : 'text-neutral-200'
-                          }`}
-                        >
-                          {change.text}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </div>
-
-            <section className="rounded-2xl border border-white/12 glass-card p-4 backdrop-blur-xl sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-white">
-                    {t.taskChecklist}
-                  </h2>
-                  <p className="text-xs text-[#a5a0ae]">
-                    {t.taskChecklistSub}
-                  </p>
+                        );
+                      })}
+                    </div>
+                  </section>
                 </div>
-                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-neutral-200">
-                  {progress.done}/{progress.total} done
-                </span>
-              </div>
-
-              {session.tasks.length === 0 ? (
-                <EmptyState
-                  title="No tasks yet"
-                  description="Tasks generated from confirmed requirements will appear here."
-                />
-              ) : (
-                <ul className="divide-y divide-white/10">
-                  {session.tasks.map((task) => {
-                    const isDone = task.state === 'done';
-                    return (
-                      <li
-                        key={task.id}
-                        className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <label className="flex cursor-pointer items-start gap-3">
-                          <input
-                            type="checkbox"
-                            checked={isDone}
-                            onChange={() => toggleTaskDone(task.id)}
-                            className="mt-0.5 h-4 w-4 rounded border-white/25 bg-[#09070e]/80 text-white focus:ring-white/35"
-                          />
-                          <span
-                            className={`text-sm ${
-                              isDone ? 'text-[#716b7a] line-through' : 'text-neutral-200'
-                            }`}
-                          >
-                            {task.title}
-                          </span>
-                        </label>
-                        <div className="flex items-center gap-2 pl-7 sm:pl-0">
-                          <select
-                            aria-label={`Priority for ${task.title}`}
-                            value={taskPriorities[task.id] ?? 'Medium'}
-                            onChange={(e) =>
-                              setTaskPriorities((prev) => ({
-                                ...prev,
-                                [task.id]: e.target.value as 'High' | 'Medium' | 'Low',
-                              }))
-                            }
-                            className="rounded-lg border border-white/15 bg-[#09070e]/80 px-2 py-1 text-xs font-medium text-white focus:border-white/30 focus:outline-none"
-                          >
-                            <option value="High">High</option>
-                            <option value="Medium">Medium</option>
-                            <option value="Low">Low</option>
-                          </select>
-                          <select
-                            aria-label={`Status for ${task.title}`}
-                            value={task.state}
-                            onChange={(e) =>
-                              setTaskState(task.id, e.target.value as Task['state'])
-                            }
-                            className="rounded-lg border border-white/15 bg-[#09070e]/80 px-2 py-1 text-xs font-medium text-neutral-200 focus:border-white/30 focus:outline-none"
-                          >
-                            <option value="todo">To do</option>
-                            <option value="doing">In progress</option>
-                            <option value="done">Done</option>
-                          </select>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
               )}
-            </section>
 
-            <section className="rounded-2xl border border-white/12 glass-card p-4 backdrop-blur-xl sm:p-5">
-              <div className="mb-3">
-                <h2 className="text-sm font-semibold text-white">
-                  {t.mindMap}
-                </h2>
-                <p className="text-xs text-[#a5a0ae]">
-                  {t.mindMapSub}
-                </p>
-              </div>
-              <RequirementsMindMap
-                requirements={session.requirements}
-                onJumpToQuote={(req) => setSelectedReqId(req.id)}
-              />
-            </section>
-          </>
-        )}
-      </main>
+              {/* MindMap Section */}
+              {section === 'mindmap' && (
+                <section className="glass-card rounded-2xl p-4 sm:p-5">
+                  <div className="mb-3">
+                    <h2 className="font-display text-base font-semibold text-[#f5f5f7]">
+                      {t.mindMap}
+                    </h2>
+                    <p className="text-xs text-[#a5a0ae]">{t.mindMapSub}</p>
+                  </div>
+                  <RequirementsMindMap
+                    requirements={session.requirements}
+                    onJumpToQuote={(req) => {
+                      setSelectedReqId(req.id);
+                      setSection('requirements');
+                    }}
+                  />
+                </section>
+              )}
+
+              {/* Deliverables / Task Checklist Section */}
+              {(section === 'overview' || section === 'tasks') && (
+                <section className="glass-card rounded-2xl p-4 sm:p-5">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-display text-sm font-semibold text-[#f5f5f7]">
+                        {t.taskChecklist}
+                      </h2>
+                      <p className="text-xs text-[#716b7a]">{t.taskChecklistSub}</p>
+                    </div>
+                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#64e9f5]">
+                      {stats.done}/{stats.totalTasks} done ({stats.taskPercent}%)
+                    </span>
+                  </div>
+                  <ul className="divide-y divide-white/10">
+                    {session.tasks.map((task) => {
+                      const isDone = task.state === 'done';
+                      return (
+                        <li
+                          key={task.id}
+                          className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <label className="flex cursor-pointer items-start gap-3">
+                            <input
+                              type="checkbox"
+                              checked={isDone}
+                              onChange={() => toggleTaskDone(task.id)}
+                              className="mt-0.5 h-4 w-4 accent-[#64e9f5]"
+                            />
+                            <span
+                              className={`text-sm ${
+                                isDone ? 'text-[#716b7a] line-through' : 'text-[#f5f5f7]'
+                              }`}
+                            >
+                              {task.title}
+                            </span>
+                          </label>
+                          <div className="flex items-center gap-2 pl-7 sm:pl-0">
+                            <select
+                              value={taskPriorities[task.id] ?? 'Medium'}
+                              onChange={(e) =>
+                                setTaskPriorities((prev) => ({
+                                  ...prev,
+                                  [task.id]: e.target.value as 'High' | 'Medium' | 'Low',
+                                }))
+                              }
+                              className="rounded-lg border border-white/10 bg-[#09070e] px-2 py-1 text-xs font-medium text-[#a855f7] focus:border-[#64e9f5]/60 focus:outline-none"
+                            >
+                              <option value="High">High</option>
+                              <option value="Medium">Medium</option>
+                              <option value="Low">Low</option>
+                            </select>
+                            <select
+                              value={task.state}
+                              onChange={(e) => void setTaskState(task.id, e.target.value as Task['state'])}
+                              className="rounded-lg border border-white/10 bg-[#09070e] px-2 py-1 text-xs font-medium text-[#f5f5f7] focus:border-[#64e9f5]/60 focus:outline-none"
+                            >
+                              <option value="todo">To do</option>
+                              <option value="doing">In progress</option>
+                              <option value="done">Done</option>
+                            </select>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+
+              {/* Scope Changes Section */}
+              {section === 'changes' && (
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <section className="glass-card rounded-2xl p-5">
+                    <h2 className="font-display text-sm font-semibold text-[#f5f5f7]">
+                      {t.newRequestTitle}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#716b7a]">{t.newRequestSub}</p>
+                    <textarea
+                      rows={3}
+                      value={newRequestText}
+                      onChange={(e) => {
+                        setNewRequestText(e.target.value);
+                        if (newRequestError) setNewRequestError(null);
+                      }}
+                      placeholder="e.g., Can we also add a wholesale inquiry form?"
+                      className="mt-3 w-full rounded-xl border border-white/10 bg-[#040206]/80 px-3 py-2 text-sm text-[#f5f5f7] placeholder:text-[#716b7a] focus:border-[#64e9f5]/60 focus:outline-none"
+                    />
+                    {newRequestError && <p className="mt-1.5 text-xs text-rose-400">{newRequestError}</p>}
+                    <button
+                      type="button"
+                      onClick={handleAddNewRequest}
+                      className="btn-premium mt-3 rounded-xl px-4 py-2 text-xs"
+                    >
+                      {t.flagRequestBtn}
+                    </button>
+                  </section>
+
+                  <section className="glass-card rounded-2xl p-5">
+                    <h2 className="font-display mb-3 text-sm font-semibold text-[#f5f5f7]">
+                      {t.flaggedChangesTitle} ({flaggedChanges.length})
+                    </h2>
+                    {flaggedChanges.length === 0 ? (
+                      <EmptyState
+                        title="No flagged changes"
+                        description="New client requests logged here will appear in this list."
+                      />
+                    ) : (
+                      <ul className="space-y-2.5">
+                        {flaggedChanges.map((change) => (
+                          <li key={change.id} className="rounded-xl border border-white/10 bg-[#040206]/60 p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                  change.afterFreeze
+                                    ? 'bg-rose-400/15 text-rose-300'
+                                    : 'bg-amber-400/15 text-amber-300'
+                                }`}
+                              >
+                                {change.afterFreeze ? 'Scope change' : 'New request'}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                {change.afterFreeze && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleCopyPhase2Reply(change)}
+                                    className="rounded border border-[#a855f7]/40 bg-[#7828c8]/20 px-2 py-0.5 text-[11px] text-[#c084fc] hover:bg-[#7828c8]/35"
+                                  >
+                                    {copiedReplyId === change.id ? 'Copied!' : 'Copy Phase 2 reply'}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setFlaggedChanges((prev) =>
+                                      prev.map((c) =>
+                                        c.id === change.id
+                                          ? { ...c, acknowledged: !c.acknowledged }
+                                          : c,
+                                      ),
+                                    )
+                                  }
+                                  className="text-xs text-[#a5a0ae] hover:text-white"
+                                >
+                                  {change.acknowledged ? 'Reopen' : 'Acknowledge'}
+                                </button>
+                              </div>
+                            </div>
+                            <p className={`mt-2 text-sm ${change.acknowledged ? 'text-[#716b7a] line-through' : 'text-[#f5f5f7]'}`}>
+                              {change.text}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                </div>
+              )}
+
+              {/* Earnings & Payments (Honest empty state — no fabricated values) */}
+              {section === 'earnings' && (
+                <section className="glass-card rounded-2xl p-8 text-center">
+                  <h2 className="font-display text-lg font-bold text-[#f5f5f7]">
+                    Earnings &amp; Payments
+                  </h2>
+                  <p className="mx-auto mt-2 max-w-md text-sm text-[#a5a0ae]">
+                    No payment or invoice backend is connected yet. Once your team
+                    adds payment records to Firestore, your total earnings, pending
+                    payments, and payout history will appear here automatically.
+                  </p>
+                </section>
+              )}
+            </>
+          )}
+        </main>
+      </div>
 
       <ClientDoubtBot session={session} token={token} />
 
@@ -950,7 +1175,7 @@ export default function Workspace() {
         <div
           role="status"
           aria-live="polite"
-          className="glass-card fixed right-5 bottom-5 z-50 rounded-xl border-white/30 px-4 py-2.5 text-xs font-semibold text-white"
+          className="glass-panel-premium fixed right-5 bottom-5 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold text-[#64e9f5]"
         >
           {toast}
         </div>
