@@ -184,7 +184,7 @@ export default function Workspace() {
       setLoading(true);
       setError(null);
       try {
-        if (token !== 'demo-workspace') {
+        if (!token.startsWith('demo-')) {
           const res = await apiFetch(`/api/session?token=${encodeURIComponent(token)}`);
           if (res.ok) {
             const data = (await res.json()) as GetSessionResponse;
@@ -199,6 +199,18 @@ export default function Workspace() {
         // Fallback to sample session
       }
       if (!cancelled) {
+        if (token.startsWith('demo-')) {
+          try {
+            const saved = localStorage.getItem(`briefready_demo_ws_${token}`);
+            if (saved) {
+              setSession(JSON.parse(saved) as Session);
+              setLoading(false);
+              return;
+            }
+          } catch {
+            // Ignore parse errors
+          }
+        }
         setSession(cloneSampleSession());
         setLoading(false);
       }
@@ -208,6 +220,16 @@ export default function Workspace() {
       cancelled = true;
     };
   }, [token]);
+
+  useEffect(() => {
+    if (session && token?.startsWith('demo-')) {
+      try {
+        localStorage.setItem(`briefready_demo_ws_${token}`, JSON.stringify(session));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [session, token]);
 
   // Lightweight polling: check ?meta=1 every 5s (backing off to 15s after 2 min of no change),
   // pause when document.hidden, and fetch full session only when updatedAt/ETag changes.
@@ -618,6 +640,28 @@ export default function Workspace() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {token?.startsWith('demo-') && (
+                <button
+                  type="button"
+                  data-testid="reset-demo-data-btn"
+                  onClick={() => {
+                    try {
+                      localStorage.removeItem(`briefready_demo_ws_${token}`);
+                    } catch {
+                      // Ignore
+                    }
+                    setSession(cloneSampleSession());
+                    setFrozen(false);
+                    setFrozenAt(null);
+                    setApprovalReceiptId(null);
+                    setFlaggedChanges([]);
+                    showToast('Demo workspace reset');
+                  }}
+                  className="btn-glass rounded-xl px-3 py-2 text-xs font-semibold text-[#d4ff00]"
+                >
+                  Reset Demo Data
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleCopyClientLink}

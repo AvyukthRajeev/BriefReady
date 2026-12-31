@@ -4,6 +4,7 @@ import type { AnalyseResponse } from '../shared/api.ts';
 import type { Message, Session } from '../shared/types.ts';
 import { getSessionByToken, saveSession } from './_lib/firebase.js';
 import { analyseMessages } from './_lib/gemini.js';
+import { checkDistributedRateLimit } from './_lib/rateLimit.js';
 import { exceedsMaxInput, MAX_INPUT_CHARS } from './_lib/sanitize.js';
 import { AnalyseRequestSchema } from './_lib/schema.js';
 import { mergeContradictions, verifyRequirements } from './_lib/verify.js';
@@ -70,16 +71,22 @@ export default async function handler(
   const { token, text } = parsedBody.data;
 
   try {
-    // Allow live Gemini API testing on demo tokens (rate-limited, stateless, no Firestore write)
-    if (token === 'demo-intake' || token === 'demo-workspace') {
+    // Allow live Gemini API testing on demo tokens (rate-limited across instances, stateless)
+    if (token === 'demo-intake' || token === 'demo-workspace' || token.startsWith('demo-')) {
       const forwarded = req.headers?.['x-forwarded-for'];
       const ip =
         (typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : null) ||
         req.socket?.remoteAddress ||
         'unknown';
-      if (!allowDemoIp(ip)) {
+      const rl = await checkDistributedRateLimit(
+        `analyse-demo:${ip}`,
+        DEMO_RATE_LIMIT_MAX,
+        DEMO_RATE_WINDOW_MS,
+      );
+      if (!rl.allowed || !allowDemoIp(ip)) {
         res.status(429).json({
-          error: 'Demo AI rate limit reached (max 5 analyses per 10 minutes). Please wait a moment.',
+          error: `Demo AI rate limit reached (max 5 analyses per 10 minutes). Resets at ${rl.resetAt}.`,
+          resetAt: rl.resetAt,
         });
         return;
       }

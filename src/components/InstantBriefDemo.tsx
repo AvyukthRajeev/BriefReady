@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { Requirement } from '../../shared/types.ts';
 import precomputedSamples from '../mocks/precomputedSamples.json';
 
@@ -18,6 +19,7 @@ interface BriefOutputState {
 const DRAFT_STORAGE_KEY = 'briefready_instant_demo_draft_v1';
 
 export function InstantBriefDemo() {
+  const navigate = useNavigate();
   const [input, setInput] = useState<string>(() => {
     try {
       return localStorage.getItem(DRAFT_STORAGE_KEY) || '';
@@ -100,19 +102,37 @@ export function InstantBriefDemo() {
         return;
       }
 
-      const errData = (await res.json().catch(() => null)) as { error?: string } | null;
+      const errData = (await res.json().catch(() => null)) as {
+        error?: string;
+        resetAt?: string;
+      } | null;
+      const resetHint = errData?.resetAt
+        ? ` (Resets: ${new Date(errData.resetAt).toLocaleTimeString()})`
+        : '';
       setStatusMessage(
         errData?.error
-          ? `${errData.error} You can still test immediately using the pre-computed sample buttons above.`
-          : 'Live AI limit reached or unavailable. Try the pre-computed sample buttons above for an instant walkthrough.',
+          ? `${errData.error}${resetHint}`
+          : 'Live AI quota or rate limit reached.',
       );
     } catch {
-      setStatusMessage(
-        'Could not reach /api/analyse right now. Click one of the pre-computed sample buttons above to test immediately.',
-      );
+      setStatusMessage('Could not reach /api/analyse right now.');
     } finally {
       setLoading(false);
     }
+  }
+
+  function openSixtySecondDemo() {
+    let visitorId = '';
+    try {
+      visitorId = localStorage.getItem('briefready_visitor_demo_id') || '';
+      if (!visitorId) {
+        visitorId = Math.random().toString(36).slice(2, 10);
+        localStorage.setItem('briefready_visitor_demo_id', visitorId);
+      }
+    } catch {
+      visitorId = 'guest';
+    }
+    navigate(`/workspace/demo-workspace-${visitorId}`);
   }
 
   function handleUpdateRequirementValue(id: string, nextValue: string) {
@@ -281,10 +301,27 @@ export function InstantBriefDemo() {
             >
               {loading ? 'Analyzing...' : 'Generate Brief'}
             </button>
+            <button
+              type="button"
+              data-testid="sixty-second-demo-btn"
+              aria-label="60-second demo"
+              onClick={openSixtySecondDemo}
+              className="btn-glass rounded-xl px-4 py-2.5 text-xs font-semibold text-[#d4ff00]"
+            >
+              60-second demo &rarr;
+            </button>
             {statusMessage && (
-              <p role="status" className="text-xs text-[#d4ff00]">
-                {statusMessage}
-              </p>
+              <div role="status" className="flex flex-wrap items-center gap-2 text-xs text-[#d4ff00]">
+                <span>{statusMessage}</span>
+                <button
+                  type="button"
+                  data-testid="fallback-sample-btn"
+                  onClick={() => loadSample('ecommerce')}
+                  className="rounded-lg border border-[#d4ff00]/50 bg-[#1f083b] px-2.5 py-1 text-[11px] font-semibold text-[#d4ff00] hover:bg-[#3d0b63]"
+                >
+                  Load Sample Result
+                </button>
+              </div>
             )}
           </div>
         </div>

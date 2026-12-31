@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import type { Message, Requirement } from '../shared/types.ts';
 import { analyseMessages } from './_lib/gemini.js';
+import { checkDistributedRateLimit } from './_lib/rateLimit.js';
 import { verifyRequirements } from './_lib/verify.js';
 
 const TRY_MAX_CHARS = 2000;
@@ -56,9 +57,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     req.socket?.remoteAddress ||
     'unknown';
 
-  if (!allowIp(ip)) {
+  const rl = await checkDistributedRateLimit(
+    `proof-try:${ip}`,
+    TRY_RATE_LIMIT_MAX,
+    TRY_RATE_WINDOW_MS,
+  );
+  if (!rl.allowed || !allowIp(ip)) {
     res.status(429).json({
-      error: 'Rate limit reached (max 10 tests per 10 minutes). Please wait a few minutes.',
+      error: `Rate limit reached (max 10 tests per 10 minutes). Resets at ${rl.resetAt}.`,
+      resetAt: rl.resetAt,
     });
     return;
   }
