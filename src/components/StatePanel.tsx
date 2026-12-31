@@ -13,12 +13,12 @@ export function LoadingState({ label = 'Loading session…' }: { label?: string 
       className="glass-card rounded-2xl p-6"
     >
       <div className="flex items-center gap-3">
-        <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/10 border-t-[#64e9f5]" />
-        <p className="text-sm font-medium text-[#a5a0ae]">{label}</p>
+        <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#f4f6f9]/10 border-t-[#d4ff00]" />
+        <p className="text-sm font-medium text-[#8e9bae]">{label}</p>
       </div>
       <div className="mt-5 space-y-3">
-        <div className="h-3 w-3/4 animate-pulse rounded-full bg-white/10" />
-        <div className="h-3 w-1/2 animate-pulse rounded-full bg-[#7828c8]/25" />
+        <div className="h-3 w-3/4 animate-pulse rounded-full bg-[#f4f6f9]/10" />
+        <div className="h-3 w-1/2 animate-pulse rounded-full bg-[#3d0b63]/55" />
         <div className="h-20 w-full animate-pulse rounded-xl bg-white/[0.04]" />
       </div>
     </div>

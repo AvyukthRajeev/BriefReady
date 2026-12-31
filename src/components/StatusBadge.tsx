@@ -3,28 +3,28 @@ import type { RequirementCategory, Status } from '../../shared/types.ts';
 const STATUS_STYLES: Record<Status, { label: string; dot: string; className: string }> = {
   CONFIRMED: {
     label: 'Confirmed',
-    dot: 'bg-[#38e1f5] shadow-[0_0_8px_rgba(56,225,245,0.9)]',
-    className: 'bg-[#38e1f5]/15 text-[#38e1f5] border-[#38e1f5]/45',
+    dot: 'bg-[#120324]',
+    className: 'bg-[#d4ff00] text-[#120324] border-[#d4ff00] font-semibold shadow-[0_0_14px_rgba(212,255,0,0.28)]',
   },
   UNCLEAR: {
     label: 'Unclear',
-    dot: 'bg-[#a855f7] shadow-[0_0_8px_rgba(168,85,247,0.9)]',
-    className: 'bg-[#a855f7]/15 text-[#d8b4fe] border-[#a855f7]/45',
+    dot: 'bg-[#8e9bae]',
+    className: 'bg-[#2e3b4e]/60 text-[#f4f6f9] border-[#8e9bae]/45',
   },
   MISSING: {
     label: 'Missing',
-    dot: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.9)]',
-    className: 'bg-rose-500/15 text-rose-300 border-rose-400/45',
+    dot: 'bg-[#8e9bae]/80',
+    className: 'bg-[#1f083b] text-[#8e9bae] border-[#2e3b4e]',
   },
   UNVERIFIED: {
     label: 'Unverified',
-    dot: 'bg-violet-400',
-    className: 'bg-violet-500/15 text-violet-200 border-violet-400/35',
+    dot: 'bg-[#8e9bae]',
+    className: 'bg-[#3d0b63]/65 text-[#f4f6f9] border-[#3d0b63]',
   },
   CLARIFIED_PENDING_REVIEW: {
     label: 'Clarified – needs review',
-    dot: 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]',
-    className: 'bg-sky-500/15 text-sky-200 border-sky-400/40',
+    dot: 'bg-[#d4ff00] shadow-[0_0_8px_rgba(212,255,0,0.85)]',
+    className: 'bg-[#3d0b63]/75 text-[#d4ff00] border-[#d4ff00]/45',
   },
 };
 

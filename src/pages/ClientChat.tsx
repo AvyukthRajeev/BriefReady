@@ -429,6 +429,13 @@ export default function ClientChat() {
           setAnalysing(false);
           return;
         }
+      } else {
+        const errData = (await res.json().catch(() => null)) as { error?: string } | null;
+        if (errData?.error) {
+          setRequestError(errData.error);
+          setAnalysing(false);
+          return;
+        }
       }
     } catch {
       // Fallback below keeps demo/offline smooth
@@ -516,12 +523,12 @@ export default function ClientChat() {
       <Starfield />
 
       {/* Top Header */}
-      <header className="relative z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-[#0c0e0d]/80 px-4 py-3 backdrop-blur-xl sm:px-6">
+      <header className="relative z-10 flex items-center justify-between gap-3 border-b border-[#2e3b4e]/60 bg-[#120324]/85 px-4 py-3 backdrop-blur-xl sm:px-6">
         <div className="flex items-center gap-3">
           <Link to="/" className="text-lg font-bold tracking-tight text-white">
             BriefReady
           </Link>
-          <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
+          <span className="rounded-full border border-[#d4ff00]/45 bg-[#d4ff00]/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#d4ff00]">
             Client Chats
           </span>
         </div>
@@ -551,7 +558,7 @@ export default function ClientChat() {
               value={freelancerLabel}
               onChange={(e) => setFreelancerLabel(e.target.value)}
               placeholder="Freelancer name (e.g. Eklavya)"
-              className="w-full rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-400/50 focus:outline-none"
+              className="w-full rounded-lg border border-[#2e3b4e] bg-[#1f083b] px-3 py-1.5 text-xs text-[#f4f6f9] placeholder:text-[#8e9bae] focus:border-[#d4ff00]/65 focus:outline-none"
             />
             <div className="flex gap-1.5">
               <input
@@ -559,11 +566,11 @@ export default function ClientChat() {
                 value={inviteInput}
                 onChange={(e) => setInviteInput(e.target.value)}
                 placeholder="Paste invite link or code…"
-                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-400/50 focus:outline-none"
+                className="min-w-0 flex-1 rounded-lg border border-[#2e3b4e] bg-[#1f083b] px-3 py-1.5 text-xs text-[#f4f6f9] placeholder:text-[#8e9bae] focus:border-[#d4ff00]/65 focus:outline-none"
               />
               <button
                 type="submit"
-                className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+                className="shrink-0 rounded-lg bg-[#d4ff00] px-3 py-1.5 text-xs font-semibold text-[#120324] transition hover:brightness-110"
               >
                 Open
               </button>
@@ -596,11 +603,11 @@ export default function ClientChat() {
                         onClick={() => setActiveId(thread.id)}
                         className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition ${
                           selected
-                            ? 'bg-white/[0.09] ring-1 ring-inset ring-emerald-400/40'
-                            : 'hover:bg-white/[0.04]'
+                            ? 'bg-[#1f083b] ring-1 ring-inset ring-[#d4ff00]/50'
+                            : 'hover:bg-[#1f083b]/60'
                         }`}
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs font-bold text-slate-950">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3d0b63] to-[#d4ff00] text-xs font-bold text-[#f4f6f9]">
                           {thread.freelancerName.slice(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -629,7 +636,7 @@ export default function ClientChat() {
           {!activeThread ? (
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
               <div className="max-w-md rounded-3xl border border-white/15 bg-black/30 p-8 backdrop-blur-xl">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-300">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#d4ff00]">
                   Client Inbox
                 </p>
                 <h1 className="mt-2 text-2xl font-bold text-white">
@@ -651,7 +658,7 @@ export default function ClientChat() {
                     });
                     setActiveId(demo.id);
                   }}
-                  className="mt-5 rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+                  className="mt-5 rounded-xl bg-[#d4ff00] px-5 py-2.5 text-xs font-semibold text-[#120324] transition hover:brightness-110"
                 >
                   Try Demo Freelancer Chat
                 </button>
@@ -660,7 +667,7 @@ export default function ClientChat() {
           ) : (
             <>
               {/* Active Freelancer Header + Tabs */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0c0e0d]/75 px-4 py-3 backdrop-blur-xl sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2e3b4e]/60 bg-[#120324]/80 px-4 py-3 backdrop-blur-xl sm:px-6">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
@@ -669,7 +676,7 @@ export default function ClientChat() {
                   >
                     ← Chats
                   </button>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs font-bold text-slate-950">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3d0b63] to-[#d4ff00] text-xs font-bold text-[#f4f6f9]">
                     {activeThread.freelancerName.slice(0, 2).toUpperCase()}
                   </div>
                   <div>
@@ -688,8 +695,8 @@ export default function ClientChat() {
                     onClick={() => setClientTab('chat')}
                     className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
                       clientTab === 'chat'
-                        ? 'bg-emerald-500 text-slate-950'
-                        : 'border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white'
+                        ? 'bg-[#d4ff00] text-[#120324]'
+                        : 'border border-[#2e3b4e] bg-[#1f083b] text-[#8e9bae] hover:text-[#f4f6f9]'
                     }`}
                   >
                     Chat
@@ -699,8 +706,8 @@ export default function ClientChat() {
                     onClick={() => setClientTab('brief')}
                     className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
                       clientTab === 'brief'
-                        ? 'bg-emerald-500 text-slate-950'
-                        : 'border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white'
+                        ? 'bg-[#d4ff00] text-[#120324]'
+                        : 'border border-[#2e3b4e] bg-[#1f083b] text-[#8e9bae] hover:text-[#f4f6f9]'
                     }`}
                   >
                     My Brief &amp; Progress
@@ -736,13 +743,13 @@ export default function ClientChat() {
                           <h2 className="text-sm font-semibold text-white">
                             Your Confirmed &amp; Open Scope
                           </h2>
-                          <span className="text-xs font-semibold text-emerald-300">
+                          <span className="text-xs font-semibold text-[#d4ff00]">
                             {activeThread.requirements.filter((r) => r.status === 'CONFIRMED').length} / {activeThread.requirements.length} Confirmed
                           </span>
                         </div>
-                        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#2e3b4e]/60">
                           <div
-                            className="h-full rounded-full bg-emerald-400 transition-all"
+                            className="h-full rounded-full bg-[#d4ff00] transition-all"
                             style={{
                               width: `${Math.round(
                                 (activeThread.requirements.filter((r) => r.status === 'CONFIRMED').length /
@@ -765,7 +772,7 @@ export default function ClientChat() {
                               <span
                                 className={
                                   req.status === 'CONFIRMED'
-                                    ? 'text-emerald-300'
+                                    ? 'text-[#d4ff00]'
                                     : req.status === 'UNCLEAR'
                                       ? 'text-amber-300'
                                       : 'text-rose-300'
@@ -805,10 +812,10 @@ export default function ClientChat() {
                       <div
                         className={`max-w-[82%] rounded-2xl border px-4 py-3 text-sm leading-relaxed sm:max-w-[68%] ${
                           msg.kind === 'request'
-                            ? 'border-amber-400/45 bg-gradient-to-br from-amber-500/15 to-emerald-500/15 text-white shadow-[0_0_24px_rgba(251,191,36,0.14)]'
+                            ? 'border-[#d4ff00]/45 bg-gradient-to-br from-[#3d0b63]/85 to-[#1f083b] text-[#f4f6f9] shadow-[0_0_24px_rgba(212,255,0,0.12)]'
                             : isClient
-                              ? 'border-emerald-400/30 bg-emerald-500/20 text-white'
-                              : 'border-white/10 bg-white/[0.06] text-slate-100'
+                              ? 'border-[#3d0b63] bg-[#3d0b63]/80 text-[#f4f6f9]'
+                              : 'border-[#2e3b4e] bg-[#1f083b]/95 text-[#f4f6f9]'
                         }`}
                       >
                         <div className="mb-1 flex items-center justify-between gap-3">
@@ -824,7 +831,7 @@ export default function ClientChat() {
                         <p>{msg.text}</p>
                         {msg.requestSummary && (
                           <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/10 pt-2 text-[10px] font-semibold">
-                            <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-200">
+                            <span className="rounded-full bg-[#d4ff00]/20 px-2 py-0.5 text-[#d4ff00]">
                               {msg.requestSummary.confirmed} Confirmed
                             </span>
                             <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-amber-200">
@@ -853,7 +860,7 @@ export default function ClientChat() {
               {/* Normal Chat Box WITH Special Prompt Button Above & Near Send */}
               <form
                 onSubmit={handleSendChat}
-                className="border-t border-white/10 bg-[#0c0e0d]/80 p-3 backdrop-blur-xl sm:p-4"
+                className="border-t border-[#2e3b4e]/60 bg-[#120324]/85 p-3 backdrop-blur-xl sm:p-4"
               >
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
                   <span className="text-[11px] text-slate-400">
@@ -868,7 +875,7 @@ export default function ClientChat() {
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.05] p-1.5 focus-within:border-emerald-400/50">
+                <div className="flex items-center gap-2 rounded-2xl border border-[#2e3b4e] bg-[#1f083b]/90 p-1.5 focus-within:border-[#d4ff00]/65">
                   <button
                     type="button"
                     onClick={() => openRequestTab()}
@@ -886,7 +893,7 @@ export default function ClientChat() {
                   <button
                     type="submit"
                     disabled={!chatDraft.trim()}
-                    className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
+                    className="shrink-0 rounded-xl bg-[#d4ff00] px-4 py-2 text-sm font-semibold text-[#120324] transition hover:brightness-110 disabled:opacity-40"
                   >
                     Send
                   </button>
@@ -901,7 +908,7 @@ export default function ClientChat() {
 
       {/* Full-Screen "Put a Request" AI Tab */}
       {requestOpen && activeThread && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-[#0c0e0d]/95 backdrop-blur-2xl">
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#120324]/95 backdrop-blur-2xl">
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-8">
             <div>
               <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-300">
@@ -948,7 +955,7 @@ export default function ClientChat() {
                 type="button"
                 onClick={() => void handleAnalyseRequest()}
                 disabled={analysing}
-                className="mt-3 rounded-xl bg-gradient-to-r from-amber-500 to-[#A855F7] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+                className="mt-3 rounded-xl bg-[#d4ff00] px-5 py-2.5 text-sm font-bold text-[#120324] transition hover:brightness-110 disabled:opacity-50"
               >
                 {analysing ? 'Checking with AI…' : 'Analyse Request with AI'}
               </button>
@@ -959,7 +966,7 @@ export default function ClientChat() {
               <div className="space-y-5">
                 {aiModeLabel && (
                   <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-[11px]">
-                    <span className={aiModeLabel === 'live' ? 'font-semibold text-emerald-300' : 'font-semibold text-amber-300'}>
+                    <span className={aiModeLabel === 'live' ? 'font-semibold text-[#d4ff00]' : 'font-semibold text-[#8e9bae]'}>
                       {aiModeLabel === 'live'
                         ? 'Live Gemini AI · Proof-or-Ask Verified'
                         : 'Offline / Demo Fallback (live AI unreachable)'}
@@ -974,7 +981,7 @@ export default function ClientChat() {
                     const items = analysedReqs.filter((r) => r.status === status);
                     const color =
                       status === 'CONFIRMED'
-                        ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
+                        ? 'border-[#d4ff00]/45 bg-[#1f083b] text-[#d4ff00]'
                         : status === 'UNCLEAR'
                           ? 'border-amber-400/30 bg-amber-500/10 text-amber-200'
                           : 'border-rose-400/30 bg-rose-500/10 text-rose-200';
@@ -1046,7 +1053,7 @@ export default function ClientChat() {
                                 }))
                               }
                               placeholder="Type your answer…"
-                              className="mt-3 w-full rounded-lg border border-white/15 bg-white/[0.05] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400/50 focus:outline-none"
+                              className="mt-3 w-full rounded-lg border border-[#2e3b4e] bg-[#120324] px-3 py-2 text-sm text-[#f4f6f9] placeholder:text-[#8e9bae] focus:border-[#d4ff00]/65 focus:outline-none"
                             />
                           )}
                         </div>
@@ -1066,7 +1073,7 @@ export default function ClientChat() {
                   <button
                     type="button"
                     onClick={handleSendOfficialRequest}
-                    className="rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+                    className="rounded-xl bg-[#d4ff00] px-6 py-2.5 text-sm font-bold text-[#120324] transition hover:brightness-110"
                   >
                     Send Updated Brief to {activeThread.freelancerName} →
                   </button>

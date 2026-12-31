@@ -41,7 +41,7 @@ const COLUMN_CONFIG: Array<{
   {
     status: 'CONFIRMED',
     title: 'Confirmed',
-    topBorder: 'border-t-[#38e1f5]',
+    topBorder: 'border-t-[#d4ff00]',
     emptyText: 'No confirmed requirements yet.',
   },
   {
@@ -68,7 +68,7 @@ function renderHighlightedText(text: string, quote: string | null) {
   return (
     <>
       {text.slice(0, matchIndex)}
-      <mark className="rounded bg-[#38e1f5]/20 px-1 py-0.5 font-medium text-[#38e1f5] ring-1 ring-[#38e1f5]/40">
+      <mark className="rounded bg-[#d4ff00]/20 px-1 py-0.5 font-medium text-[#d4ff00] ring-1 ring-[#d4ff00]/45">
         {text.slice(matchIndex, matchIndex + quote.length)}
       </mark>
       {text.slice(matchIndex + quote.length)}
@@ -98,8 +98,8 @@ function CircularGauge({ percent, label }: { percent: number; label: string }) {
         />
         <defs>
           <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#a855f7" />
-            <stop offset="100%" stopColor="#38e1f5" />
+            <stop offset="0%" stopColor="#3d0b63" />
+            <stop offset="100%" stopColor="#d4ff00" />
           </linearGradient>
         </defs>
       </svg>
@@ -522,14 +522,14 @@ export default function Workspace() {
       <Starfield />
 
       {/* Freelancer Command Centre Sidebar */}
-      <aside className="relative z-20 hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#0a0614]/90 backdrop-blur-xl lg:flex">
-        <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-4">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#a855f7] to-[#38e1f5] font-display text-sm font-bold text-[#04020a]">
+      <aside className="relative z-20 hidden w-64 shrink-0 flex-col border-r border-[#2e3b4e]/60 bg-[#120324]/95 backdrop-blur-xl lg:flex">
+        <div className="flex items-center gap-2.5 border-b border-[#2e3b4e]/60 px-5 py-4">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#d4ff00] font-display text-sm font-bold text-[#120324]">
             B
           </span>
           <div>
-            <p className="font-display text-sm font-bold text-[#ffffff]">BriefReady</p>
-            <p className="text-[10px] uppercase tracking-wider text-[#d4d0e0]">
+            <p className="font-display text-sm font-bold text-[#f4f6f9]">BriefReady</p>
+            <p className="text-[10px] uppercase tracking-wider text-[#8e9bae]">
               Freelancer Command
             </p>
           </div>
@@ -545,20 +545,20 @@ export default function Workspace() {
                 onClick={() => setSection(item.id)}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                   active
-                    ? 'border border-[#38e1f5]/35 bg-[#a855f7]/25 text-white shadow-[0_0_20px_rgba(120,40,200,0.2)]'
-                    : 'text-[#d4d0e0] hover:bg-white/[0.05] hover:text-white'
+                    ? 'border border-[#d4ff00]/45 bg-[#3d0b63] text-[#f4f6f9] shadow-[0_0_20px_rgba(61,11,99,0.4)]'
+                    : 'text-[#8e9bae] hover:bg-[#1f083b] hover:text-[#f4f6f9]'
                 }`}
               >
                 <span className="flex items-center gap-2">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      active ? 'bg-[#38e1f5]' : 'bg-white/20'
+                      active ? 'bg-[#d4ff00]' : 'bg-[#2e3b4e]'
                     }`}
                   />
                   {item.label}
                 </span>
                 {typeof item.count === 'number' && item.count > 0 && (
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[#ffffff]">
+                  <span className="rounded-full bg-[#1f083b] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[#f4f6f9]">
                     {item.count}
                   </span>
                 )}
@@ -568,14 +568,14 @@ export default function Workspace() {
         </nav>
 
         {/* Availability Widget inside Sidebar */}
-        <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-[#100920]/90 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9e97b0]">
+        <div className="mx-3 mb-3 rounded-xl border border-[#2e3b4e] bg-[#1f083b] p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8e9bae]">
             Availability Status
           </p>
           <select
             value={availability}
             onChange={(e) => setAvailability(e.target.value as typeof availability)}
-            className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#04020a] px-2.5 py-1.5 text-xs font-medium text-[#38e1f5] focus:border-[#38e1f5]/60 focus:outline-none"
+            className="mt-1.5 w-full rounded-lg border border-[#2e3b4e] bg-[#120324] px-2.5 py-1.5 text-xs font-medium text-[#d4ff00] focus:border-[#d4ff00]/65 focus:outline-none"
           >
             <option value="Available">● Available for work</option>
             <option value="Busy">● Busy</option>
@@ -583,8 +583,8 @@ export default function Workspace() {
           </select>
         </div>
 
-        <div className="border-t border-white/10 p-4">
-          <Link to="/" className="text-xs font-medium text-[#d4d0e0] transition hover:text-[#38e1f5]">
+        <div className="border-t border-[#2e3b4e]/60 p-4">
+          <Link to="/" className="text-xs font-medium text-[#8e9bae] transition hover:text-[#d4ff00]">
             ← Back to Home
           </Link>
         </div>
@@ -593,10 +593,10 @@ export default function Workspace() {
       {/* Main Command Centre Column */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#04020a]/80 backdrop-blur-xl">
+        <header className="sticky top-0 z-20 border-b border-[#2e3b4e]/60 bg-[#120324]/85 backdrop-blur-xl">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Link to="/" className="text-xs text-[#d4d0e0] hover:text-white lg:hidden">
+              <Link to="/" className="text-xs text-[#8e9bae] hover:text-[#f4f6f9] lg:hidden">
                 ← Home
               </Link>
               <input
@@ -604,7 +604,7 @@ export default function Workspace() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search requirements, categories…"
-                className="w-full max-w-xs rounded-xl border border-white/10 bg-[#100920]/90 px-3.5 py-2 text-xs text-[#ffffff] placeholder:text-[#9e97b0] focus:border-[#38e1f5]/60 focus:outline-none"
+                className="w-full max-w-xs rounded-xl border border-[#2e3b4e] bg-[#1f083b] px-3.5 py-2 text-xs text-[#f4f6f9] placeholder:text-[#8e9bae] focus:border-[#d4ff00]/65 focus:outline-none"
               />
             </div>
 
@@ -671,7 +671,7 @@ export default function Workspace() {
                 onClick={() => setSection(item.id)}
                 className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
                   section === item.id
-                    ? 'bg-[#a855f7]/30 text-[#38e1f5] ring-1 ring-[#38e1f5]/40'
+                    ? 'bg-[#3d0b63] text-[#d4ff00] ring-1 ring-[#d4ff00]/45'
                     : 'text-[#d4d0e0]'
                 }`}
               >
@@ -728,7 +728,7 @@ export default function Workspace() {
               {section === 'overview' && (
                 <div className="space-y-6">
                   <div className="glass-panel-premium rounded-2xl p-5">
-                    <h1 className="font-display text-lg font-bold text-[#38e1f5]">
+                    <h1 className="font-display text-lg font-bold text-[#d4ff00]">
                       Start here — 3 simple steps
                     </h1>
                     <p className="mt-1 text-sm text-[#d4d0e0]">
@@ -741,7 +741,7 @@ export default function Workspace() {
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-[#d4d0e0]">
                         Brief Clarity Score
                       </p>
-                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#38e1f5]">
+                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#d4ff00]">
                         {stats.clarityScore}%
                       </p>
                       <p className="mt-1 text-xs text-[#9e97b0]">
@@ -777,7 +777,7 @@ export default function Workspace() {
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-[#d4d0e0]">
                         Scope Changes Flagged
                       </p>
-                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#a855f7]">
+                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#f4f6f9]">
                         {flaggedChanges.length}
                       </p>
                       <p className="mt-1 text-xs text-[#9e97b0]">
@@ -893,8 +893,8 @@ export default function Workspace() {
                               key={msg.id}
                               className={`rounded-xl border p-3.5 text-sm leading-relaxed transition ${
                                 quoteToHighlight
-                                  ? 'border-[#38e1f5]/50 bg-[#38e1f5]/10 text-white'
-                                  : 'border-white/10 bg-[#04020a]/60 text-[#d4d0e0]'
+                                  ? 'border-[#d4ff00]/55 bg-[#d4ff00]/10 text-[#f4f6f9]'
+                                  : 'border-[#2e3b4e] bg-[#120324]/75 text-[#8e9bae]'
                               }`}
                             >
                               <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#9e97b0]">
@@ -910,7 +910,7 @@ export default function Workspace() {
 
                   <section className="lg:col-span-8">
                     {showQuoteHint && (
-                      <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[#38e1f5]/30 bg-[#38e1f5]/10 px-3.5 py-2 text-xs text-[#38e1f5]">
+                      <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[#d4ff00]/35 bg-[#d4ff00]/10 px-3.5 py-2 text-xs text-[#d4ff00]">
                         <span>
                           Tip: Click any requirement card below to highlight its exact quote in the client message.
                         </span>
@@ -963,8 +963,8 @@ export default function Workspace() {
                                       }}
                                       className={`cursor-pointer rounded-xl border p-3 transition ${
                                         isSelected
-                                          ? 'border-[#38e1f5]/60 bg-[#38e1f5]/10 ring-1 ring-[#38e1f5]/30'
-                                          : 'border-white/10 bg-[#04020a]/60 hover:border-white/25'
+                                          ? 'border-[#d4ff00]/65 bg-[#d4ff00]/10 ring-1 ring-[#d4ff00]/35'
+                                          : 'border-[#2e3b4e] bg-[#120324]/75 hover:border-[#3d0b63]'
                                       }`}
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -982,7 +982,7 @@ export default function Workspace() {
                                               e.stopPropagation();
                                               startEdit(req);
                                             }}
-                                            className="text-xs font-semibold text-[#38e1f5] hover:underline"
+                                            className="text-xs font-semibold text-[#d4ff00] hover:underline"
                                           >
                                             Edit
                                           </button>
@@ -1001,12 +1001,12 @@ export default function Workspace() {
                                               setEditValue(e.target.value);
                                               if (editError) setEditError(null);
                                             }}
-                                            className="w-full rounded-lg border border-white/15 bg-[#0a0614] px-2.5 py-1.5 text-xs text-white focus:border-[#38e1f5]/60 focus:outline-none"
+                                            className="w-full rounded-lg border border-[#2e3b4e] bg-[#1f083b] px-2.5 py-1.5 text-xs text-[#f4f6f9] focus:border-[#d4ff00]/65 focus:outline-none"
                                           />
                                           <select
                                             value={editStatus}
                                             onChange={(e) => setEditStatus(e.target.value as Status)}
-                                            className="w-full rounded-lg border border-white/15 bg-[#0a0614] px-2 py-1.5 text-xs text-white focus:border-[#38e1f5]/60 focus:outline-none"
+                                            className="w-full rounded-lg border border-[#2e3b4e] bg-[#1f083b] px-2 py-1.5 text-xs text-[#f4f6f9] focus:border-[#d4ff00]/65 focus:outline-none"
                                           >
                                             <option value="CONFIRMED">Confirmed</option>
                                             <option value="CLARIFIED_PENDING_REVIEW">
@@ -1126,7 +1126,7 @@ export default function Workspace() {
                       </h2>
                       <p className="text-xs text-[#9e97b0]">{t.taskChecklistSub}</p>
                     </div>
-                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#38e1f5]">
+                    <span className="rounded-full bg-[#3d0b63] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#d4ff00]">
                       {stats.done}/{stats.totalTasks} done ({stats.taskPercent}%)
                     </span>
                   </div>
@@ -1143,7 +1143,7 @@ export default function Workspace() {
                               type="checkbox"
                               checked={isDone}
                               onChange={() => toggleTaskDone(task.id)}
-                              className="mt-0.5 h-4 w-4 accent-[#38e1f5]"
+                              className="mt-0.5 h-4 w-4 accent-[#d4ff00]"
                             />
                             <span
                               className={`text-sm ${
@@ -1162,7 +1162,7 @@ export default function Workspace() {
                                   [task.id]: e.target.value as 'High' | 'Medium' | 'Low',
                                 }))
                               }
-                              className="rounded-lg border border-white/10 bg-[#0a0614] px-2 py-1 text-xs font-medium text-[#a855f7] focus:border-[#38e1f5]/60 focus:outline-none"
+                              className="rounded-lg border border-[#2e3b4e] bg-[#120324] px-2 py-1 text-xs font-medium text-[#d4ff00] focus:border-[#d4ff00]/65 focus:outline-none"
                             >
                               <option value="High">High</option>
                               <option value="Medium">Medium</option>
@@ -1171,7 +1171,7 @@ export default function Workspace() {
                             <select
                               value={task.state}
                               onChange={(e) => void setTaskState(task.id, e.target.value as Task['state'])}
-                              className="rounded-lg border border-white/10 bg-[#0a0614] px-2 py-1 text-xs font-medium text-[#ffffff] focus:border-[#38e1f5]/60 focus:outline-none"
+                              className="rounded-lg border border-[#2e3b4e] bg-[#120324] px-2 py-1 text-xs font-medium text-[#f4f6f9] focus:border-[#d4ff00]/65 focus:outline-none"
                             >
                               <option value="todo">To do</option>
                               <option value="doing">In progress</option>
@@ -1201,7 +1201,7 @@ export default function Workspace() {
                         if (newRequestError) setNewRequestError(null);
                       }}
                       placeholder="e.g., Can we also add a wholesale inquiry form?"
-                      className="mt-3 w-full rounded-xl border border-white/10 bg-[#04020a]/80 px-3 py-2 text-sm text-[#ffffff] placeholder:text-[#9e97b0] focus:border-[#38e1f5]/60 focus:outline-none"
+                      className="mt-3 w-full rounded-xl border border-[#2e3b4e] bg-[#120324]/85 px-3 py-2 text-sm text-[#f4f6f9] placeholder:text-[#8e9bae] focus:border-[#d4ff00]/65 focus:outline-none"
                     />
                     {newRequestError && <p className="mt-1.5 text-xs text-rose-400">{newRequestError}</p>}
                     <button
@@ -1225,7 +1225,7 @@ export default function Workspace() {
                     ) : (
                       <ul className="space-y-2.5">
                         {flaggedChanges.map((change) => (
-                          <li key={change.id} className="rounded-xl border border-white/10 bg-[#04020a]/60 p-3">
+                          <li key={change.id} className="rounded-xl border border-[#2e3b4e] bg-[#120324]/75 p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span
                                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -1241,7 +1241,7 @@ export default function Workspace() {
                                   <button
                                     type="button"
                                     onClick={() => void handleCopyPhase2Reply(change)}
-                                    className="rounded border border-[#a855f7]/40 bg-[#a855f7]/20 px-2 py-0.5 text-[11px] text-[#d8b4fe] hover:bg-[#a855f7]/35"
+                                    className="rounded border border-[#3d0b63] bg-[#3d0b63] px-2 py-0.5 text-[11px] text-[#f4f6f9] hover:border-[#d4ff00]/50"
                                   >
                                     {copiedReplyId === change.id ? 'Copied!' : 'Copy Phase 2 reply'}
                                   </button>
@@ -1284,7 +1284,7 @@ export default function Workspace() {
         <div
           role="status"
           aria-live="polite"
-          className="glass-panel-premium fixed right-5 bottom-5 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold text-[#38e1f5]"
+          className="glass-panel-premium fixed right-5 bottom-5 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold text-[#d4ff00]"
         >
           {toast}
         </div>

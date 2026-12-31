@@ -101,7 +101,7 @@ function statusLabel(thread: ConversationThread): string {
 }
 
 function statusDot(thread: ConversationThread): string {
-  if (thread.frozen) return 'bg-emerald-400';
+  if (thread.frozen) return 'bg-[#d4ff00]';
   if (thread.priority === 'high') return 'bg-rose-400';
   if (thread.stage === 'review') return 'bg-amber-400';
   return 'bg-sky-400';
@@ -323,7 +323,7 @@ export default function Dashboard() {
               nextAction: s.nextAction || undefined,
               frozen: Boolean(s.frozen),
               avatarInitials: initials,
-              avatarColor: 'from-[#A855F7] to-[#64E9F5]',
+              avatarColor: 'from-[#3d0b63] to-[#d4ff00]',
               stage:
                 s.stage === 'review' || s.stage === 'executing' ? s.stage : 'intake',
               progress: typeof s.progress === 'number' ? s.progress : 0,
@@ -960,7 +960,7 @@ export default function Dashboard() {
                       </div>
                       <div className="flex items-center gap-2">
                         {thread.unread > 0 && (
-                          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-500 px-2 text-[11px] font-bold text-slate-950">
+                          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#d4ff00] px-2 text-[11px] font-bold text-[#120324]">
                             {thread.unread}
                           </span>
                         )}
@@ -1025,7 +1025,7 @@ export default function Dashboard() {
                             {thread.title}
                           </h2>
                           {thread.unread > 0 && (
-                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-slate-950">
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#d4ff00] px-1.5 text-[10px] font-bold text-[#120324]">
                               {thread.unread}
                             </span>
                           )}
@@ -1107,7 +1107,7 @@ export default function Dashboard() {
                         </p>
                       </div>
                       {thread.unread > 0 && (
-                        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-slate-950">
+                        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d4ff00] px-1 text-[9px] font-bold text-[#120324]">
                           {thread.unread}
                         </span>
                       )}
@@ -1163,14 +1163,14 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => navigate(`/workspace/${activeThread.token}`)}
-                  className="rounded-full border border-pink-400/35 bg-pink-500/15 px-3.5 py-1.5 text-xs font-medium text-pink-200 transition hover:bg-pink-500/25"
+                  className="rounded-full border border-[#3d0b63] bg-[#3d0b63] px-3.5 py-1.5 text-xs font-medium text-[#f4f6f9] transition hover:border-[#d4ff00]/50 hover:bg-[#4d107c]"
                 >
                   Full Workspace ↗
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/progress/demo-progress')}
-                  className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/20"
+                  className="rounded-full border border-[#d4ff00]/45 bg-[#d4ff00]/15 px-3.5 py-1.5 text-xs font-medium text-[#d4ff00] transition hover:bg-[#d4ff00]/25"
                 >
                   Share Progress
                 </button>
@@ -1303,7 +1303,7 @@ export default function Dashboard() {
                                 type="checkbox"
                                 checked={checked}
                                 onChange={() => handleToggleTask(activeThread, task.id)}
-                                className="h-4 w-4 rounded accent-emerald-400"
+                                className="h-4 w-4 rounded accent-[#d4ff00]"
                               />
                               <span
                                 className={
@@ -1353,7 +1353,7 @@ export default function Dashboard() {
                       <p>{msg.text}</p>
                       {msg.aiSummary && (
                         <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-2.5 text-[11px]">
-                          <span className="text-emerald-300">
+                          <span className="text-[#d4ff00]">
                             {msg.aiSummary.confirmed} Confirmed
                           </span>
                           <span className="text-amber-300">

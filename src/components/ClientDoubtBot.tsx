@@ -342,17 +342,17 @@ export function ClientDoubtBot({
   return (
     <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end">
       {open && (
-        <div className="glass-panel-premium mb-3 flex h-[480px] w-[340px] flex-col overflow-hidden rounded-3xl border border-[#A855F7]/35 bg-[#040206]/95 shadow-[0_20px_60px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:w-[400px]">
-          <div className="flex items-center justify-between border-b border-white/10 bg-[#100B19]/85 px-4 py-3.5">
+        <div className="glass-panel-premium mb-3 flex h-[480px] w-[340px] flex-col overflow-hidden rounded-3xl border border-[#3d0b63] bg-[#120324]/95 shadow-[0_20px_60px_rgba(8,1,18,0.85)] backdrop-blur-2xl sm:w-[400px]">
+          <div className="flex items-center justify-between border-b border-[#2e3b4e]/60 bg-[#1f083b]/90 px-4 py-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#64E9F5]/35 bg-[#3B0F6A]/50 text-xs font-bold text-[#64E9F5]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#d4ff00]/40 bg-[#3d0b63] text-xs font-bold text-[#d4ff00]">
                 AI
               </div>
               <div>
-                <p className="font-display text-xs font-bold text-white">
+                <p className="font-display text-xs font-bold text-[#f4f6f9]">
                   BriefReady Help Assistant
                 </p>
-                <p className="text-[11px] text-[#A9A3B5]">
+                <p className="text-[11px] text-[#8e9bae]">
                   App guide · Briefs · Client &amp; Freelancer help
                 </p>
               </div>
@@ -384,31 +384,31 @@ export function ClientDoubtBot({
                 key={m.id}
                 className={`max-w-[86%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 leading-relaxed ${
                   m.sender === 'user'
-                    ? 'ml-auto border border-[#A855F7]/45 bg-[#3B0F6A]/65 text-white'
+                    ? 'ml-auto border border-[#3d0b63] bg-[#3d0b63] text-[#f4f6f9]'
                     : m.tag === 'guardrail'
                       ? 'border border-amber-400/35 bg-amber-500/10 text-amber-100'
-                      : 'border border-white/10 bg-[#100B19]/90 text-[#F5F3FA]'
+                      : 'border border-[#2e3b4e]/60 bg-[#1f083b]/95 text-[#f4f6f9]'
                 }`}
               >
                 {m.text}
               </div>
             ))}
             {thinking && (
-              <div className="max-w-[55%] rounded-2xl border border-white/10 bg-[#100B19]/80 px-3.5 py-2.5 text-slate-400">
+              <div className="max-w-[55%] rounded-2xl border border-[#2e3b4e]/60 bg-[#1f083b]/85 px-3.5 py-2.5 text-[#8e9bae]">
                 Thinking…
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="flex flex-wrap gap-1.5 border-t border-white/10 bg-[#09070F]/70 px-3.5 py-2.5">
+          <div className="flex flex-wrap gap-1.5 border-t border-[#2e3b4e]/50 bg-[#120324]/80 px-3.5 py-2.5">
             {suggestions.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => void sendQuestion(s)}
                 disabled={thinking}
-                className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-[#64E9F5] transition hover:border-[#64E9F5]/50 hover:bg-[#64E9F5]/10 disabled:opacity-50"
+                className="rounded-full border border-[#2e3b4e] bg-[#1f083b]/80 px-2.5 py-1 text-[10px] font-medium text-[#d4ff00] transition hover:border-[#d4ff00]/60 hover:bg-[#3d0b63]/60 disabled:opacity-50"
               >
                 {s}
               </button>
@@ -417,7 +417,7 @@ export function ClientDoubtBot({
 
           <form
             onSubmit={handleSubmit}
-            className="flex items-center gap-2 border-t border-white/10 bg-[#09070F]/95 p-3"
+            className="flex items-center gap-2 border-t border-[#2e3b4e]/50 bg-[#120324]/95 p-3"
           >
             <input
               ref={inputRef}
@@ -425,7 +425,7 @@ export function ClientDoubtBot({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about BriefReady, clients, or briefs…"
-              className="flex-1 rounded-xl border border-white/12 bg-[#040206]/90 px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#64E9F5]/60 focus:outline-none"
+              className="flex-1 rounded-xl border border-[#2e3b4e] bg-[#1f083b]/90 px-3.5 py-2 text-xs text-[#f4f6f9] placeholder:text-[#8e9bae] focus:border-[#d4ff00]/65 focus:outline-none"
             />
             <button
               type="submit"
@@ -441,9 +441,9 @@ export function ClientDoubtBot({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="btn-premium inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-white shadow-lg"
+        className="btn-premium inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold text-[#120324] shadow-lg"
       >
-        <span className="h-2 w-2 rounded-full bg-[#64e9f5]" />
+        <span className="h-2 w-2 rounded-full bg-[#120324]" />
         {open ? 'Close Help' : 'Need Help?'}
       </button>
     </div>

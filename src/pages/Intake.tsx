@@ -227,7 +227,7 @@ export default function Intake() {
     <div className="relative min-h-screen text-neutral-100">
       <Starfield />
 
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#04020a]/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-[#2e3b4e]/60 bg-[#120324]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link

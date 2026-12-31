@@ -139,17 +139,17 @@ const ROLE_CONTENT: Record<
     benefits: [
       {
         badge: 'Plain Language',
-        badgeClass: 'bg-[#3B0F6A]/35 text-[#64E9F5]',
-        borderTop: 'border-t-[#A855F7]',
-        hoverBorder: 'hover:border-[#A855F7]/40',
+        badgeClass: 'bg-[#3d0b63] text-[#d4ff00]',
+        borderTop: 'border-t-[#3d0b63]',
+        hoverBorder: 'hover:border-[#d4ff00]/45',
         title: 'No technical jargon required',
         desc: 'Simple, focused questions instead of long spec documents',
       },
       {
         badge: 'Verified',
-        badgeClass: 'bg-emerald-500/15 text-emerald-300',
-        borderTop: 'border-t-emerald-400',
-        hoverBorder: 'hover:border-emerald-400/40',
+        badgeClass: 'bg-[#d4ff00] text-[#120324]',
+        borderTop: 'border-t-[#d4ff00]',
+        hoverBorder: 'hover:border-[#d4ff00]/60',
         title: 'Your exact words, preserved',
         desc: 'Nothing is assumed or invented without your confirmation',
       },
@@ -455,40 +455,40 @@ export default function Home() {
 
         {/* Ambient cosmic nebula orbs & orbital rings */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-          <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[#3B0F6A]/35 blur-[120px] animate-pulse" />
-          <div className="absolute -bottom-28 -right-20 h-[28rem] w-[28rem] rounded-full bg-emerald-500/20 blur-[130px] animate-pulse" />
-          <div className="absolute left-1/2 top-1/2 h-[36rem] w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]" />
-          <div className="absolute left-1/2 top-1/2 h-[52rem] w-[52rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#A855F7]/[0.12]" />
-          <div className="absolute left-1/2 top-1/2 h-[68rem] w-[68rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-emerald-400/[0.05]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(6,5,10,0.75)_100%)]" />
+          <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[#3d0b63]/55 blur-[120px] animate-pulse" />
+          <div className="absolute -bottom-28 -right-20 h-[28rem] w-[28rem] rounded-full bg-[#d4ff00]/12 blur-[130px] animate-pulse" />
+          <div className="absolute left-1/2 top-1/2 h-[36rem] w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#f4f6f9]/[0.06]" />
+          <div className="absolute left-1/2 top-1/2 h-[52rem] w-[52rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#3d0b63]/55" />
+          <div className="absolute left-1/2 top-1/2 h-[68rem] w-[68rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#d4ff00]/[0.06]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(18,3,36,0.78)_100%)]" />
         </div>
 
-        {/* Main portal: 12-column grid, 3-size type scale, 1 quiet Electric Cyan accent */}
+        {/* Main portal: 12-column grid, 3-size type scale, Acid Lime focal accent */}
         <div className="relative z-10 mx-auto grid w-full max-w-5xl grid-cols-12 gap-6 text-center">
           <div className="col-span-12">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#64E9F5]/25 bg-[#040206]/70 px-4 py-1.5 text-sm font-medium tracking-wide text-[#64E9F5] backdrop-blur-md">
-              <span className="h-2 w-2 rounded-full bg-[#64E9F5] shadow-[0_0_8px_#64E9F5]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#d4ff00]/35 bg-[#1f083b]/85 px-4 py-1.5 text-sm font-medium tracking-wide text-[#d4ff00] backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-[#d4ff00] shadow-[0_0_8px_#d4ff00]" />
               BriefReady · AI Scope Gatekeeper
             </div>
 
-            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-6xl">
+            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-[#f4f6f9] sm:text-6xl">
               <StaggerLetters text="Enter as a " baseDelay={0} />
               <StaggerLetters
                 text="Freelancer"
                 baseDelay={180}
-                className="text-[#C49AFF]"
+                className="text-[#f4f6f9]"
               />
               <br className="hidden sm:block" />
               <StaggerLetters text=" or a " baseDelay={360} />
               <StaggerLetters
                 text="Client"
                 baseDelay={460}
-                className="text-[#64E9F5]"
+                className="text-[#d4ff00]"
               />
               <StaggerLetters text="?" baseDelay={560} />
             </h1>
 
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-300/90">
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#8e9bae]">
               Pick your portal. BriefReady adapts the entire workflow, proof checks,
               and live workspace around your role.
             </p>
@@ -501,33 +501,33 @@ export default function Home() {
               selectRole('freelancer');
               setRoleChosen(true);
             }}
-            className="group glass-card col-span-12 rounded-3xl p-7 text-left transition-all duration-200 hover:-translate-y-1.5 hover:border-[#64E9F5]/60 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/70 sm:col-span-6 sm:p-8"
+            className="group glass-card col-span-12 rounded-3xl p-7 text-left transition-all duration-200 hover:-translate-y-1.5 hover:border-[#d4ff00]/65 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#d4ff00]/70 sm:col-span-6 sm:p-8"
           >
             <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#A855F7]/35 bg-[#3B0F6A]/45 text-[#64E9F5] transition-transform duration-200 group-hover:scale-105">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#3d0b63] bg-[#3d0b63] text-[#d4ff00] transition-transform duration-200 group-hover:scale-105">
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
                 </svg>
               </div>
-              <span className="rounded-full border border-[#A855F7]/30 bg-[#3B0F6A]/35 px-3 py-1 text-sm font-medium text-[#C49AFF]">
+              <span className="rounded-full border border-[#3d0b63] bg-[#3d0b63]/80 px-3 py-1 text-sm font-medium text-[#f4f6f9]">
                 Builder Mode
               </span>
             </div>
 
-            <h2 className="mt-6 text-lg font-bold tracking-tight text-white">
+            <h2 className="mt-6 text-lg font-bold tracking-tight text-[#f4f6f9]">
               I&apos;m a Freelancer
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+            <p className="mt-2 text-sm leading-relaxed text-[#8e9bae]">
               Turn vague client messages into verified, editable briefs, linked
               deliverables, and locked scope.
             </p>
 
-            <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
-              <span className="text-sm font-semibold text-[#64E9F5]">
+            <div className="mt-6 flex items-center justify-between border-t border-[#2e3b4e]/60 pt-4">
+              <span className="text-sm font-semibold text-[#d4ff00]">
                 Enter Freelancer Portal
               </span>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#3B0F6A]/50 text-[#64E9F5] transition-all duration-200 group-hover:translate-x-1.5 group-hover:bg-[#64E9F5] group-hover:text-[#040206]">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#3d0b63] text-[#d4ff00] transition-all duration-200 group-hover:translate-x-1.5 group-hover:bg-[#d4ff00] group-hover:text-[#120324]">
                 →
               </span>
             </div>
@@ -540,32 +540,32 @@ export default function Home() {
               selectRole('client');
               setRoleChosen(true);
             }}
-            className="group glass-card col-span-12 rounded-3xl p-7 text-left transition-all duration-200 hover:-translate-y-1.5 hover:border-[#64E9F5]/60 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/70 sm:col-span-6 sm:p-8"
+            className="group glass-card col-span-12 rounded-3xl p-7 text-left transition-all duration-200 hover:-translate-y-1.5 hover:border-[#d4ff00]/65 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#d4ff00]/70 sm:col-span-6 sm:p-8"
           >
             <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#64E9F5]/35 bg-[#64E9F5]/10 text-[#64E9F5] transition-transform duration-200 group-hover:scale-105">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#d4ff00]/35 bg-[#d4ff00]/10 text-[#d4ff00] transition-transform duration-200 group-hover:scale-105">
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 14h5m-9 6l2.4-2.4A2 2 0 017.8 17H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12.2c0 .9 1.1 1.3 1.7.7z" />
                 </svg>
               </div>
-              <span className="rounded-full border border-[#64E9F5]/30 bg-[#64E9F5]/10 px-3 py-1 text-sm font-medium text-[#64E9F5]">
+              <span className="rounded-full border border-[#d4ff00]/35 bg-[#d4ff00]/10 px-3 py-1 text-sm font-medium text-[#d4ff00]">
                 Guided Intake
               </span>
             </div>
 
-            <h2 className="mt-6 text-lg font-bold tracking-tight text-white">
+            <h2 className="mt-6 text-lg font-bold tracking-tight text-[#f4f6f9]">
               I&apos;m a Client
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+            <p className="mt-2 text-sm leading-relaxed text-[#8e9bae]">
               Share your vision in plain language and answer quick questions —
               no jargon, no surprises, no login needed.
             </p>
 
-            <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
-              <span className="text-sm font-semibold text-[#64E9F5]">
+            <div className="mt-6 flex items-center justify-between border-t border-[#2e3b4e]/60 pt-4">
+              <span className="text-sm font-semibold text-[#d4ff00]">
                 Enter Client Portal
               </span>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#64E9F5]/15 text-[#64E9F5] transition-all duration-200 group-hover:translate-x-1.5 group-hover:bg-[#64E9F5] group-hover:text-[#040206]">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#d4ff00]/15 text-[#d4ff00] transition-all duration-200 group-hover:translate-x-1.5 group-hover:bg-[#d4ff00] group-hover:text-[#120324]">
                 →
               </span>
             </div>
@@ -583,37 +583,37 @@ export default function Home() {
     <div
       className="relative min-h-screen text-slate-100 transition-colors duration-300"
       style={{
-        backgroundImage: `radial-gradient(ellipse 60% 45% at 50% 10%, rgba(${Math.round(59 + scrollRatio * 41)}, ${Math.round(15 + scrollRatio * 218)}, ${Math.round(106 + scrollRatio * 139)}, 0.16), transparent 72%)`,
+        backgroundImage: `radial-gradient(ellipse 60% 45% at 50% 10%, rgba(${Math.round(61 + scrollRatio * 151)}, ${Math.round(11 + scrollRatio * 244)}, ${Math.round(99 - scrollRatio * 99)}, 0.16), transparent 72%)`,
       }}
     >
       <Starfield />
       <Scroll3DModels />
 
       {/* Top Navigation */}
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#040206]/60 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-[#2e3b4e]/60 bg-[#120324]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <a href="#top" className="group inline-flex flex-col">
-            <span className="text-xl font-bold tracking-tight text-white">
+            <span className="text-xl font-bold tracking-tight text-[#f4f6f9]">
               BriefReady
             </span>
-            <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-[#64E9F5] to-[#A855F7] transition-all duration-300 group-hover:w-full" />
+            <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-[#d4ff00] to-[#3d0b63] transition-all duration-300 group-hover:w-full" />
           </a>
 
-          <nav className="flex items-center gap-2.5 text-sm text-slate-300 sm:gap-4">
-            <a href="#outcomes" className="hidden transition hover:text-white md:inline">
+          <nav className="flex items-center gap-2.5 text-sm text-[#8e9bae] sm:gap-4">
+            <a href="#outcomes" className="hidden transition hover:text-[#f4f6f9] md:inline">
               {t.benefits}
             </a>
-            <a href="#workflow" className="hidden transition hover:text-white md:inline">
+            <a href="#workflow" className="hidden transition hover:text-[#f4f6f9] md:inline">
               {t.workflow}
             </a>
-            <div className="flex items-center rounded-xl border border-white/15 bg-white/[0.05] p-0.5 backdrop-blur-md">
+            <div className="flex items-center rounded-xl border border-[#2e3b4e] bg-[#1f083b] p-0.5 backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => selectRole('freelancer')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   role === 'freelancer'
-                    ? 'bg-[#7828C8]/30 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#d4ff00] text-[#120324]'
+                    : 'text-[#8e9bae] hover:text-[#f4f6f9]'
                 }`}
               >
                 {t.freelancer}
@@ -623,8 +623,8 @@ export default function Home() {
                 onClick={() => selectRole('client')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   role === 'client'
-                    ? 'bg-[#7828C8]/30 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#d4ff00] text-[#120324]'
+                    : 'text-[#8e9bae] hover:text-[#f4f6f9]'
                 }`}
               >
                 {t.client}
@@ -632,7 +632,7 @@ export default function Home() {
             </div>
             <a
               href="#login-window"
-              className="hidden rounded-xl border border-[#64E9F5]/45 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-[#C49AFF] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#7828C8]/25 sm:inline-flex"
+              className="hidden rounded-xl bg-[#d4ff00] px-3.5 py-1.5 text-xs font-bold text-[#120324] shadow-[0_0_16px_rgba(212,255,0,0.3)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 sm:inline-flex"
             >
               {t.getStarted}
             </a>
@@ -662,7 +662,7 @@ export default function Home() {
                       &ldquo;modern, ASAP.&rdquo;
                     </span>
                     <br />
-                    <span className="bg-gradient-to-r from-[#64E9F5] via-[#9AFFF5] to-[#C49AFF] bg-clip-text text-transparent">
+                    <span className="text-[#d4ff00]">
                       Start with verified scope.
                     </span>
                   </>
@@ -670,11 +670,11 @@ export default function Home() {
                   <>
                     Share your idea.
                     <br />
-                    <span className="text-amber-300/80 line-through decoration-rose-400/80 decoration-2">
+                    <span className="text-[#8e9bae] line-through decoration-[#8e9bae]/80 decoration-2">
                       Long spec docs.
                     </span>
                     <br />
-                    <span className="bg-gradient-to-r from-[#64E9F5] via-[#9AFFF5] to-[#C49AFF] bg-clip-text text-transparent">
+                    <span className="text-[#d4ff00]">
                       We&rsquo;ll ask the rest.
                     </span>
                   </>
@@ -699,11 +699,7 @@ export default function Home() {
                             .getElementById('login-window')
                             ?.scrollIntoView({ behavior: 'smooth' })
                   }
-                  className={`inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 ${
-                    role === 'freelancer'
-                      ? 'bg-gradient-to-r from-[#38e1f5] to-[#a855f7] shadow-[0_0_28px_rgba(168,85,247,0.4)]'
-                      : 'bg-gradient-to-r from-emerald-500 to-cyan-500 shadow-[0_0_28px_rgba(16,185,129,0.35)]'
-                  }`}
+                  className="inline-flex items-center justify-center rounded-xl bg-[#d4ff00] px-6 py-3 text-sm font-bold text-[#120324] shadow-[0_0_28px_rgba(212,255,0,0.35)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110"
                 >
                   {role === 'freelancer'
                     ? 'Start Verified Brief \u2192'
@@ -731,25 +727,25 @@ export default function Home() {
             <Reveal delayMs={120}>
               {role === 'client' ? (
                 <div className="relative">
-                  <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-emerald-500/20 via-cyan-500/15 to-transparent blur-3xl" />
+                  <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-[#3d0b63]/55 via-[#1f083b]/35 to-[#d4ff00]/10 blur-3xl" />
 
-                  <div className="relative rounded-3xl border border-emerald-400/25 bg-black/25 p-5 shadow-[0_24px_90px_rgba(0,0,0,0.45)] backdrop-blur-md sm:p-7">
+                  <div className="relative rounded-3xl border border-[#3d0b63] bg-[#1f083b]/90 p-5 shadow-[0_24px_90px_rgba(18,3,36,0.7)] backdrop-blur-md sm:p-7">
                     {/* Header + Mini Switch */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
-                      <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-300">
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#d4ff00]">
                         {clientTab === 'question'
                           ? 'Instant Clarity Card'
                           : 'Live Project Progress'}
                       </span>
 
-                      <div className="flex items-center gap-1 rounded-xl border border-white/15 bg-black/35 p-1">
+                      <div className="flex items-center gap-1 rounded-xl border border-[#2e3b4e] bg-[#120324] p-1">
                         <button
                           type="button"
                           onClick={() => setClientTab('question')}
                           className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                             clientTab === 'question'
-                              ? 'bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400/50'
-                              : 'text-slate-400 hover:text-white'
+                              ? 'bg-[#d4ff00] text-[#120324]'
+                              : 'text-[#8e9bae] hover:text-[#f4f6f9]'
                           }`}
                         >
                           1. Quick Question
@@ -759,8 +755,8 @@ export default function Home() {
                           onClick={() => setClientTab('progress')}
                           className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                             clientTab === 'progress'
-                              ? 'bg-cyan-500/30 text-cyan-100 ring-1 ring-cyan-400/50'
-                              : 'text-slate-400 hover:text-white'
+                              ? 'bg-[#d4ff00] text-[#120324]'
+                              : 'text-[#8e9bae] hover:text-[#f4f6f9]'
                           }`}
                         >
                           2. Live Progress
@@ -772,15 +768,15 @@ export default function Home() {
                       <div className="space-y-4">
                         {/* Step progress bar */}
                         <div>
-                          <div className="mb-1.5 flex items-center justify-between text-[11px] text-slate-400">
-                            <span className="font-medium text-emerald-300">
+                          <div className="mb-1.5 flex items-center justify-between text-[11px] text-[#8e9bae]">
+                            <span className="font-medium text-[#d4ff00]">
                               Step 1 of 3
                             </span>
                             <span>Under 3 minutes left</span>
                           </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#2e3b4e]/60">
                             <div
-                              className={`h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-300 ${
+                              className={`h-full rounded-full bg-gradient-to-r from-[#d4ff00] to-[#3d0b63] transition-all duration-300 ${
                                 clientChoice ? 'w-2/3' : 'w-1/3'
                               }`}
                             />
@@ -898,14 +894,14 @@ export default function Home() {
                           {
                             title: 'Design homepage & layout',
                             status: 'Done',
-                            dot: 'bg-emerald-400 shadow-[0_0_8px_#34d399]',
-                            badge: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200',
+                            dot: 'bg-[#d4ff00] shadow-[0_0_8px_#d4ff00]',
+                            badge: 'border-[#d4ff00] bg-[#d4ff00] text-[#120324]',
                           },
                           {
                             title: 'Build contact form',
                             status: 'In progress',
-                            dot: 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]',
-                            badge: 'border-cyan-400/30 bg-cyan-500/15 text-cyan-200',
+                            dot: 'bg-[#f4f6f9] shadow-[0_0_8px_#f4f6f9]',
+                            badge: 'border-[#3d0b63] bg-[#3d0b63] text-[#f4f6f9]',
                           },
                           {
                             title: 'Confirm final launch date',
@@ -938,7 +934,7 @@ export default function Home() {
               ) : (
               <div className="relative">
                 {/* Ambient cosmic glow */}
-                <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-[#64E9F5]/15 via-[#3B0F6A]/25 to-[#A855F7]/20 blur-3xl" />
+                <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-[#d4ff00]/12 via-[#3d0b63]/45 to-[#1f083b]/35 blur-3xl" />
 
                 <div className="relative rounded-3xl border border-white/15 bg-black/25 p-5 shadow-[0_24px_90px_rgba(0,0,0,0.4)] backdrop-blur-md sm:p-7">
                   {/* Top Switch */}
@@ -1255,7 +1251,7 @@ export default function Home() {
       <section id="outcomes" className="relative z-10 py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#64E9F5]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#d4ff00]">
               {role === 'freelancer'
                 ? t.freelancerBenefitsEyebrow
                 : t.clientBenefitsEyebrow}
@@ -1297,7 +1293,7 @@ export default function Home() {
       <section id="workflow" className="relative z-10 py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#64E9F5]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#d4ff00]">
               {t.interactiveWorkflowEyebrow}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -1317,23 +1313,23 @@ export default function Home() {
                     onClick={() => setActiveStep(idx)}
                     className={`flex h-full w-full flex-col justify-between rounded-2xl border p-5 text-left backdrop-blur-xl transition duration-300 hover:-translate-y-1 ${
                       isSelected
-                        ? 'border-[#A855F7]/60 bg-white/[0.08] shadow-[0_0_28px_rgba(168,85,247,0.2)]'
-                        : 'border-white/12 bg-white/[0.04] hover:border-[#A855F7]/35'
+                        ? 'border-[#d4ff00]/65 bg-[#1f083b] shadow-[0_0_28px_rgba(212,255,0,0.18)]'
+                        : 'border-[#2e3b4e] bg-[#1f083b]/65 hover:border-[#3d0b63]'
                     }`}
                   >
                     <div>
-                      <span className="inline-block rounded-md border border-[#A855F7]/35 bg-[#3B0F6A]/35 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#64E9F5]">
+                      <span className="inline-block rounded-md border border-[#3d0b63] bg-[#3d0b63]/75 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#d4ff00]">
                         {item.step}
                       </span>
-                      <h3 className="mt-3 text-base font-bold text-white">
+                      <h3 className="mt-3 text-base font-bold text-[#f4f6f9]">
                         {item.title}
                       </h3>
-                      <p className="mt-1.5 text-sm text-slate-400">
+                      <p className="mt-1.5 text-sm text-[#8e9bae]">
                         {item.desc}
                       </p>
                     </div>
                     {isSelected && (
-                      <p className="mt-3 rounded-lg border border-[#A855F7]/30 bg-[#3B0F6A]/25 px-2.5 py-1.5 text-xs text-[#C49AFF]">
+                      <p className="mt-3 rounded-lg border border-[#d4ff00]/35 bg-[#3d0b63]/55 px-2.5 py-1.5 text-xs text-[#f4f6f9]">
                         {item.tip}
                       </p>
                     )}
@@ -1350,7 +1346,7 @@ export default function Home() {
         <div className="mx-auto max-w-2xl px-4 sm:px-6">
           <Reveal>
             <div className="mb-8 text-center">
-              <span className="inline-block rounded-full border border-[#A855F7]/35 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#64E9F5] backdrop-blur-md">
+              <span className="inline-block rounded-full border border-[#3d0b63] bg-[#1f083b] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#d4ff00] backdrop-blur-md">
                 {t.getStarted}
               </span>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-white">
@@ -1363,15 +1359,15 @@ export default function Home() {
           </Reveal>
 
           <Reveal delayMs={100}>
-            <div className="rounded-2xl border border-[#A855F7]/35 bg-white/[0.05] p-6 shadow-[0_0_50px_rgba(168,85,247,0.18)] backdrop-blur-xl sm:p-8">
+            <div className="rounded-2xl border border-[#3d0b63] bg-[#1f083b]/85 p-6 shadow-[0_0_50px_rgba(61,11,99,0.45)] backdrop-blur-xl sm:p-8">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-bold text-white">
+                  <h3 className="text-lg font-bold text-[#f4f6f9]">
                     {role === 'freelancer'
                       ? t.freelancerSignIn
                       : t.clientSignIn}
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-[#8e9bae]">
                     {role === 'freelancer'
                       ? t.freelancerSignInSub
                       : t.clientSignInSub}
@@ -1380,7 +1376,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={fillDemo}
-                  className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-[#64E9F5] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/12"
+                  className="rounded-lg border border-[#2e3b4e] bg-[#120324] px-2.5 py-1 text-[11px] font-medium text-[#d4ff00] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#d4ff00]/60"
                 >
                   {t.fillDemo}
                 </button>
@@ -1390,7 +1386,7 @@ export default function Home() {
               <div
                 role="tablist"
                 aria-label="Select your role"
-                className="mt-5 grid grid-cols-2 rounded-xl border border-white/10 bg-black/40 p-1 backdrop-blur-md"
+                className="mt-5 grid grid-cols-2 rounded-xl border border-[#2e3b4e] bg-[#120324] p-1 backdrop-blur-md"
               >
                 <button
                   type="button"
@@ -1399,8 +1395,8 @@ export default function Home() {
                   onClick={() => selectRole('freelancer')}
                   className={`rounded-lg py-2 text-xs font-semibold transition duration-200 ${
                     role === 'freelancer'
-                      ? 'border border-[#64E9F5]/45 bg-[#7828C8]/25 text-white shadow-[0_0_16px_rgba(168,85,247,0.25)]'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-[#d4ff00] text-[#120324] shadow-[0_0_16px_rgba(212,255,0,0.28)]'
+                      : 'text-[#8e9bae] hover:text-[#f4f6f9]'
                   }`}
                 >
                   Freelancer
@@ -1412,8 +1408,8 @@ export default function Home() {
                   onClick={() => selectRole('client')}
                   className={`rounded-lg py-2 text-xs font-semibold transition duration-200 ${
                     role === 'client'
-                      ? 'border border-[#64E9F5]/45 bg-[#7828C8]/25 text-white shadow-[0_0_16px_rgba(168,85,247,0.25)]'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-[#d4ff00] text-[#120324] shadow-[0_0_16px_rgba(212,255,0,0.28)]'
+                      : 'text-[#8e9bae] hover:text-[#f4f6f9]'
                   }`}
                 >
                   Client
@@ -1443,14 +1439,14 @@ export default function Home() {
                         ? 'e.g., eklavya@studio.com'
                         : 'e.g., alex@harborroast.com'
                     }
-                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 backdrop-blur-md focus:border-[#64E9F5] focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/25"
+                    className="mt-1.5 w-full rounded-xl border border-[#2e3b4e] bg-[#120324] px-3.5 py-2.5 text-sm text-[#f4f6f9] placeholder:text-[#8e9bae] backdrop-blur-md focus:border-[#d4ff00] focus:outline-none focus:ring-2 focus:ring-[#d4ff00]/25"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="token-input"
-                    className="block text-xs font-medium text-slate-300"
+                    className="block text-xs font-medium text-[#f4f6f9]"
                   >
                     {role === 'freelancer'
                       ? 'Workspace token (leave blank for demo)'
@@ -1469,7 +1465,7 @@ export default function Home() {
                         ? 'e.g., demo-workspace'
                         : 'Paste invite link or token (e.g., demo-intake)'
                     }
-                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 backdrop-blur-md focus:border-[#64E9F5] focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/25"
+                    className="mt-1.5 w-full rounded-xl border border-[#2e3b4e] bg-[#120324] px-3.5 py-2.5 text-sm text-[#f4f6f9] placeholder:text-[#8e9bae] backdrop-blur-md focus:border-[#d4ff00] focus:outline-none focus:ring-2 focus:ring-[#d4ff00]/25"
                   />
                 </div>
 
@@ -1485,7 +1481,7 @@ export default function Home() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-xl border border-[#64E9F5]/55 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#7828C8]/30 hover:shadow-[0_0_26px_rgba(168,85,247,0.4)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-xl bg-[#d4ff00] px-4 py-3 text-sm font-bold text-[#120324] shadow-[0_0_24px_rgba(212,255,0,0.3)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting
                     ? t.opening
@@ -1566,7 +1562,7 @@ export default function Home() {
       <button
         type="button"
         onClick={handleCornerScroll}
-        className="fixed right-5 bottom-20 z-30 inline-flex items-center gap-1.5 rounded-full border border-[#64E9F5]/45 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-[#C49AFF] shadow-[0_0_20px_rgba(168,85,247,0.28)] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:bg-[#7828C8]/30"
+        className="fixed right-5 bottom-20 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#d4ff00] px-4 py-2 text-xs font-bold text-[#120324] shadow-[0_0_20px_rgba(212,255,0,0.35)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110"
       >
         {nearBottom ? t.backToTop : t.scrollToGetStarted}
       </button>

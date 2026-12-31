@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Session } from '../../shared/types.ts';
 import { Starfield } from '../components/Starfield.tsx';
@@ -67,13 +67,13 @@ export default function Progress() {
     <div className="relative min-h-screen text-slate-100 antialiased">
       <Starfield />
 
-      <header className="relative z-10 border-b border-white/10 bg-[#0c0e0d]/75 backdrop-blur-xl">
+      <header className="relative z-10 border-b border-[#2e3b4e]/60 bg-[#120324]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <Link to="/" className="text-lg font-bold tracking-tight text-white">
+          <Link to="/" className="text-lg font-bold tracking-tight text-[#f4f6f9]">
             BriefReady
           </Link>
           <div className="flex items-center gap-2.5">
-            <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
+            <span className="rounded-full border border-[#d4ff00]/40 bg-[#d4ff00]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#d4ff00]">
               Read-only view
             </span>
             <button
@@ -101,14 +101,14 @@ export default function Progress() {
             <section className="rounded-3xl border border-white/15 bg-black/30 p-6 backdrop-blur-xl sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-300">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#d4ff00]">
                     Live Project Progress
                   </p>
-                  <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
+                  <h1 className="mt-1 text-2xl font-bold text-[#f4f6f9] sm:text-3xl">
                     {stats.percent}% complete
                   </h1>
                 </div>
-                <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-semibold capitalize text-slate-200">
+                <span className="rounded-full border border-[#2e3b4e] bg-[#1f083b] px-3 py-1 text-xs font-semibold capitalize text-[#f4f6f9]">
                   Stage: {session.stage}
                 </span>
               </div>
@@ -118,26 +118,26 @@ export default function Progress() {
                 aria-valuenow={stats.percent}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                className="mt-5 h-3 w-full overflow-hidden rounded-full bg-white/10"
+                className="mt-5 h-3 w-full overflow-hidden rounded-full bg-[#2e3b4e]/55"
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#64E9F5] via-[#A855F7] to-[#7828C8] transition-all duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-[#d4ff00] to-[#3d0b63] transition-all duration-300"
                   style={{ width: `${stats.percent}%` }}
                 />
               </div>
 
               <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3">
-                  <p className="text-xl font-bold text-emerald-300">{stats.confirmed}</p>
-                  <p className="text-[11px] text-slate-300">Confirmed</p>
+                <div className="rounded-2xl border border-[#d4ff00]/35 bg-[#1f083b] p-3">
+                  <p className="text-xl font-bold text-[#d4ff00]">{stats.confirmed}</p>
+                  <p className="text-[11px] text-[#f4f6f9]">Confirmed</p>
                 </div>
-                <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3">
-                  <p className="text-xl font-bold text-amber-300">{stats.unclear}</p>
-                  <p className="text-[11px] text-slate-300">Unclear</p>
+                <div className="rounded-2xl border border-[#8e9bae]/35 bg-[#1f083b] p-3">
+                  <p className="text-xl font-bold text-[#f4f6f9]">{stats.unclear}</p>
+                  <p className="text-[11px] text-[#8e9bae]">Unclear</p>
                 </div>
-                <div className="rounded-2xl border border-rose-400/25 bg-rose-500/10 p-3">
-                  <p className="text-xl font-bold text-rose-300">{stats.missing}</p>
-                  <p className="text-[11px] text-slate-300">Missing</p>
+                <div className="rounded-2xl border border-[#2e3b4e] bg-[#1f083b] p-3">
+                  <p className="text-xl font-bold text-[#8e9bae]">{stats.missing}</p>
+                  <p className="text-[11px] text-[#8e9bae]">Missing</p>
                 </div>
               </div>
             </section>
@@ -162,19 +162,19 @@ export default function Progress() {
                     const style =
                       task.state === 'done'
                         ? {
-                            dot: 'bg-emerald-400 shadow-[0_0_8px_#34d399]',
-                            badge: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200',
+                            dot: 'bg-[#d4ff00] shadow-[0_0_8px_#d4ff00]',
+                            badge: 'border-[#d4ff00] bg-[#d4ff00] text-[#120324] font-semibold',
                             label: 'Done',
                           }
                         : task.state === 'doing'
                           ? {
-                              dot: 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]',
-                              badge: 'border-cyan-400/30 bg-cyan-500/15 text-cyan-200',
+                              dot: 'bg-[#f4f6f9] shadow-[0_0_8px_#f4f6f9]',
+                              badge: 'border-[#3d0b63] bg-[#3d0b63] text-[#f4f6f9]',
                               label: 'In progress',
                             }
                           : {
-                              dot: 'bg-slate-400',
-                              badge: 'border-white/15 bg-white/5 text-slate-300',
+                              dot: 'bg-[#8e9bae]',
+                              badge: 'border-[#2e3b4e] bg-[#1f083b] text-[#8e9bae]',
                               label: 'To do',
                             };
 

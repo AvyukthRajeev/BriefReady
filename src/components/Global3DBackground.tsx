@@ -6,11 +6,14 @@ interface FloatingItem {
   mesh: THREE.Object3D;
   basePos: THREE.Vector3;
   baseRot: THREE.Euler;
+  baseScale: number;
   floatSpeed: number;
   floatAmp: number;
   rotSpeed: THREE.Vector3;
   phase: number;
   behavior: 'repel' | 'attract' | 'tilt';
+  wobbleAmp: number;
+  wobblePhase: number;
 }
 
 export function Global3DBackground() {
@@ -58,7 +61,7 @@ export function Global3DBackground() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -70,52 +73,59 @@ export function Global3DBackground() {
     );
     camera.position.z = 11;
 
-    // Midnight Amethyst + Electric Cyan lighting
-    const ambientLight = new THREE.AmbientLight(0x160b2c, 1.8);
+    // Deep Abyss Purple + Royal Purple + Acid Lime studio lighting
+    const ambientLight = new THREE.AmbientLight(0x120324, 2.0);
     scene.add(ambientLight);
 
-    // Key directional light with soft shadows + violet/cyan rim lights
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    // Snowy Grey key directional light for crisp facet highlights & soft shadows
+    const keyLight = new THREE.DirectionalLight(0xf4f6f9, 2.0);
     keyLight.position.set(6, 8, 9);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
     keyLight.shadow.mapSize.height = 1024;
     scene.add(keyLight);
 
-    const violetLight = new THREE.PointLight(0xa855f7, 42, 34);
+    const violetLight = new THREE.PointLight(0x3d0b63, 62, 38);
     violetLight.position.set(7, 5, 6);
     scene.add(violetLight);
 
-    const cyanLight = new THREE.PointLight(0x62f1ee, 36, 32);
+    const cyanLight = new THREE.PointLight(0xd4ff00, 32, 32);
     cyanLight.position.set(-7, -4, 5);
     scene.add(cyanLight);
 
-    const cursorLight = new THREE.PointLight(0xc49aff, 24, 22);
+    const cursorLight = new THREE.PointLight(0xd4ff00, 22, 22);
     cursorLight.position.set(0, 0, 6);
     scene.add(cursorLight);
 
     // Procedural studio environment reflection so transparent glass catches crisp specular highlights
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x040206);
+    envScene.background = new THREE.Color(0x120324);
     const stripGeo = new THREE.PlaneGeometry(16, 4);
     const violetStrip = new THREE.Mesh(
       stripGeo,
-      new THREE.MeshBasicMaterial({ color: 0xa855f7, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: 0x3d0b63, side: THREE.DoubleSide }),
     );
     violetStrip.position.set(8, 7, -6);
     violetStrip.lookAt(0, 0, 0);
     const cyanStrip = new THREE.Mesh(
       stripGeo,
-      new THREE.MeshBasicMaterial({ color: 0x62f1ee, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: 0xd4ff00, side: THREE.DoubleSide }),
     );
     cyanStrip.position.set(-8, -6, 6);
     cyanStrip.lookAt(0, 0, 0);
-    envScene.add(violetStrip, cyanStrip);
+    const snowyStrip = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 1.5),
+      new THREE.MeshBasicMaterial({ color: 0xf4f6f9, side: THREE.DoubleSide }),
+    );
+    snowyStrip.position.set(0, 9, 4);
+    snowyStrip.lookAt(0, 0, 0);
+    envScene.add(violetStrip, cyanStrip, snowyStrip);
     const envMapRT = pmrem.fromScene(envScene, 0.04);
     scene.environment = envMapRT.texture;
     pmrem.dispose();
     stripGeo.dispose();
+    snowyStrip.geometry.dispose();
 
     // Procedural subtle glass micro-facet texture
     const texCanvas = document.createElement('canvas');
@@ -138,22 +148,24 @@ export function Global3DBackground() {
     glassTex.wrapS = THREE.RepeatWrapping;
     glassTex.wrapT = THREE.RepeatWrapping;
 
-    // Reusable high-refraction realistic glass materials
+    // Reusable high-refraction Royal Purple & Acid Lime glass materials (zero color drop)
     const violetGlass = new THREE.MeshPhysicalMaterial({
-      color: 0x581c87,
-      emissive: 0x2e1065,
-      emissiveIntensity: 0.45,
+      color: 0x3d0b63,
+      emissive: 0x1f083b,
+      emissiveIntensity: 0.58,
+      attenuationColor: new THREE.Color(0x3d0b63),
+      attenuationDistance: 2.2,
       metalness: 0.08,
       roughness: 0.06,
       roughnessMap: glassTex,
       bumpMap: glassTex,
       bumpScale: 0.015,
-      transmission: 0.92,
+      transmission: 0.86,
       transparent: true,
-      opacity: 0.8,
-      thickness: 2.2,
-      ior: 1.52,
-      envMapIntensity: 1.6,
+      opacity: 0.88,
+      thickness: 2.4,
+      ior: 1.54,
+      envMapIntensity: 1.5,
       reflectivity: 1.0,
       specularIntensity: 1.0,
       clearcoat: 1.0,
@@ -161,20 +173,22 @@ export function Global3DBackground() {
     });
 
     const cyanGlass = new THREE.MeshPhysicalMaterial({
-      color: 0x62f1ee,
-      emissive: 0x0e4a58,
-      emissiveIntensity: 0.38,
+      color: 0x9ec900,
+      emissive: 0x455c00,
+      emissiveIntensity: 0.44,
+      attenuationColor: new THREE.Color(0xd4ff00),
+      attenuationDistance: 2.5,
       metalness: 0.1,
       roughness: 0.05,
       roughnessMap: glassTex,
       bumpMap: glassTex,
       bumpScale: 0.015,
-      transmission: 0.94,
+      transmission: 0.88,
       transparent: true,
-      opacity: 0.72,
-      thickness: 2.0,
+      opacity: 0.82,
+      thickness: 2.1,
       ior: 1.54,
-      envMapIntensity: 1.6,
+      envMapIntensity: 1.5,
       reflectivity: 1.0,
       specularIntensity: 1.0,
       clearcoat: 1.0,
@@ -182,15 +196,15 @@ export function Global3DBackground() {
     });
 
     const edgeVioletMat = new THREE.LineBasicMaterial({
-      color: 0xc49aff,
+      color: 0xf4f6f9,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.44,
     });
 
     const edgeCyanMat = new THREE.LineBasicMaterial({
-      color: 0x9afff5,
+      color: 0xd4ff00,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.68,
     });
 
     const items: FloatingItem[] = [];
@@ -222,6 +236,7 @@ export function Global3DBackground() {
         mesh: group,
         basePos: new THREE.Vector3(pos[0], pos[1], pos[2]),
         baseRot: group.rotation.clone(),
+        baseScale: scale,
         floatSpeed: 0.35 + (phase % 0.45),
         floatAmp: 0.22 + (phase % 0.2),
         rotSpeed: new THREE.Vector3(
@@ -231,6 +246,8 @@ export function Global3DBackground() {
         ),
         phase,
         behavior,
+        wobbleAmp: 0,
+        wobblePhase: phase * 2.1,
       });
     }
 
@@ -255,11 +272,14 @@ export function Global3DBackground() {
       mesh: ribbonA,
       basePos: ribbonA.position.clone(),
       baseRot: ribbonA.rotation.clone(),
+      baseScale: 1.25,
       floatSpeed: 0.28,
       floatAmp: 0.3,
       rotSpeed: new THREE.Vector3(0.06, 0.1, 0.04),
       phase: 0.9,
       behavior: 'tilt',
+      wobbleAmp: 0,
+      wobblePhase: 1.8,
     });
 
     if (!isMobile) {
@@ -271,11 +291,14 @@ export function Global3DBackground() {
         mesh: ribbonB,
         basePos: ribbonB.position.clone(),
         baseRot: ribbonB.rotation.clone(),
+        baseScale: 0.7,
         floatSpeed: 0.24,
         floatAmp: 0.26,
         rotSpeed: new THREE.Vector3(-0.05, 0.08, 0.06),
         phase: 2.6,
         behavior: 'repel',
+        wobbleAmp: 0,
+        wobblePhase: 4.2,
       });
     }
 
@@ -306,9 +329,11 @@ export function Global3DBackground() {
       );
     });
 
-    // Cursor tracking with smooth inertia
+    // Cursor tracking with smooth inertia + velocity for organic crystal wobble
     const pointerTarget = new THREE.Vector2(0, 0);
+    const prevPointerTarget = new THREE.Vector2(0, 0);
     const pointerSmooth = new THREE.Vector2(0, 0);
+    let pointerEnergy = 0;
 
     function onPointerMove(e: PointerEvent) {
       pointerTarget.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -326,9 +351,9 @@ export function Global3DBackground() {
       isVisible = !document.hidden;
     }
 
-    // Scroll-linked color morphing (Royal Amethyst -> Electric Cyan as user scrolls)
-    const colorAmethyst = new THREE.Color(0xc49aff);
-    const colorCyan = new THREE.Color(0x64e9f5);
+    // Scroll-linked color morphing (Acid Lime -> Royal Purple glow as user scrolls)
+    const colorAmethyst = new THREE.Color(0xd4ff00);
+    const colorCyan = new THREE.Color(0x9b51e0);
     let scrollTarget = 0;
     let scrollSmooth = 0;
     function onScroll() {
@@ -354,7 +379,11 @@ export function Global3DBackground() {
       if (!isVisible) return;
 
       const t = clock.getElapsedTime();
-      pointerSmooth.lerp(pointerTarget, 0.05);
+      const pointerDelta = pointerTarget.distanceTo(prevPointerTarget);
+      prevPointerTarget.copy(pointerTarget);
+      pointerEnergy = pointerEnergy * 0.86 + Math.min(pointerDelta, 0.14) * 0.28;
+
+      pointerSmooth.lerp(pointerTarget, 0.045);
       scrollSmooth += (scrollTarget - scrollSmooth) * 0.06;
 
       // Update virtual cursor light position & scroll-linked color shift
@@ -368,7 +397,7 @@ export function Global3DBackground() {
       items.forEach((item) => {
         const speedMult = prefersReducedMotion ? 0.15 : 1;
         const floatY = Math.sin(t * item.floatSpeed * speedMult + item.phase) * item.floatAmp;
-        const floatX = Math.cos(t * item.floatSpeed * 0.7 * speedMult + item.phase) * (item.floatAmp * 0.5);
+        const floatX = Math.cos(t * item.floatSpeed * 0.7 * speedMult + item.phase) * (item.floatAmp * 0.45);
 
         let dx = 0;
         let dy = 0;
@@ -379,25 +408,38 @@ export function Global3DBackground() {
           const objNdcX = item.basePos.x / 9;
           const objNdcY = item.basePos.y / 5;
           const dist = Math.hypot(pointerSmooth.x - objNdcX, pointerSmooth.y - objNdcY);
-          const influence = Math.max(0, 1 - dist / 1.4);
+          const influence = Math.max(0, 1 - dist / 1.45);
+
+          if (influence > 0 && pointerEnergy > 0.002) {
+            item.wobbleAmp = Math.min(0.11, item.wobbleAmp + influence * pointerEnergy * 1.15);
+          }
 
           if (item.behavior === 'repel') {
-            dx = (objNdcX - pointerSmooth.x) * influence * 0.9;
-            dy = (objNdcY - pointerSmooth.y) * influence * 0.9;
+            dx = (objNdcX - pointerSmooth.x) * influence * 0.55;
+            dy = (objNdcY - pointerSmooth.y) * influence * 0.55;
           } else if (item.behavior === 'attract') {
-            dx = (pointerSmooth.x - objNdcX) * influence * 0.55;
-            dy = (pointerSmooth.y - objNdcY) * influence * 0.55;
+            dx = (pointerSmooth.x - objNdcX) * influence * 0.35;
+            dy = (pointerSmooth.y - objNdcY) * influence * 0.35;
           }
-          tiltX = pointerSmooth.y * influence * 0.6;
-          tiltY = pointerSmooth.x * influence * 0.6;
+          tiltX = pointerSmooth.y * influence * 0.32;
+          tiltY = pointerSmooth.x * influence * 0.32;
         }
 
-        item.mesh.position.x += (item.basePos.x + floatX + dx - item.mesh.position.x) * 0.06;
-        item.mesh.position.y += (item.basePos.y + floatY + dy - item.mesh.position.y) * 0.06;
+        // Subtle weighted crystal shimmer/sway when cursor passes nearby (no rubbery stretch)
+        item.wobbleAmp *= 0.945;
+        item.wobblePhase += 0.085;
+        const wobblePosX = Math.sin(item.wobblePhase) * item.wobbleAmp * 0.12;
+        const wobblePosY = Math.cos(item.wobblePhase * 1.1) * item.wobbleAmp * 0.12;
+        const wobbleRotX = Math.sin(item.wobblePhase * 1.15) * item.wobbleAmp * 0.16;
+        const wobbleRotZ = Math.cos(item.wobblePhase * 0.9) * item.wobbleAmp * 0.14;
 
-        item.mesh.rotation.x = item.baseRot.x + t * item.rotSpeed.x * speedMult + tiltX + scrollSmooth * 0.35;
+        item.mesh.position.x += (item.basePos.x + floatX + dx + wobblePosX - item.mesh.position.x) * 0.055;
+        item.mesh.position.y += (item.basePos.y + floatY + dy + wobblePosY - item.mesh.position.y) * 0.055;
+
+        item.mesh.rotation.x = item.baseRot.x + t * item.rotSpeed.x * speedMult + tiltX + wobbleRotX + scrollSmooth * 0.35;
         item.mesh.rotation.y = item.baseRot.y + t * item.rotSpeed.y * speedMult + tiltY + scrollSmooth * 0.5;
-        item.mesh.rotation.z = item.baseRot.z + t * item.rotSpeed.z * speedMult;
+        item.mesh.rotation.z = item.baseRot.z + t * item.rotSpeed.z * speedMult + wobbleRotZ;
+        item.mesh.scale.setScalar(item.baseScale);
       });
 
       renderer.render(scene, camera);

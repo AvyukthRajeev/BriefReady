@@ -4,7 +4,7 @@ export const GEMINI_MODEL =
   process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
 
 export const FALLBACK_MODEL =
-  process.env.GEMINI_FALLBACK_MODEL?.trim() || 'gemini-2.5-flash';
+  process.env.GEMINI_FALLBACK_MODEL?.trim() || 'gemini-3.5-flash';
 
 function isRetryableGeminiError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);

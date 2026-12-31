@@ -87,9 +87,9 @@ export function RequirementsMindMap({
       position: { x: 0, y: 120 },
       data: { label: `${projectName}\nBrief MindMap` },
       style: {
-        background: 'linear-gradient(135deg, #100920 0%, #100920 100%)',
-        color: '#ffffff',
-        border: '1px solid rgba(100, 233, 245, 0.65)',
+        background: 'linear-gradient(135deg, #1f083b 0%, #3d0b63 100%)',
+        color: '#f4f6f9',
+        border: '1px solid rgba(212, 255, 0, 0.65)',
         borderRadius: '14px',
         fontWeight: 700,
         fontSize: '13px',
@@ -97,7 +97,7 @@ export function RequirementsMindMap({
         width: 175,
         textAlign: 'center',
         whiteSpace: 'pre-line',
-        boxShadow: '0 0 28px rgba(120, 40, 200, 0.35)',
+        boxShadow: '0 0 28px rgba(61, 11, 99, 0.55)',
       },
     });
 
@@ -124,9 +124,9 @@ export function RequirementsMindMap({
           label: `${isCollapsed ? '▸' : '▾'} ${CATEGORY_LABELS[category]} (${items.length})`,
         },
         style: {
-          background: '#100920',
-          color: '#ffffff',
-          border: '1px solid rgba(168, 85, 247, 0.45)',
+          background: '#1f083b',
+          color: '#f4f6f9',
+          border: '1px solid rgba(61, 11, 99, 0.85)',
           borderRadius: '10px',
           fontWeight: 600,
           fontSize: '12px',
@@ -140,7 +140,7 @@ export function RequirementsMindMap({
         id: `e-root-${catId}`,
         source: 'root',
         target: catId,
-        style: { stroke: 'rgba(168, 85, 247, 0.55)', strokeWidth: 1.5 },
+        style: { stroke: 'rgba(142, 155, 174, 0.55)', strokeWidth: 1.5 },
       });
 
       if (!isCollapsed) {
@@ -149,15 +149,15 @@ export function RequirementsMindMap({
           const isUnclear = req.status === 'UNCLEAR';
           const isSelected = req.id === selectedId;
           const borderColor = isConfirmed
-            ? '#38e1f5'
+            ? '#d4ff00'
             : isUnclear
-              ? '#fbbf24'
-              : '#fb7185';
+              ? '#8e9bae'
+              : '#2e3b4e';
           const bgColor = isConfirmed
-            ? 'rgba(100, 233, 245, 0.08)'
+            ? 'rgba(212, 255, 0, 0.10)'
             : isUnclear
-              ? 'rgba(251, 191, 36, 0.08)'
-              : 'rgba(251, 113, 133, 0.08)';
+              ? 'rgba(142, 155, 174, 0.10)'
+              : 'rgba(46, 59, 78, 0.28)';
 
           builtNodes.push({
             id: req.id,
@@ -225,14 +225,14 @@ export function RequirementsMindMap({
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[#d4d0e0]">
-            <span className="h-2 w-2 rounded-full bg-[#38e1f5]" /> Confirmed
+          <span className="inline-flex items-center gap-1.5 text-[#f4f6f9]">
+            <span className="h-2 w-2 rounded-full bg-[#d4ff00]" /> Confirmed
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[#d4d0e0]">
-            <span className="h-2 w-2 rounded-full bg-amber-400" /> Unclear
+          <span className="inline-flex items-center gap-1.5 text-[#8e9bae]">
+            <span className="h-2 w-2 rounded-full bg-[#8e9bae]" /> Unclear
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[#d4d0e0]">
-            <span className="h-2 w-2 rounded-full bg-rose-400" /> Missing
+          <span className="inline-flex items-center gap-1.5 text-[#8e9bae]">
+            <span className="h-2 w-2 rounded-full bg-[#2e3b4e]" /> Missing
           </span>
         </div>
 
@@ -242,14 +242,14 @@ export function RequirementsMindMap({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search mind map…"
-            className="w-40 rounded-lg border border-white/10 bg-[#04020a]/80 px-2.5 py-1 text-xs text-[#ffffff] placeholder:text-[#9e97b0] focus:border-[#38e1f5]/60 focus:outline-none"
+            className="w-40 rounded-lg border border-[#2e3b4e] bg-[#120324]/85 px-2.5 py-1 text-xs text-[#f4f6f9] placeholder:text-[#8e9bae] focus:border-[#d4ff00]/65 focus:outline-none"
           />
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[#d4d0e0]">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#2e3b4e] bg-[#1f083b]/70 px-2.5 py-1 text-[#f4f6f9]">
             <input
               type="checkbox"
               checked={showPending}
               onChange={(e) => setShowPending(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[#38e1f5]"
+              className="h-3.5 w-3.5 accent-[#d4ff00]"
             />
             Show pending
           </label>
@@ -275,7 +275,7 @@ export function RequirementsMindMap({
         />
       ) : (
         <div
-          className={`relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#04020a] ${
+          className={`relative w-full overflow-hidden rounded-xl border border-[#2e3b4e] bg-[#120324] ${
             fullscreen ? 'mt-3 flex-1' : 'h-[420px] sm:h-[490px]'
           }`}
         >
@@ -302,7 +302,7 @@ export function RequirementsMindMap({
               variant={BackgroundVariant.Dots}
               gap={20}
               size={1.2}
-              color="rgba(168, 85, 247, 0.22)"
+              color="rgba(142, 155, 174, 0.2)"
             />
             <Controls showInteractive={false} />
           </ReactFlow>
@@ -329,23 +329,23 @@ export function RequirementsMindMap({
               </p>
 
               {selectedReq.exactQuote ? (
-                <div className="mt-3 rounded-lg border border-white/10 bg-[#04020a]/70 p-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9e97b0]">
+                <div className="mt-3 rounded-lg border border-[#2e3b4e] bg-[#120324]/80 p-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8e9bae]">
                     Source quote
                   </p>
-                  <p className="mt-1 text-xs italic text-[#38e1f5]">
+                  <p className="mt-1 text-xs italic text-[#d4ff00]">
                     &ldquo;{selectedReq.exactQuote}&rdquo;
                   </p>
                 </div>
               ) : (
-                <p className="mt-3 rounded-lg border border-dashed border-white/15 px-2.5 py-2 text-xs text-[#9e97b0]">
+                <p className="mt-3 rounded-lg border border-dashed border-[#2e3b4e] px-2.5 py-2 text-xs text-[#8e9bae]">
                   No source quote — marked pending until clarified.
                 </p>
               )}
 
               {/* Freelancer Acknowledgement (private, does not change client approval) */}
               <div className="mt-3">
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#9e97b0]">
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#8e9bae]">
                   Your acknowledgement (private)
                 </label>
                 <select
@@ -356,7 +356,7 @@ export function RequirementsMindMap({
                       [selectedReq.id]: e.target.value as FreelancerAck,
                     }))
                   }
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-[#0a0614] px-2.5 py-1.5 text-xs text-[#ffffff] focus:border-[#38e1f5]/60 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-[#2e3b4e] bg-[#120324] px-2.5 py-1.5 text-xs text-[#f4f6f9] focus:border-[#d4ff00]/65 focus:outline-none"
                 >
                   {(Object.keys(ACK_LABELS) as FreelancerAck[]).map((k) => (
                     <option key={k} value={k}>
@@ -368,7 +368,7 @@ export function RequirementsMindMap({
 
               {/* Freelancer Private Notes */}
               <div className="mt-3">
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#9e97b0]">
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#8e9bae]">
                   Private freelancer notes
                 </label>
                 <textarea
@@ -381,7 +381,7 @@ export function RequirementsMindMap({
                     }))
                   }
                   placeholder="Add technical or planning notes…"
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-[#0a0614] px-2.5 py-1.5 text-xs text-[#ffffff] placeholder:text-[#9e97b0] focus:border-[#38e1f5]/60 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-[#2e3b4e] bg-[#120324] px-2.5 py-1.5 text-xs text-[#f4f6f9] placeholder:text-[#8e9bae] focus:border-[#d4ff00]/65 focus:outline-none"
                 />
               </div>
 
