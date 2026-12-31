@@ -474,8 +474,12 @@ export default function Home() {
         {/* Main portal: 12-column grid, 3-size type scale, Acid Lime focal accent */}
         <div className="relative z-10 mx-auto grid w-full max-w-5xl grid-cols-12 gap-6 text-center">
           <div className="col-span-12">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#d4ff00]/35 bg-[#1f083b]/85 px-4 py-1.5 text-sm font-medium tracking-wide text-[#d4ff00] backdrop-blur-md">
-              <span className="h-2 w-2 rounded-full bg-[#d4ff00] shadow-[0_0_8px_#d4ff00]" />
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-[#d4ff00]/35 bg-[#1f083b]/85 px-4 py-1.5 text-sm font-medium tracking-wide text-[#d4ff00] backdrop-blur-md">
+              <img
+                src="/logo.jpg"
+                alt="BriefReady logo"
+                className="h-6 w-6 rounded-lg object-cover ring-1 ring-[#d4ff00]/40"
+              />
               BriefReady · AI Scope Gatekeeper
             </div>
 
@@ -601,11 +605,18 @@ export default function Home() {
       {/* Top Navigation */}
       <header className="sticky top-0 z-20 border-b border-[#2e3b4e]/60 bg-[#120324]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <a href="#top" className="group inline-flex flex-col">
-            <span className="text-xl font-bold tracking-tight text-[#f4f6f9]">
-              BriefReady
+          <a href="#top" className="group inline-flex items-center gap-2.5">
+            <img
+              src="/logo.jpg"
+              alt="BriefReady logo"
+              className="h-8 w-8 rounded-xl object-cover ring-1 ring-[#3d0b63]"
+            />
+            <span className="inline-flex flex-col">
+              <span className="text-xl font-bold tracking-tight text-[#f4f6f9]">
+                BriefReady
+              </span>
+              <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-[#d4ff00] to-[#3d0b63] transition-all duration-300 group-hover:w-full" />
             </span>
-            <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-[#d4ff00] to-[#3d0b63] transition-all duration-300 group-hover:w-full" />
           </a>
 
           <nav className="flex items-center gap-2.5 text-sm text-[#8e9bae] sm:gap-4">

@@ -587,7 +587,12 @@ export default function ClientChat() {
       {/* Top Header */}
       <header className="relative z-10 flex items-center justify-between gap-3 border-b border-[#2e3b4e]/60 bg-[#120324]/85 px-4 py-3 backdrop-blur-xl sm:px-6">
         <div className="flex items-center gap-3">
-          <Link to="/" className="text-lg font-bold tracking-tight text-white">
+          <Link to="/" className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#f4f6f9]">
+            <img
+              src="/logo.jpg"
+              alt="BriefReady logo"
+              className="h-8 w-8 rounded-xl object-cover ring-1 ring-[#3d0b63]"
+            />
             BriefReady
           </Link>
           <span className="rounded-full border border-[#d4ff00]/45 bg-[#d4ff00]/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#d4ff00]">

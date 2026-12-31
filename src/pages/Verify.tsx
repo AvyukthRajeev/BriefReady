@@ -102,7 +102,12 @@ export default function Verify() {
     <div className="relative z-10 min-h-screen text-[#f4f6f9]">
       <header className="border-b border-[#2e3b4e]/60 bg-[#120324]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link to="/" className="text-lg font-extrabold text-[#f4f6f9]">
+          <Link to="/" className="inline-flex items-center gap-2.5 text-lg font-extrabold text-[#f4f6f9]">
+            <img
+              src="/logo.jpg"
+              alt="BriefReady logo"
+              className="h-8 w-8 rounded-xl object-cover ring-1 ring-[#3d0b63]"
+            />
             BriefReady
           </Link>
           <span className="rounded-full border border-[#3d0b63] bg-[#1f083b] px-3 py-1 text-[11px] font-semibold text-[#8e9bae]">

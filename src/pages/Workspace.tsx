@@ -531,9 +531,11 @@ export default function Workspace() {
       {/* Freelancer Command Centre Sidebar */}
       <aside className="relative z-20 hidden w-64 shrink-0 flex-col border-r border-[#2e3b4e]/60 bg-[#120324]/95 backdrop-blur-xl lg:flex">
         <div className="flex items-center gap-2.5 border-b border-[#2e3b4e]/60 px-5 py-4">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#d4ff00] font-display text-sm font-bold text-[#120324]">
-            B
-          </span>
+          <img
+            src="/logo.jpg"
+            alt="BriefReady logo"
+            className="h-8 w-8 rounded-xl object-cover ring-1 ring-[#3d0b63]"
+          />
           <div>
             <p className="font-display text-sm font-bold text-[#f4f6f9]">BriefReady</p>
             <p className="text-[10px] uppercase tracking-wider text-[#8e9bae]">

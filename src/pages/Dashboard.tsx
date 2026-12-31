@@ -806,7 +806,12 @@ export default function Dashboard() {
 
       {/* Minimal Top Bar */}
       <header className="relative z-10 flex items-center justify-between gap-4 border-b border-white/[0.08] bg-[#06050a]/75 px-6 py-4 backdrop-blur-xl sm:px-10">
-        <Link to="/" className="text-lg font-bold tracking-tight text-white">
+        <Link to="/" className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#f4f6f9]">
+          <img
+            src="/logo.jpg"
+            alt="BriefReady logo"
+            className="h-8 w-8 rounded-xl object-cover ring-1 ring-[#3d0b63]"
+          />
           BriefReady
         </Link>
 
