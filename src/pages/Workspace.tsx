@@ -7,17 +7,13 @@ import type {
 } from '../../shared/api.ts';
 import type { Requirement, Session, Status, Task } from '../../shared/types.ts';
 import { ClientDoubtBot } from '../components/ClientDoubtBot.tsx';
-import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { RequirementsMindMap } from '../components/RequirementsMindMap.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel.tsx';
 import { CategoryTag, StatusBadge } from '../components/StatusBadge.tsx';
 import { apiFetch } from '../lib/api.ts';
 import {
-  getSavedLang,
-  saveLang,
   TRANSLATIONS,
-  type LangCode,
 } from '../lib/i18n.ts';
 import { draftUpdate, progress as calcProgress } from '../lib/update.ts';
 import { cloneSampleSession } from '../mocks/sampleSession.ts';
@@ -27,8 +23,7 @@ type CommandSection =
   | 'requirements'
   | 'mindmap'
   | 'tasks'
-  | 'changes'
-  | 'earnings';
+  | 'changes';
 
 interface FlaggedChange {
   id: string;
@@ -118,7 +113,6 @@ function CircularGauge({ percent, label }: { percent: number; label: string }) {
 
 export default function Workspace() {
   const { token } = useParams();
-  const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [section, setSection] = useState<CommandSection>('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -447,7 +441,7 @@ export default function Workspace() {
     showToast('Exported briefready-brief.md');
   }
 
-  const t = TRANSLATIONS[lang];
+  const t = TRANSLATIONS.en;
 
   const navItems: Array<{ id: CommandSection; label: string; count?: number }> = [
     { id: 'overview', label: 'Home' },
@@ -455,7 +449,6 @@ export default function Workspace() {
     { id: 'tasks', label: 'Tasks', count: stats.totalTasks },
     { id: 'mindmap', label: 'Mind Map' },
     { id: 'changes', label: 'New Requests', count: flaggedChanges.length },
-    { id: 'earnings', label: 'Payments' },
   ];
 
   return (
@@ -550,13 +543,6 @@ export default function Workspace() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <LanguageSwitcher
-                lang={lang}
-                onChange={(next) => {
-                  setLang(next);
-                  saveLang(next);
-                }}
-              />
               <button
                 type="button"
                 onClick={handleCopyClientLink}
@@ -1182,20 +1168,6 @@ export default function Workspace() {
                     )}
                   </section>
                 </div>
-              )}
-
-              {/* Earnings & Payments (Honest empty state — no fabricated values) */}
-              {section === 'earnings' && (
-                <section className="glass-card rounded-2xl p-8 text-center">
-                  <h2 className="font-display text-lg font-bold text-[#f5f5f7]">
-                    Earnings &amp; Payments
-                  </h2>
-                  <p className="mx-auto mt-2 max-w-md text-sm text-[#a5a0ae]">
-                    No payment or invoice backend is connected yet. Once your team
-                    adds payment records to Firestore, your total earnings, pending
-                    payments, and payout history will appear here automatically.
-                  </p>
-                </section>
               )}
             </>
           )}

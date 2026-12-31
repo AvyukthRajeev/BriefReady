@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
-import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { Reveal } from '../components/Reveal.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { apiFetch } from '../lib/api.ts';
@@ -10,12 +9,7 @@ import {
   signInWithGithub,
   signInWithGoogle,
 } from '../lib/firebase.ts';
-import {
-  getSavedLang,
-  saveLang,
-  TRANSLATIONS,
-  type LangCode,
-} from '../lib/i18n.ts';
+import { TRANSLATIONS } from '../lib/i18n.ts';
 
 type Role = 'freelancer' | 'client';
 
@@ -237,8 +231,6 @@ const OUTCOME_EXAMPLES = [
 
 export default function Home() {
   const navigate = useNavigate();
-
-  const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [role, setRole] = useState<Role>('freelancer');
   const [selectedOutcome, setSelectedOutcome] = useState<string>('confirmed');
   const [activeStep, setActiveStep] = useState<number>(0);
@@ -298,11 +290,6 @@ export default function Home() {
         navigate(`/intake/${encodeURIComponent(targetToken)}`);
       }
     }, 250);
-  }
-
-  function handleLangChange(next: LangCode) {
-    setLang(next);
-    saveLang(next);
   }
 
   async function handleNewProject() {
@@ -375,7 +362,7 @@ export default function Home() {
   }
 
   const content = ROLE_CONTENT[role];
-  const t = TRANSLATIONS[lang];
+  const t = TRANSLATIONS.en;
   const activeOutcome =
     OUTCOME_EXAMPLES.find((o) => o.id === selectedOutcome) ?? OUTCOME_EXAMPLES[0];
 
@@ -400,7 +387,6 @@ export default function Home() {
             <a href="#workflow" className="hidden transition hover:text-white md:inline">
               {t.workflow}
             </a>
-            <LanguageSwitcher lang={lang} onChange={handleLangChange} />
             <div className="flex items-center rounded-xl border border-white/15 bg-white/[0.05] p-0.5 backdrop-blur-md">
               <button
                 type="button"

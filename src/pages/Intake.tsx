@@ -8,16 +8,12 @@ import type {
 } from '../../shared/api.ts';
 import type { Requirement, Session } from '../../shared/types.ts';
 import { ClientDoubtBot } from '../components/ClientDoubtBot.tsx';
-import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel.tsx';
 import { CategoryTag, StatusBadge } from '../components/StatusBadge.tsx';
 import { apiFetch } from '../lib/api.ts';
 import {
-  getSavedLang,
-  saveLang,
   TRANSLATIONS,
-  type LangCode,
 } from '../lib/i18n.ts';
 import { cloneSampleSession } from '../mocks/sampleSession.ts';
 
@@ -35,7 +31,6 @@ function rankQuestions(requirements: Requirement[]): Requirement[] {
 
 export default function Intake() {
   const { token } = useParams();
-  const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -214,7 +209,7 @@ export default function Intake() {
     setSubmitting(false);
   }
 
-  const t = TRANSLATIONS[lang];
+  const t = TRANSLATIONS.en;
 
   function handleRetry() {
     setError(null);
@@ -270,13 +265,6 @@ export default function Intake() {
                 {t.projectProgress}
               </button>
             </div>
-            <LanguageSwitcher
-              lang={lang}
-              onChange={(next) => {
-                setLang(next);
-                saveLang(next);
-              }}
-            />
             <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-semibold text-white">
               {t.client}
             </span>
