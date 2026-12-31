@@ -1,5 +1,5 @@
-﻿import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getSessionByToken } from './_lib/firebase';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { getSessionByToken } from './_lib/firebase.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') {

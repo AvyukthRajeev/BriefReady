@@ -1,5 +1,5 @@
 import type { Message, Requirement } from '../../shared/types.ts';
-import type { ScopeDiffItem, ScopeDiffResult } from './schema';
+import type { ScopeDiffItem, ScopeDiffResult } from './schema.js';
 
 /**
  * Verifies each requirement's exactQuote against its source message.
