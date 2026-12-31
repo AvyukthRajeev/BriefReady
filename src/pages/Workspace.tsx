@@ -41,7 +41,7 @@ const COLUMN_CONFIG: Array<{
   {
     status: 'CONFIRMED',
     title: 'Confirmed',
-    topBorder: 'border-t-[#d4a373]',
+    topBorder: 'border-t-[#38e1f5]',
     emptyText: 'No confirmed requirements yet.',
   },
   {
@@ -68,7 +68,7 @@ function renderHighlightedText(text: string, quote: string | null) {
   return (
     <>
       {text.slice(0, matchIndex)}
-      <mark className="rounded bg-[#d4a373]/20 px-1 py-0.5 font-medium text-[#d4a373] ring-1 ring-[#d4a373]/40">
+      <mark className="rounded bg-[#38e1f5]/20 px-1 py-0.5 font-medium text-[#38e1f5] ring-1 ring-[#38e1f5]/40">
         {text.slice(matchIndex, matchIndex + quote.length)}
       </mark>
       {text.slice(matchIndex + quote.length)}
@@ -98,14 +98,14 @@ function CircularGauge({ percent, label }: { percent: number; label: string }) {
         />
         <defs>
           <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#81b29a" />
-            <stop offset="100%" stopColor="#d4a373" />
+            <stop offset="0%" stopColor="#a855f7" />
+            <stop offset="100%" stopColor="#38e1f5" />
           </linearGradient>
         </defs>
       </svg>
       <div className="absolute text-center">
-        <p className="font-display text-lg font-bold tabular-nums text-[#f2efe9]">{percent}%</p>
-        <p className="text-[9px] uppercase tracking-wider text-[#a8a298]">{label}</p>
+        <p className="font-display text-lg font-bold tabular-nums text-[#ffffff]">{percent}%</p>
+        <p className="text-[9px] uppercase tracking-wider text-[#d4d0e0]">{label}</p>
       </div>
     </div>
   );
@@ -452,18 +452,18 @@ export default function Workspace() {
   ];
 
   return (
-    <div className="relative min-h-screen text-[#f2efe9] lg:flex">
+    <div className="relative min-h-screen text-[#ffffff] lg:flex">
       <Starfield />
 
       {/* Freelancer Command Centre Sidebar */}
-      <aside className="relative z-20 hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#121513]/90 backdrop-blur-xl lg:flex">
+      <aside className="relative z-20 hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#0a0614]/90 backdrop-blur-xl lg:flex">
         <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-4">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#81b29a] to-[#d4a373] font-display text-sm font-bold text-[#0c0e0d]">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#a855f7] to-[#38e1f5] font-display text-sm font-bold text-[#04020a]">
             B
           </span>
           <div>
-            <p className="font-display text-sm font-bold text-[#f2efe9]">BriefReady</p>
-            <p className="text-[10px] uppercase tracking-wider text-[#a8a298]">
+            <p className="font-display text-sm font-bold text-[#ffffff]">BriefReady</p>
+            <p className="text-[10px] uppercase tracking-wider text-[#d4d0e0]">
               Freelancer Command
             </p>
           </div>
@@ -479,20 +479,20 @@ export default function Workspace() {
                 onClick={() => setSection(item.id)}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                   active
-                    ? 'border border-[#d4a373]/35 bg-[#81b29a]/25 text-white shadow-[0_0_20px_rgba(120,40,200,0.2)]'
-                    : 'text-[#a8a298] hover:bg-white/[0.05] hover:text-white'
+                    ? 'border border-[#38e1f5]/35 bg-[#a855f7]/25 text-white shadow-[0_0_20px_rgba(120,40,200,0.2)]'
+                    : 'text-[#d4d0e0] hover:bg-white/[0.05] hover:text-white'
                 }`}
               >
                 <span className="flex items-center gap-2">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      active ? 'bg-[#d4a373]' : 'bg-white/20'
+                      active ? 'bg-[#38e1f5]' : 'bg-white/20'
                     }`}
                   />
                   {item.label}
                 </span>
                 {typeof item.count === 'number' && item.count > 0 && (
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[#f2efe9]">
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[#ffffff]">
                     {item.count}
                   </span>
                 )}
@@ -502,14 +502,14 @@ export default function Workspace() {
         </nav>
 
         {/* Availability Widget inside Sidebar */}
-        <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-[#161a18]/90 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#7c776e]">
+        <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-[#100920]/90 p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9e97b0]">
             Availability Status
           </p>
           <select
             value={availability}
             onChange={(e) => setAvailability(e.target.value as typeof availability)}
-            className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#0c0e0d] px-2.5 py-1.5 text-xs font-medium text-[#d4a373] focus:border-[#d4a373]/60 focus:outline-none"
+            className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#04020a] px-2.5 py-1.5 text-xs font-medium text-[#38e1f5] focus:border-[#38e1f5]/60 focus:outline-none"
           >
             <option value="Available">● Available for work</option>
             <option value="Busy">● Busy</option>
@@ -518,7 +518,7 @@ export default function Workspace() {
         </div>
 
         <div className="border-t border-white/10 p-4">
-          <Link to="/" className="text-xs font-medium text-[#a8a298] transition hover:text-[#d4a373]">
+          <Link to="/" className="text-xs font-medium text-[#d4d0e0] transition hover:text-[#38e1f5]">
             ← Back to Home
           </Link>
         </div>
@@ -527,10 +527,10 @@ export default function Workspace() {
       {/* Main Command Centre Column */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0c0e0d]/80 backdrop-blur-xl">
+        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#04020a]/80 backdrop-blur-xl">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Link to="/" className="text-xs text-[#a8a298] hover:text-white lg:hidden">
+              <Link to="/" className="text-xs text-[#d4d0e0] hover:text-white lg:hidden">
                 ← Home
               </Link>
               <input
@@ -538,7 +538,7 @@ export default function Workspace() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search requirements, categories…"
-                className="w-full max-w-xs rounded-xl border border-white/10 bg-[#161a18]/90 px-3.5 py-2 text-xs text-[#f2efe9] placeholder:text-[#7c776e] focus:border-[#d4a373]/60 focus:outline-none"
+                className="w-full max-w-xs rounded-xl border border-white/10 bg-[#100920]/90 px-3.5 py-2 text-xs text-[#ffffff] placeholder:text-[#9e97b0] focus:border-[#38e1f5]/60 focus:outline-none"
               />
             </div>
 
@@ -605,8 +605,8 @@ export default function Workspace() {
                 onClick={() => setSection(item.id)}
                 className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
                   section === item.id
-                    ? 'bg-[#81b29a]/30 text-[#d4a373] ring-1 ring-[#d4a373]/40'
-                    : 'text-[#a8a298]'
+                    ? 'bg-[#a855f7]/30 text-[#38e1f5] ring-1 ring-[#38e1f5]/40'
+                    : 'text-[#d4d0e0]'
                 }`}
               >
                 {item.label}
@@ -662,59 +662,59 @@ export default function Workspace() {
               {section === 'overview' && (
                 <div className="space-y-6">
                   <div className="glass-panel-premium rounded-2xl p-5">
-                    <h1 className="font-display text-lg font-bold text-[#d4a373]">
+                    <h1 className="font-display text-lg font-bold text-[#38e1f5]">
                       Start here — 3 simple steps
                     </h1>
-                    <p className="mt-1 text-sm text-[#a8a298]">
+                    <p className="mt-1 text-sm text-[#d4d0e0]">
                       1. Share the client link &nbsp;→&nbsp; 2. Check Confirmed, Unclear &amp; Missing &nbsp;→&nbsp; 3. Complete tasks and copy updates.
                     </p>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div className="glass-card rounded-2xl p-5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a8a298]">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#d4d0e0]">
                         Brief Clarity Score
                       </p>
-                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#d4a373]">
+                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#38e1f5]">
                         {stats.clarityScore}%
                       </p>
-                      <p className="mt-1 text-xs text-[#7c776e]">
+                      <p className="mt-1 text-xs text-[#9e97b0]">
                         {stats.confirmed} of {stats.totalReqs} requirements confirmed
                       </p>
                     </div>
 
                     <div className="glass-card rounded-2xl p-5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a8a298]">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#d4d0e0]">
                         Task Progress
                       </p>
-                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#f2efe9]">
+                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#ffffff]">
                         {stats.taskPercent}%
                       </p>
-                      <p className="mt-1 text-xs text-[#7c776e]">
+                      <p className="mt-1 text-xs text-[#9e97b0]">
                         {stats.done} done · {stats.doing} in progress
                       </p>
                     </div>
 
                     <div className="glass-card rounded-2xl p-5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a8a298]">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#d4d0e0]">
                         Pending Clarifications
                       </p>
                       <p className="mt-2 font-display text-3xl font-bold tabular-nums text-amber-300">
                         {stats.unclear + stats.missing}
                       </p>
-                      <p className="mt-1 text-xs text-[#7c776e]">
+                      <p className="mt-1 text-xs text-[#9e97b0]">
                         {stats.unclear} unclear · {stats.missing} missing
                       </p>
                     </div>
 
                     <div className="glass-card rounded-2xl p-5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a8a298]">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#d4d0e0]">
                         Scope Changes Flagged
                       </p>
-                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#81b29a]">
+                      <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[#a855f7]">
                         {flaggedChanges.length}
                       </p>
-                      <p className="mt-1 text-xs text-[#7c776e]">
+                      <p className="mt-1 text-xs text-[#9e97b0]">
                         {frozen ? 'Brief v1 locked' : 'Brief open for edits'}
                       </p>
                     </div>
@@ -724,13 +724,13 @@ export default function Workspace() {
                   <div className="grid gap-5 lg:grid-cols-3">
                     <div className="glass-panel-premium flex items-center justify-between rounded-2xl p-5">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#a8a298]">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#d4d0e0]">
                           Project Understanding
                         </p>
-                        <p className="mt-1 font-display text-base font-bold text-[#f2efe9]">
+                        <p className="mt-1 font-display text-base font-bold text-[#ffffff]">
                           BriefReady MindMap
                         </p>
-                        <p className="mt-1 text-xs text-[#a8a298]">
+                        <p className="mt-1 text-xs text-[#d4d0e0]">
                           {stats.confirmed} confirmed · {stats.unclear + stats.missing} pending
                         </p>
                         <button
@@ -746,13 +746,13 @@ export default function Workspace() {
 
                     <div className="glass-card flex items-center justify-between rounded-2xl p-5">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#a8a298]">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#d4d0e0]">
                           Deliverables Status
                         </p>
-                        <p className="mt-1 font-display text-base font-bold text-[#f2efe9]">
+                        <p className="mt-1 font-display text-base font-bold text-[#ffffff]">
                           {stats.done} / {stats.totalTasks} Complete
                         </p>
-                        <p className="mt-1 text-xs text-[#7c776e]">
+                        <p className="mt-1 text-xs text-[#9e97b0]">
                           Updated live with every checkbox
                         </p>
                         <button
@@ -767,7 +767,7 @@ export default function Workspace() {
                     </div>
 
                     <div className="glass-card rounded-2xl p-5">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#a8a298]">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#d4d0e0]">
                         Quick Actions
                       </p>
                       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -810,10 +810,10 @@ export default function Workspace() {
                 <div className="grid gap-6 lg:grid-cols-12">
                   <aside className="lg:col-span-4">
                     <section className="glass-card rounded-2xl p-4 sm:p-5">
-                      <h2 className="font-display text-sm font-semibold text-[#f2efe9]">
+                      <h2 className="font-display text-sm font-semibold text-[#ffffff]">
                         {t.originalMessage}
                       </h2>
-                      <p className="mt-0.5 text-xs text-[#7c776e]">{t.originalMessageSub}</p>
+                      <p className="mt-0.5 text-xs text-[#9e97b0]">{t.originalMessageSub}</p>
                       <div className="mt-4 space-y-3">
                         {session.messages.map((msg) => {
                           const quoteToHighlight =
@@ -825,11 +825,11 @@ export default function Workspace() {
                               key={msg.id}
                               className={`rounded-xl border p-3.5 text-sm leading-relaxed transition ${
                                 quoteToHighlight
-                                  ? 'border-[#d4a373]/50 bg-[#d4a373]/10 text-white'
-                                  : 'border-white/10 bg-[#0c0e0d]/60 text-[#a8a298]'
+                                  ? 'border-[#38e1f5]/50 bg-[#38e1f5]/10 text-white'
+                                  : 'border-white/10 bg-[#04020a]/60 text-[#d4d0e0]'
                               }`}
                             >
-                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#7c776e]">
+                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#9e97b0]">
                                 {msg.from === 'client' ? 'Client' : 'Freelancer'}
                               </p>
                               <p>{renderHighlightedText(msg.text, quoteToHighlight)}</p>
@@ -842,7 +842,7 @@ export default function Workspace() {
 
                   <section className="lg:col-span-8">
                     {showQuoteHint && (
-                      <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[#d4a373]/30 bg-[#d4a373]/10 px-3.5 py-2 text-xs text-[#d4a373]">
+                      <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[#38e1f5]/30 bg-[#38e1f5]/10 px-3.5 py-2 text-xs text-[#38e1f5]">
                         <span>
                           Tip: Click any requirement card below to highlight its exact quote in the client message.
                         </span>
@@ -865,15 +865,15 @@ export default function Workspace() {
                             className={`glass-card rounded-2xl border-t-2 p-3.5 ${col.topBorder}`}
                           >
                             <div className="mb-3 flex items-center justify-between">
-                              <h2 className="font-display text-sm font-semibold text-[#f2efe9]">
+                              <h2 className="font-display text-sm font-semibold text-[#ffffff]">
                                 {col.title}
                               </h2>
-                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-[#f2efe9]">
+                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-[#ffffff]">
                                 {items.length}
                               </span>
                             </div>
                             {items.length === 0 ? (
-                              <p className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-xs text-[#7c776e]">
+                              <p className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-xs text-[#9e97b0]">
                                 {col.emptyText}
                               </p>
                             ) : (
@@ -889,8 +889,8 @@ export default function Workspace() {
                                       }}
                                       className={`cursor-pointer rounded-xl border p-3 transition ${
                                         isSelected
-                                          ? 'border-[#d4a373]/60 bg-[#d4a373]/10 ring-1 ring-[#d4a373]/30'
-                                          : 'border-white/10 bg-[#0c0e0d]/60 hover:border-white/25'
+                                          ? 'border-[#38e1f5]/60 bg-[#38e1f5]/10 ring-1 ring-[#38e1f5]/30'
+                                          : 'border-white/10 bg-[#04020a]/60 hover:border-white/25'
                                       }`}
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -902,7 +902,7 @@ export default function Workspace() {
                                               e.stopPropagation();
                                               startEdit(req);
                                             }}
-                                            className="text-xs font-semibold text-[#d4a373] hover:underline"
+                                            className="text-xs font-semibold text-[#38e1f5] hover:underline"
                                           >
                                             Edit
                                           </button>
@@ -921,12 +921,12 @@ export default function Workspace() {
                                               setEditValue(e.target.value);
                                               if (editError) setEditError(null);
                                             }}
-                                            className="w-full rounded-lg border border-white/15 bg-[#121513] px-2.5 py-1.5 text-xs text-white focus:border-[#d4a373]/60 focus:outline-none"
+                                            className="w-full rounded-lg border border-white/15 bg-[#0a0614] px-2.5 py-1.5 text-xs text-white focus:border-[#38e1f5]/60 focus:outline-none"
                                           />
                                           <select
                                             value={editStatus}
                                             onChange={(e) => setEditStatus(e.target.value as Status)}
-                                            className="w-full rounded-lg border border-white/15 bg-[#121513] px-2 py-1.5 text-xs text-white focus:border-[#d4a373]/60 focus:outline-none"
+                                            className="w-full rounded-lg border border-white/15 bg-[#0a0614] px-2 py-1.5 text-xs text-white focus:border-[#38e1f5]/60 focus:outline-none"
                                           >
                                             <option value="CONFIRMED">Confirmed</option>
                                             <option value="UNCLEAR">Unclear</option>
@@ -955,11 +955,11 @@ export default function Workspace() {
                                         </div>
                                       ) : (
                                         <>
-                                          <p className="mt-2 text-xs leading-relaxed text-[#f2efe9]">
+                                          <p className="mt-2 text-xs leading-relaxed text-[#ffffff]">
                                             {req.value}
                                           </p>
                                           {req.exactQuote && (
-                                            <p className="mt-2 border-l-2 border-[#81b29a]/50 pl-2 text-[11px] italic text-[#a8a298]">
+                                            <p className="mt-2 border-l-2 border-[#a855f7]/50 pl-2 text-[11px] italic text-[#d4d0e0]">
                                               &ldquo;{req.exactQuote}&rdquo;
                                             </p>
                                           )}
@@ -972,7 +972,7 @@ export default function Workspace() {
                                                   e.stopPropagation();
                                                   void handleCopyQuestion(req);
                                                 }}
-                                                className="rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-[#d4a373] hover:bg-[#d4a373]/15"
+                                                className="rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-[#38e1f5] hover:bg-[#38e1f5]/15"
                                               >
                                                 {copiedQuestionId === req.id ? 'Copied!' : 'Copy Q'}
                                               </button>
@@ -997,10 +997,10 @@ export default function Workspace() {
               {section === 'mindmap' && (
                 <section className="glass-card rounded-2xl p-4 sm:p-5">
                   <div className="mb-3">
-                    <h2 className="font-display text-base font-semibold text-[#f2efe9]">
+                    <h2 className="font-display text-base font-semibold text-[#ffffff]">
                       {t.mindMap}
                     </h2>
-                    <p className="text-xs text-[#a8a298]">{t.mindMapSub}</p>
+                    <p className="text-xs text-[#d4d0e0]">{t.mindMapSub}</p>
                   </div>
                   <RequirementsMindMap
                     requirements={session.requirements}
@@ -1017,12 +1017,12 @@ export default function Workspace() {
                 <section className="glass-card rounded-2xl p-4 sm:p-5">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="font-display text-sm font-semibold text-[#f2efe9]">
+                      <h2 className="font-display text-sm font-semibold text-[#ffffff]">
                         {t.taskChecklist}
                       </h2>
-                      <p className="text-xs text-[#7c776e]">{t.taskChecklistSub}</p>
+                      <p className="text-xs text-[#9e97b0]">{t.taskChecklistSub}</p>
                     </div>
-                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#d4a373]">
+                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#38e1f5]">
                       {stats.done}/{stats.totalTasks} done ({stats.taskPercent}%)
                     </span>
                   </div>
@@ -1039,11 +1039,11 @@ export default function Workspace() {
                               type="checkbox"
                               checked={isDone}
                               onChange={() => toggleTaskDone(task.id)}
-                              className="mt-0.5 h-4 w-4 accent-[#d4a373]"
+                              className="mt-0.5 h-4 w-4 accent-[#38e1f5]"
                             />
                             <span
                               className={`text-sm ${
-                                isDone ? 'text-[#7c776e] line-through' : 'text-[#f2efe9]'
+                                isDone ? 'text-[#9e97b0] line-through' : 'text-[#ffffff]'
                               }`}
                             >
                               {task.title}
@@ -1058,7 +1058,7 @@ export default function Workspace() {
                                   [task.id]: e.target.value as 'High' | 'Medium' | 'Low',
                                 }))
                               }
-                              className="rounded-lg border border-white/10 bg-[#121513] px-2 py-1 text-xs font-medium text-[#81b29a] focus:border-[#d4a373]/60 focus:outline-none"
+                              className="rounded-lg border border-white/10 bg-[#0a0614] px-2 py-1 text-xs font-medium text-[#a855f7] focus:border-[#38e1f5]/60 focus:outline-none"
                             >
                               <option value="High">High</option>
                               <option value="Medium">Medium</option>
@@ -1067,7 +1067,7 @@ export default function Workspace() {
                             <select
                               value={task.state}
                               onChange={(e) => void setTaskState(task.id, e.target.value as Task['state'])}
-                              className="rounded-lg border border-white/10 bg-[#121513] px-2 py-1 text-xs font-medium text-[#f2efe9] focus:border-[#d4a373]/60 focus:outline-none"
+                              className="rounded-lg border border-white/10 bg-[#0a0614] px-2 py-1 text-xs font-medium text-[#ffffff] focus:border-[#38e1f5]/60 focus:outline-none"
                             >
                               <option value="todo">To do</option>
                               <option value="doing">In progress</option>
@@ -1085,10 +1085,10 @@ export default function Workspace() {
               {section === 'changes' && (
                 <div className="grid gap-6 lg:grid-cols-2">
                   <section className="glass-card rounded-2xl p-5">
-                    <h2 className="font-display text-sm font-semibold text-[#f2efe9]">
+                    <h2 className="font-display text-sm font-semibold text-[#ffffff]">
                       {t.newRequestTitle}
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#7c776e]">{t.newRequestSub}</p>
+                    <p className="mt-0.5 text-xs text-[#9e97b0]">{t.newRequestSub}</p>
                     <textarea
                       rows={3}
                       value={newRequestText}
@@ -1097,7 +1097,7 @@ export default function Workspace() {
                         if (newRequestError) setNewRequestError(null);
                       }}
                       placeholder="e.g., Can we also add a wholesale inquiry form?"
-                      className="mt-3 w-full rounded-xl border border-white/10 bg-[#0c0e0d]/80 px-3 py-2 text-sm text-[#f2efe9] placeholder:text-[#7c776e] focus:border-[#d4a373]/60 focus:outline-none"
+                      className="mt-3 w-full rounded-xl border border-white/10 bg-[#04020a]/80 px-3 py-2 text-sm text-[#ffffff] placeholder:text-[#9e97b0] focus:border-[#38e1f5]/60 focus:outline-none"
                     />
                     {newRequestError && <p className="mt-1.5 text-xs text-rose-400">{newRequestError}</p>}
                     <button
@@ -1110,7 +1110,7 @@ export default function Workspace() {
                   </section>
 
                   <section className="glass-card rounded-2xl p-5">
-                    <h2 className="font-display mb-3 text-sm font-semibold text-[#f2efe9]">
+                    <h2 className="font-display mb-3 text-sm font-semibold text-[#ffffff]">
                       {t.flaggedChangesTitle} ({flaggedChanges.length})
                     </h2>
                     {flaggedChanges.length === 0 ? (
@@ -1121,7 +1121,7 @@ export default function Workspace() {
                     ) : (
                       <ul className="space-y-2.5">
                         {flaggedChanges.map((change) => (
-                          <li key={change.id} className="rounded-xl border border-white/10 bg-[#0c0e0d]/60 p-3">
+                          <li key={change.id} className="rounded-xl border border-white/10 bg-[#04020a]/60 p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span
                                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -1137,7 +1137,7 @@ export default function Workspace() {
                                   <button
                                     type="button"
                                     onClick={() => void handleCopyPhase2Reply(change)}
-                                    className="rounded border border-[#81b29a]/40 bg-[#81b29a]/20 px-2 py-0.5 text-[11px] text-[#b8d8c8] hover:bg-[#81b29a]/35"
+                                    className="rounded border border-[#a855f7]/40 bg-[#a855f7]/20 px-2 py-0.5 text-[11px] text-[#d8b4fe] hover:bg-[#a855f7]/35"
                                   >
                                     {copiedReplyId === change.id ? 'Copied!' : 'Copy Phase 2 reply'}
                                   </button>
@@ -1153,13 +1153,13 @@ export default function Workspace() {
                                       ),
                                     )
                                   }
-                                  className="text-xs text-[#a8a298] hover:text-white"
+                                  className="text-xs text-[#d4d0e0] hover:text-white"
                                 >
                                   {change.acknowledged ? 'Reopen' : 'Acknowledge'}
                                 </button>
                               </div>
                             </div>
-                            <p className={`mt-2 text-sm ${change.acknowledged ? 'text-[#7c776e] line-through' : 'text-[#f2efe9]'}`}>
+                            <p className={`mt-2 text-sm ${change.acknowledged ? 'text-[#9e97b0] line-through' : 'text-[#ffffff]'}`}>
                               {change.text}
                             </p>
                           </li>
@@ -1180,7 +1180,7 @@ export default function Workspace() {
         <div
           role="status"
           aria-live="polite"
-          className="glass-panel-premium fixed right-5 bottom-5 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold text-[#d4a373]"
+          className="glass-panel-premium fixed right-5 bottom-5 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold text-[#38e1f5]"
         >
           {toast}
         </div>

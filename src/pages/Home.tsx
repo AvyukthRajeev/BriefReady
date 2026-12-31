@@ -60,7 +60,7 @@ const ROLE_CONTENT: Record<
       {
         badge: 'Confirmed',
         badgeClass: 'bg-white/10 text-neutral-200',
-        borderTop: 'border-t-[#81b29a]/60',
+        borderTop: 'border-t-[#a855f7]/60',
         hoverBorder: 'hover:border-white/25',
         title: 'Clearly stated and unambiguous',
         desc: 'Exact client quote + source ID',
@@ -68,7 +68,7 @@ const ROLE_CONTENT: Record<
       {
         badge: 'Unclear',
         badgeClass: 'bg-white/10 text-neutral-200',
-        borderTop: 'border-t-[#81b29a]/60',
+        borderTop: 'border-t-[#a855f7]/60',
         hoverBorder: 'hover:border-white/25',
         title: 'Vague, conditional, or conflicting',
         desc: 'Quote + targeted clarification question',
@@ -76,7 +76,7 @@ const ROLE_CONTENT: Record<
       {
         badge: 'Missing',
         badgeClass: 'bg-white/10 text-neutral-200',
-        borderTop: 'border-t-[#81b29a]/60',
+        borderTop: 'border-t-[#a855f7]/60',
         hoverBorder: 'hover:border-white/25',
         title: 'Applicable information not supplied',
         desc: 'To be confirmed; no invented evidence',
@@ -138,15 +138,15 @@ const ROLE_CONTENT: Record<
       {
         badge: 'Plain Language',
         badgeClass: 'bg-white/15 text-white',
-        borderTop: 'border-t-[#81b29a]/60',
-        hoverBorder: 'hover:border-[#d4a373]/45',
+        borderTop: 'border-t-[#a855f7]/60',
+        hoverBorder: 'hover:border-[#38e1f5]/45',
         title: 'No technical jargon required',
         desc: 'Simple, focused questions instead of long spec documents',
       },
       {
         badge: 'Verified',
         badgeClass: 'bg-white/10 text-neutral-200',
-        borderTop: 'border-t-[#81b29a]/60',
+        borderTop: 'border-t-[#a855f7]/60',
         hoverBorder: 'hover:border-white/25',
         title: 'Your exact words, preserved',
         desc: 'Nothing is assumed or invented without your confirmation',
@@ -154,7 +154,7 @@ const ROLE_CONTENT: Record<
       {
         badge: 'Flexible',
         badgeClass: 'bg-white/10 text-neutral-200',
-        borderTop: 'border-t-[#81b29a]/60',
+        borderTop: 'border-t-[#a855f7]/60',
         hoverBorder: 'hover:border-white/25',
         title: 'Answer now or decide later',
         desc: 'Defer open decisions without blocking project kickoff',
@@ -371,13 +371,13 @@ export default function Home() {
       <Starfield />
 
       {/* Top Navigation */}
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0c0e0d]/70 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#04020a]/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <a href="#top" className="group inline-flex flex-col">
             <span className="text-xl font-bold tracking-tight text-white">
               BriefReady
             </span>
-            <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-[#81b29a] to-[#d4a373] transition-all duration-300 group-hover:w-full" />
+            <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-[#a855f7] to-[#38e1f5] transition-all duration-300 group-hover:w-full" />
           </a>
 
           <nav className="flex items-center gap-2.5 text-sm text-neutral-300 sm:gap-4">
@@ -394,7 +394,7 @@ export default function Home() {
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   role === 'freelancer'
                     ? 'bg-white/15 text-white'
-                    : 'text-[#a8a298] hover:text-white'
+                    : 'text-[#d4d0e0] hover:text-white'
                 }`}
               >
                 {t.freelancer}
@@ -405,7 +405,7 @@ export default function Home() {
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   role === 'client'
                     ? 'bg-white/15 text-white'
-                    : 'text-[#a8a298] hover:text-white'
+                    : 'text-[#d4d0e0] hover:text-white'
                 }`}
               >
                 {t.client}
@@ -438,7 +438,7 @@ export default function Home() {
                   ? t.freelancerHeadlineTop
                   : t.clientHeadlineTop}
                 <br />
-                <span className="bg-gradient-to-r from-[#81b29a] via-[#b8d8c8] to-[#d4a373] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#a855f7] via-[#d8b4fe] to-[#38e1f5] bg-clip-text text-transparent">
                   {role === 'freelancer'
                     ? t.freelancerHeadlineAccent
                     : t.clientHeadlineAccent}
@@ -496,7 +496,7 @@ export default function Home() {
                 </div>
 
                 <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur-md">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#a8a298]">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#d4d0e0]">
                     {t.clientRequestLabel}
                   </p>
                   <p className="mt-1 text-sm font-medium text-white">
@@ -537,7 +537,7 @@ export default function Home() {
                   })}
                 </div>
 
-                <div className="mt-3 rounded-xl border border-white/10 bg-[#121513]/75 px-3.5 py-2.5 text-xs text-neutral-300">
+                <div className="mt-3 rounded-xl border border-white/10 bg-[#0a0614]/75 px-3.5 py-2.5 text-xs text-neutral-300">
                   <span className="font-semibold text-white">
                     {activeOutcome.badge}:{' '}
                   </span>
@@ -563,7 +563,7 @@ export default function Home() {
                 ? t.freelancerBenefitsTitle
                 : t.clientBenefitsTitle}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-[#a8a298] sm:text-base">
+            <p className="mt-2 max-w-2xl text-sm text-[#d4d0e0] sm:text-base">
               {role === 'freelancer'
                 ? t.freelancerBenefitsSubtitle
                 : t.clientBenefitsSubtitle}
@@ -584,7 +584,7 @@ export default function Home() {
                   <p className="mt-3 text-sm font-semibold text-white">
                     {item.title}
                   </p>
-                  <p className="mt-2 text-xs text-[#a8a298]">{item.desc}</p>
+                  <p className="mt-2 text-xs text-[#d4d0e0]">{item.desc}</p>
                 </div>
               </Reveal>
             ))}
@@ -616,7 +616,7 @@ export default function Home() {
                     className={`flex h-full w-full flex-col justify-between rounded-2xl border p-5 text-left backdrop-blur-xl transition duration-300 hover:-translate-y-1 ${
                       isSelected
                         ? 'border-white/30 bg-white/[0.08] shadow-[0_0_24px_rgba(255,255,255,0.12)]'
-                        : 'border-white/12 bg-white/[0.04] hover:border-[#d4a373]/45'
+                        : 'border-white/12 bg-white/[0.04] hover:border-[#38e1f5]/45'
                     }`}
                   >
                     <div>
@@ -626,7 +626,7 @@ export default function Home() {
                       <h3 className="mt-3 text-base font-bold text-white">
                         {item.title}
                       </h3>
-                      <p className="mt-1.5 text-sm text-[#a8a298]">
+                      <p className="mt-1.5 text-sm text-[#d4d0e0]">
                         {item.desc}
                       </p>
                     </div>
@@ -654,7 +654,7 @@ export default function Home() {
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-white">
                 {t.readyToStart}
               </h2>
-              <p className="mt-2 text-sm text-[#a8a298]">
+              <p className="mt-2 text-sm text-[#d4d0e0]">
                 {t.readyToStartSub}
               </p>
             </div>
@@ -669,7 +669,7 @@ export default function Home() {
                       ? t.freelancerSignIn
                       : t.clientSignIn}
                   </h3>
-                  <p className="mt-0.5 text-xs text-[#a8a298]">
+                  <p className="mt-0.5 text-xs text-[#d4d0e0]">
                     {role === 'freelancer'
                       ? t.freelancerSignInSub
                       : t.clientSignInSub}
@@ -688,7 +688,7 @@ export default function Home() {
               <div
                 role="tablist"
                 aria-label="Select your role"
-                className="mt-5 grid grid-cols-2 rounded-xl border border-white/10 bg-[#121513]/80 p-1 backdrop-blur-md"
+                className="mt-5 grid grid-cols-2 rounded-xl border border-white/10 bg-[#0a0614]/80 p-1 backdrop-blur-md"
               >
                 <button
                   type="button"
@@ -698,7 +698,7 @@ export default function Home() {
                   className={`rounded-lg py-2 text-xs font-semibold transition duration-200 ${
                     role === 'freelancer'
                       ? 'border border-white/30 bg-white/15 text-white shadow-[0_0_24px_rgba(255,255,255,0.12)]'
-                      : 'text-[#a8a298] hover:text-white'
+                      : 'text-[#d4d0e0] hover:text-white'
                   }`}
                 >
                   Freelancer
@@ -711,7 +711,7 @@ export default function Home() {
                   className={`rounded-lg py-2 text-xs font-semibold transition duration-200 ${
                     role === 'client'
                       ? 'border border-white/30 bg-white/15 text-white shadow-[0_0_24px_rgba(255,255,255,0.12)]'
-                      : 'text-[#a8a298] hover:text-white'
+                      : 'text-[#d4d0e0] hover:text-white'
                   }`}
                 >
                   Client
@@ -741,7 +741,7 @@ export default function Home() {
                         ? 'e.g., eklavya@studio.com'
                         : 'e.g., alex@harborroast.com'
                     }
-                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#121513]/75 px-3.5 py-2.5 text-sm text-white placeholder:text-[#7c776e] backdrop-blur-md focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
+                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#0a0614]/75 px-3.5 py-2.5 text-sm text-white placeholder:text-[#9e97b0] backdrop-blur-md focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
                   />
                 </div>
 
@@ -767,7 +767,7 @@ export default function Home() {
                         ? 'e.g., demo-workspace'
                         : 'Paste invite link or token (e.g., demo-intake)'
                     }
-                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#121513]/75 px-3.5 py-2.5 text-sm text-white placeholder:text-[#7c776e] backdrop-blur-md focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
+                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#0a0614]/75 px-3.5 py-2.5 text-sm text-white placeholder:text-[#9e97b0] backdrop-blur-md focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
                   />
                 </div>
 
@@ -797,7 +797,7 @@ export default function Home() {
               <div className="mt-5">
                 <div className="relative flex items-center py-2">
                   <div className="flex-grow border-t border-white/10" />
-                  <span className="mx-3 shrink text-[11px] font-medium uppercase tracking-wider text-[#a8a298]">
+                  <span className="mx-3 shrink text-[11px] font-medium uppercase tracking-wider text-[#d4d0e0]">
                     Or continue with
                   </span>
                   <div className="flex-grow border-t border-white/10" />
@@ -871,7 +871,7 @@ export default function Home() {
         {nearBottom ? t.backToTop : t.scrollToGetStarted}
       </button>
 
-      <footer className="relative z-10 py-8 text-center text-xs text-[#7c776e]">
+      <footer className="relative z-10 py-8 text-center text-xs text-[#9e97b0]">
         {t.footerText}
       </footer>
     </div>
