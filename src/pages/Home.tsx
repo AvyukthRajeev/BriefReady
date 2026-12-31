@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
 import { CursorSpotlight } from '../components/CursorSpotlight.tsx';
 import { Reveal } from '../components/Reveal.tsx';
+import { InstantBriefDemo } from '../components/InstantBriefDemo.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { apiFetch } from '../lib/api.ts';
 import {
@@ -578,7 +579,9 @@ export default function Home() {
             </div>
           </button>
 
-          <p className="col-span-12 mt-2 text-sm text-slate-400">
+          <InstantBriefDemo />
+
+          <p className="col-span-12 mt-2 text-sm text-[#8e9bae]">
             You can switch roles anytime inside the navigation bar.
           </p>
         </div>

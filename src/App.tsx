@@ -1,9 +1,11 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { ClientDoubtBot, type AssistantRole } from './components/ClientDoubtBot.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { Global3DBackground } from './components/Global3DBackground.tsx';
 import ClientChat from './pages/ClientChat.tsx';
 import Dashboard from './pages/Dashboard.tsx';
 import Home from './pages/Home.tsx';
+import NotFound from './pages/NotFound.tsx';
 import Progress from './pages/Progress.tsx';
 import Workspace from './pages/Workspace.tsx';
 
@@ -25,7 +27,7 @@ function GlobalHelpBot() {
 
 export default function App() {
   return (
-    <>
+    <ErrorBoundary>
       <Global3DBackground />
       <div className="relative z-10 overflow-x-clip">
         <Routes>
@@ -35,9 +37,10 @@ export default function App() {
           <Route path="/intake/:token" element={<ClientChat />} />
           <Route path="/progress/:token" element={<Progress />} />
           <Route path="/workspace/:token" element={<Workspace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
       <GlobalHelpBot />
-    </>
+    </ErrorBoundary>
   );
 }

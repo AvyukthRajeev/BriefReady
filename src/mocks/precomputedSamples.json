@@ -1,0 +1,116 @@
+{
+  "ecommerce": {
+    "id": "sample-ecommerce",
+    "label": "Load Sample: Vague E-commerce Request",
+    "originalRequest": "We need an online store for our handmade skincare brand with a catalog, cart, and checkout. Launch ASAP, and make it look super clean and luxury.",
+    "requirements": [
+      {
+        "id": "ec-req-1",
+        "category": "feature",
+        "value": "Online store with product catalog, shopping cart, and checkout",
+        "status": "CONFIRMED",
+        "sourceMessageId": "sample-ec-1",
+        "exactQuote": "catalog, cart, and checkout",
+        "clarificationQuestion": null,
+        "deferred": false
+      },
+      {
+        "id": "ec-req-2",
+        "category": "deadline",
+        "value": "Launch timeline stated as ASAP (no target date)",
+        "status": "UNCLEAR",
+        "sourceMessageId": "sample-ec-1",
+        "exactQuote": "Launch ASAP",
+        "clarificationQuestion": "What exact target launch date or week are you aiming for?",
+        "deferred": false
+      },
+      {
+        "id": "ec-req-3",
+        "category": "design",
+        "value": "Clean, luxury visual style (no brand colors or references)",
+        "status": "UNCLEAR",
+        "sourceMessageId": "sample-ec-1",
+        "exactQuote": "super clean and luxury",
+        "clarificationQuestion": "Do you have brand colors, fonts, or 1-2 reference stores you like?",
+        "deferred": false
+      },
+      {
+        "id": "ec-req-4",
+        "category": "feature",
+        "value": "Payment gateway & shipping rules not specified",
+        "status": "MISSING",
+        "sourceMessageId": null,
+        "exactQuote": null,
+        "clarificationQuestion": "Which payment provider (e.g., Stripe, Razorpay) and shipping regions do you need?",
+        "deferred": false
+      },
+      {
+        "id": "ec-req-5",
+        "category": "content",
+        "value": "Product photos, descriptions, and policies not confirmed",
+        "status": "MISSING",
+        "sourceMessageId": null,
+        "exactQuote": null,
+        "clarificationQuestion": "How many products will launch on day one, and are photos/copy ready?",
+        "deferred": false
+      }
+    ],
+    "deliverables": [
+      { "id": "ec-del-1", "title": "Build product catalog, cart, and checkout flow", "done": false },
+      { "id": "ec-del-2", "title": "Confirm target launch date with client before sprint lock", "done": false },
+      { "id": "ec-del-3", "title": "Lock payment gateway & shipping zones", "done": false }
+    ]
+  },
+  "saas": {
+    "id": "sample-saas",
+    "label": "Load Sample: SaaS Dashboard Brief",
+    "originalRequest": "Build a B2B SaaS analytics dashboard with team login, role-based access, and CSV export. We need 4 core views: Overview, Usage, Billing, and Settings. Design should feel crisp and dark-mode first.",
+    "requirements": [
+      {
+        "id": "saas-req-1",
+        "category": "pages",
+        "value": "4 core views: Overview, Usage, Billing, and Settings",
+        "status": "CONFIRMED",
+        "sourceMessageId": "sample-saas-1",
+        "exactQuote": "Overview, Usage, Billing, and Settings",
+        "clarificationQuestion": null,
+        "deferred": false
+      },
+      {
+        "id": "saas-req-2",
+        "category": "feature",
+        "value": "Team login, role-based access, and CSV export",
+        "status": "CONFIRMED",
+        "sourceMessageId": "sample-saas-1",
+        "exactQuote": "team login, role-based access, and CSV export",
+        "clarificationQuestion": null,
+        "deferred": false
+      },
+      {
+        "id": "saas-req-3",
+        "category": "design",
+        "value": "Crisp dark-mode-first UI",
+        "status": "UNCLEAR",
+        "sourceMessageId": "sample-saas-1",
+        "exactQuote": "crisp and dark-mode first",
+        "clarificationQuestion": "Do you have an existing design system, Figma file, or brand palette?",
+        "deferred": false
+      },
+      {
+        "id": "saas-req-4",
+        "category": "deadline",
+        "value": "Target delivery date not mentioned",
+        "status": "MISSING",
+        "sourceMessageId": null,
+        "exactQuote": null,
+        "clarificationQuestion": "What is your target milestone or beta launch date?",
+        "deferred": false
+      }
+    ],
+    "deliverables": [
+      { "id": "saas-del-1", "title": "Implement Overview, Usage, Billing, and Settings views", "done": false },
+      { "id": "saas-del-2", "title": "Implement team auth, RBAC, and CSV export", "done": false },
+      { "id": "saas-del-3", "title": "Confirm dark-mode brand tokens and launch milestone", "done": false }
+    ]
+  }
+}

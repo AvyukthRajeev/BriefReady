@@ -8,8 +8,8 @@ import { exceedsMaxInput, MAX_INPUT_CHARS } from './_lib/sanitize.js';
 import { AnalyseRequestSchema } from './_lib/schema.js';
 import { mergeContradictions, verifyRequirements } from './_lib/verify.js';
 
-const DEMO_RATE_LIMIT_MAX = 10;
-const DEMO_RATE_WINDOW_MS = 60_000;
+const DEMO_RATE_LIMIT_MAX = 5;
+const DEMO_RATE_WINDOW_MS = 10 * 60_000;
 const demoIpHits = new Map<string, { count: number; resetAt: number }>();
 
 function allowDemoIp(ip: string): boolean {
