@@ -1,5 +1,5 @@
-﻿import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getSessionByToken, saveSession } from './_lib/firebase';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { getSessionByToken, saveSession } from './_lib/firebase.js';
 
 interface RequirementItem {
   id: string;

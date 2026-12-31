@@ -1,7 +1,7 @@
-﻿import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import type { Session } from '../shared/types.ts';
-import { diffScope } from './_lib/scopeDiff';
+import { diffScope } from './_lib/scopeDiff.js';
 
 const ScopeRequestSchema = z.discriminatedUnion('action', [
   z.object({
@@ -46,8 +46,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const auth = resolveWorkspaceSession(parsed.data.token);
-  if (!auth.ok) {
-    return res.status(auth.status).json({ error: auth.error });
+  if (auth.ok === false) {
+    const failed = auth as { ok: false; status: number; error: string };
+    return res.status(failed.status).json({ error: failed.error });
   }
 
   const { sessionId, session } = auth;
