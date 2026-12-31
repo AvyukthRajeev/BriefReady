@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
+import type { Requirement } from '../shared/types.ts';
 import { assertOwner, requireFreelancerUid } from './_lib/auth';
 import { getSessionByToken, saveSession } from './_lib/firebase';
 
@@ -36,10 +37,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!assertOwner(session, uid, res)) return;
   }
 
-  const requirements = Array.isArray((session as { requirements?: unknown[] }).requirements)
-    ? [...(session as { requirements: Array<Record<string, unknown>> }).requirements]
-    : [];
-
+  const requirements: Requirement[] = [...(session.requirements ?? [])];
   const idx = requirements.findIndex((item) => item.id === requirementId);
   if (idx === -1) {
     return res.status(404).json({ error: 'Requirement not found' });
@@ -49,13 +47,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     ...requirements[idx],
     ...patch,
     updatedAt: new Date().toISOString(),
-  };
+  } as Requirement;
 
-  const updatedSession = {
+  await saveSession({
     ...session,
     requirements,
-  };
+  });
 
-  await saveSession(updatedSession);
   return res.status(200).json({ ok: true, requirement: requirements[idx] });
 }
