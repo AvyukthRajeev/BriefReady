@@ -48,7 +48,7 @@ export const AnalyseRequestSchema = z.object({
     .string()
     .trim()
     .min(1, 'Message text is required')
-    .max(5000, 'Message text exceeds maximum length of 5000 characters'),
+    .max(8000, 'Message text exceeds maximum length of 8000 characters'),
 });
 
 export const ScopeDiffItemSchema = z.object({

@@ -6,6 +6,7 @@ import {
   type ScopeDiffItem,
   type ScopeDiffResult,
 } from './schema.js';
+import { MAX_INPUT_CHARS, neutralizeDelimiters, wrapUntrustedBlock } from './sanitize.js';
 import { mergeContradictions, verifyRequirements, verifyScopeDiff } from './verify.js';
 
 export type { ScopeDiffItem, ScopeDiffResult };
@@ -46,18 +47,34 @@ EXTRACTION RULES:
 - Use status "MISSING" only when a requirement is explicitly noted as missing/undecided or was previously MISSING and remains unanswered; set sourceMessageId to null and exactQuote to null.
 - If the messages contain only casual greetings or chitchat with no project requirements (and <previous_requirements> is empty), return [].`;
 
-function buildAnalysisPrompt(
+export function buildAnalysisPrompt(
   messages: Message[],
   previous: Requirement[],
   validationFeedback?: string,
 ): string {
+  const formattedMessages = messages
+    .map((m) =>
+      wrapUntrustedBlock(
+        m.from === 'client' ? 'client_message' : 'freelancer_message',
+        m.text,
+        { id: m.id, from: m.from },
+      ),
+    )
+    .join('\n\n');
+
+  const safePrevious = previous.map((r) => ({
+    ...r,
+    value: neutralizeDelimiters(r.value),
+    exactQuote: r.exactQuote ? neutralizeDelimiters(r.exactQuote) : null,
+  }));
+
   const parts = [
     '<previous_requirements>',
-    JSON.stringify(previous, null, 2),
+    JSON.stringify(safePrevious, null, 2),
     '</previous_requirements>',
     '',
     '<messages_data>',
-    JSON.stringify(messages, null, 2),
+    formattedMessages,
     '</messages_data>',
   ];
 
@@ -193,19 +210,23 @@ RULES:
 - "draftPhase2Reply": For each addition or change, write a polite, concise reply acknowledging the request and proposing to handle it in Phase 2 (with a separate estimate/timeline) so Phase 1 stays on schedule.
 - If there are no additions or changes, return { "additions": [], "changes": [] }.`;
 
-function buildDiffScopePrompt(
+export function buildDiffScopePrompt(
   baseline: Requirement[],
   text: string,
   validationFeedback?: string,
 ): string {
+  const safeBaseline = baseline.map((r) => ({
+    ...r,
+    value: neutralizeDelimiters(r.value),
+    exactQuote: r.exactQuote ? neutralizeDelimiters(r.exactQuote) : null,
+  }));
+
   const parts = [
     '<baseline_requirements>',
-    JSON.stringify(baseline, null, 2),
+    JSON.stringify(safeBaseline, null, 2),
     '</baseline_requirements>',
     '',
-    '<new_message>',
-    JSON.stringify(text),
-    '</new_message>',
+    wrapUntrustedBlock('new_message', text),
   ];
 
   if (validationFeedback) {
@@ -233,8 +254,8 @@ export async function diffScope(
   if (!trimmed) {
     return { additions: [], changes: [] };
   }
-  if (trimmed.length > 5000) {
-    throw new Error('Message text exceeds maximum length of 5000 characters');
+  if (trimmed.length > MAX_INPUT_CHARS) {
+    throw new Error(`Message text exceeds maximum length of ${MAX_INPUT_CHARS} characters`);
   }
 
   const { ai, model } = createGeminiClient();

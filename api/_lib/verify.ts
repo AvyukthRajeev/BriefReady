@@ -281,7 +281,7 @@ export function mergeContradictions(
 
   return incoming.map((curr) => {
     const prev = prevById.get(curr.id);
-    if (!prev || prev.status === 'MISSING' || curr.status === 'MISSING') {
+    if (!prev || prev.status !== 'CONFIRMED' || curr.status === 'MISSING') {
       return curr;
     }
 

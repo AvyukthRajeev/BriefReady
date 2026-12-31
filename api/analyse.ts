@@ -4,6 +4,7 @@ import type { AnalyseResponse } from '../shared/api.ts';
 import type { Message, Session } from '../shared/types.ts';
 import { getSessionByToken, saveSession } from './_lib/firebase.js';
 import { analyseMessages } from './_lib/gemini.js';
+import { exceedsMaxInput, MAX_INPUT_CHARS } from './_lib/sanitize.js';
 import { AnalyseRequestSchema } from './_lib/schema.js';
 import { mergeContradictions, verifyRequirements } from './_lib/verify.js';
 
@@ -27,7 +28,21 @@ export default async function handler(
     return;
   }
 
-  const parsedBody = AnalyseRequestSchema.safeParse(parseRequestBody(req.body));
+  const rawBody = parseRequestBody(req.body);
+  if (
+    rawBody &&
+    typeof rawBody === 'object' &&
+    'text' in rawBody &&
+    typeof (rawBody as { text?: unknown }).text === 'string' &&
+    exceedsMaxInput((rawBody as { text: string }).text)
+  ) {
+    res.status(413).json({
+      error: `Message text exceeds maximum length of ${MAX_INPUT_CHARS} characters.`,
+    });
+    return;
+  }
+
+  const parsedBody = AnalyseRequestSchema.safeParse(rawBody);
   if (!parsedBody.success) {
     const message = parsedBody.error.issues
       .map((issue) => issue.message)

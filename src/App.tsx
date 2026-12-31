@@ -1,5 +1,6 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { ClientDoubtBot, type AssistantRole } from './components/ClientDoubtBot.tsx';
+import { Global3DBackground } from './components/Global3DBackground.tsx';
 import ClientChat from './pages/ClientChat.tsx';
 import Dashboard from './pages/Dashboard.tsx';
 import Home from './pages/Home.tsx';
@@ -26,14 +27,17 @@ function GlobalHelpBot() {
 export default function App() {
   return (
     <>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/client" element={<ClientChat />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/intake/:token" element={<Intake />} />
-        <Route path="/progress/:token" element={<Progress />} />
-        <Route path="/workspace/:token" element={<Workspace />} />
-      </Routes>
+      <Global3DBackground />
+      <div className="relative z-10 overflow-x-clip">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/client" element={<ClientChat />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/intake/:token" element={<Intake />} />
+          <Route path="/progress/:token" element={<Progress />} />
+          <Route path="/workspace/:token" element={<Workspace />} />
+        </Routes>
+      </div>
       <GlobalHelpBot />
     </>
   );

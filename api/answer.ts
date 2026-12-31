@@ -5,7 +5,8 @@ import type { AnswerResponse } from '../shared/api.ts';
 import type { Message, Requirement, Session } from '../shared/types.ts';
 import { getSessionByToken, saveSession } from './_lib/firebase.js';
 import { analyseMessages } from './_lib/gemini.js';
-import { verifyRequirements } from './_lib/verify.js';
+import { exceedsMaxInput, MAX_INPUT_CHARS } from './_lib/sanitize.js';
+import { mergeContradictions, verifyRequirements } from './_lib/verify.js';
 
 const VAGUE_REPLY_RE = /\b(maybe|not sure|i think|depends|asap|soon)\b/i;
 
@@ -23,6 +24,18 @@ const AnswerBodySchema = z.object({
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  if (
+    req.body &&
+    typeof req.body === 'object' &&
+    'answer' in req.body &&
+    typeof (req.body as { answer?: unknown }).answer === 'string' &&
+    exceedsMaxInput((req.body as { answer: string }).answer)
+  ) {
+    return res.status(413).json({
+      error: `Answer exceeds maximum length of ${MAX_INPUT_CHARS} characters.`,
+    });
   }
 
   const parsed = AnswerBodySchema.safeParse(req.body);
@@ -65,7 +78,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           updatedMessages,
           session.requirements,
         );
-        const verified = verifyRequirements(analysed, updatedMessages);
+        const verified = mergeContradictions(
+          session.requirements,
+          verifyRequirements(analysed, updatedMessages),
+        );
         // Proof or Ask: vague replies ("maybe", "not sure", "I think", "depends", "ASAP", "soon")
         // must stay UNCLEAR even when AI is available.
         updatedRequirements = vague
