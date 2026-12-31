@@ -534,7 +534,7 @@ export default function Dashboard() {
       <Starfield />
 
       {/* Minimal Top Bar */}
-      <header className="relative z-10 flex items-center justify-between gap-4 border-b border-white/[0.08] bg-[#06050a]/75 px-6 py-4 backdrop-blur-xl sm:px-10">
+      <header className="relative z-10 flex items-center justify-between gap-4 border-b border-white/[0.08] bg-[#0c0e0d]/80 px-6 py-4 backdrop-blur-xl sm:px-10">
         <Link to="/" className="text-lg font-bold tracking-tight text-white">
           BriefReady
         </Link>
@@ -614,7 +614,7 @@ export default function Dashboard() {
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as 'all' | ProjectType)}
               aria-label="Filter by discipline"
-              className="rounded-full border border-white/12 bg-[#0c0916] px-4 py-2.5 text-xs font-medium text-slate-200 focus:border-white/30 focus:outline-none"
+              className="rounded-full border border-white/12 bg-[#121513] px-4 py-2.5 text-xs font-medium text-slate-200 focus:border-white/30 focus:outline-none"
             >
               <option value="all">All types</option>
               {availableCategories.map((cat) => (
@@ -628,7 +628,7 @@ export default function Dashboard() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               aria-label="Sort clients"
-              className="rounded-full border border-white/12 bg-[#0c0916] px-4 py-2.5 text-xs font-medium text-slate-200 focus:border-white/30 focus:outline-none"
+              className="rounded-full border border-white/12 bg-[#121513] px-4 py-2.5 text-xs font-medium text-slate-200 focus:border-white/30 focus:outline-none"
             >
               <option value="urgent">Soonest first</option>
               <option value="name">Name A–Z</option>
@@ -850,7 +850,7 @@ export default function Dashboard() {
           {/* Right Pane: Full Client Details + Chat */}
           <main className="flex min-w-0 flex-1 flex-col bg-black/15">
             {/* Client Detail Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] bg-[#08060f]/65 px-5 py-4 backdrop-blur-xl sm:px-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] bg-[#0c0e0d]/75 px-5 py-4 backdrop-blur-xl sm:px-8">
               <div className="flex items-center gap-3.5">
                 <button
                   type="button"
@@ -969,7 +969,7 @@ export default function Dashboard() {
             {/* Dual-Mode Composer */}
             <form
               onSubmit={handleSend}
-              className="border-t border-white/[0.08] bg-[#08060f]/75 px-5 py-4 backdrop-blur-xl sm:px-8"
+              className="border-t border-white/[0.08] bg-[#0c0e0d]/80 px-5 py-4 backdrop-blur-xl sm:px-8"
             >
               <div className="mb-2.5 flex items-center gap-2">
                 <button
@@ -1031,7 +1031,7 @@ export default function Dashboard() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
           <form
             onSubmit={handleCreateProject}
-            className="w-full max-w-md space-y-4 rounded-3xl border border-white/15 bg-[#0c0916]/95 p-7 shadow-2xl"
+            className="w-full max-w-md space-y-4 rounded-3xl border border-white/15 bg-[#121513]/95 p-7 shadow-2xl"
           >
             <div>
               <h2 className="text-xl font-semibold text-white">New Client</h2>
@@ -1074,7 +1074,7 @@ export default function Dashboard() {
                 <select
                   value={newProjectType}
                   onChange={(e) => setNewProjectType(e.target.value as ProjectType)}
-                  className="w-full rounded-xl border border-white/15 bg-[#120e20] px-3 py-2.5 text-xs text-white focus:border-white/35 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#161a18] px-3 py-2.5 text-xs text-white focus:border-white/35 focus:outline-none"
                 >
                   {ALL_PROJECT_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -1123,7 +1123,7 @@ export default function Dashboard() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
           <form
             onSubmit={handleSaveEdit}
-            className="w-full max-w-lg space-y-4 rounded-3xl border border-white/15 bg-[#0c0916]/95 p-7 shadow-2xl"
+            className="w-full max-w-lg space-y-4 rounded-3xl border border-white/15 bg-[#121513]/95 p-7 shadow-2xl"
           >
             <h2 className="text-xl font-semibold text-white">Edit Client Details</h2>
 
@@ -1160,7 +1160,7 @@ export default function Dashboard() {
                 <select
                   value={editType}
                   onChange={(e) => setEditType(e.target.value as ProjectType)}
-                  className="w-full rounded-xl border border-white/15 bg-[#120e20] px-2.5 py-2 text-xs text-white focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#161a18] px-2.5 py-2 text-xs text-white focus:outline-none"
                 >
                   {ALL_PROJECT_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -1178,7 +1178,7 @@ export default function Dashboard() {
                   onChange={(e) =>
                     setEditStage(e.target.value as ConversationThread['stage'])
                   }
-                  className="w-full rounded-xl border border-white/15 bg-[#120e20] px-2.5 py-2 text-xs text-white focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#161a18] px-2.5 py-2 text-xs text-white focus:outline-none"
                 >
                   <option value="intake">Getting started</option>
                   <option value="review">Needs review</option>
@@ -1192,7 +1192,7 @@ export default function Dashboard() {
                 <select
                   value={editPriority}
                   onChange={(e) => setEditPriority(e.target.value as PriorityLevel)}
-                  className="w-full rounded-xl border border-white/15 bg-[#120e20] px-2.5 py-2 text-xs text-white focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#161a18] px-2.5 py-2 text-xs text-white focus:outline-none"
                 >
                   <option value="high">High</option>
                   <option value="medium">Medium</option>
@@ -1316,7 +1316,7 @@ export default function Dashboard() {
       {/* Calm AI Assistant Drawer */}
       {aiOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-          <div className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0b0815]/95 shadow-2xl">
+          <div className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0c0e0d]/95 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
               <h2 className="text-base font-semibold text-white">AI Assistant</h2>
               <button

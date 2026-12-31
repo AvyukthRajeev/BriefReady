@@ -408,7 +408,7 @@ export default function ClientChat() {
       <Starfield />
 
       {/* Top Header */}
-      <header className="relative z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-[#06050a]/75 px-4 py-3 backdrop-blur-xl sm:px-6">
+      <header className="relative z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-[#0c0e0d]/80 px-4 py-3 backdrop-blur-xl sm:px-6">
         <div className="flex items-center gap-3">
           <Link to="/" className="text-lg font-bold tracking-tight text-white">
             BriefReady
@@ -533,7 +533,7 @@ export default function ClientChat() {
           ) : (
             <>
               {/* Active Freelancer Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#08060f]/60 px-4 py-3 backdrop-blur-xl sm:px-6">
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#0c0e0d]/75 px-4 py-3 backdrop-blur-xl sm:px-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs font-bold text-slate-950">
                     {activeThread.freelancerName.slice(0, 2).toUpperCase()}
@@ -609,7 +609,7 @@ export default function ClientChat() {
               {/* Normal Chat Box WITH "Put a Request" Button Inside */}
               <form
                 onSubmit={handleSendChat}
-                className="border-t border-white/10 bg-[#08060f]/75 p-3 backdrop-blur-xl sm:p-4"
+                className="border-t border-white/10 bg-[#0c0e0d]/80 p-3 backdrop-blur-xl sm:p-4"
               >
                 <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.05] p-1.5 focus-within:border-emerald-400/50">
                   <button
@@ -642,7 +642,7 @@ export default function ClientChat() {
 
       {/* Full-Screen "Put a Request" AI Tab */}
       {requestOpen && activeThread && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-[#06050a]/95 backdrop-blur-2xl">
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#0c0e0d]/95 backdrop-blur-2xl">
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-8">
             <div>
               <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-300">

@@ -67,7 +67,7 @@ export default function Progress() {
     <div className="relative min-h-screen text-slate-100 antialiased">
       <Starfield />
 
-      <header className="relative z-10 border-b border-white/10 bg-[#06050a]/65 backdrop-blur-xl">
+      <header className="relative z-10 border-b border-white/10 bg-[#0c0e0d]/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <Link to="/" className="text-lg font-bold tracking-tight text-white">
             BriefReady
