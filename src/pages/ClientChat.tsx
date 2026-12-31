@@ -1,0 +1,810 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import type { Requirement } from '../../shared/types.ts';
+import { Starfield } from '../components/Starfield.tsx';
+
+const STORAGE_KEY = 'briefready_client_chats_v1';
+
+interface ClientChatMessage {
+  id: string;
+  sender: 'client' | 'freelancer';
+  kind: 'chat' | 'request';
+  text: string;
+  timestamp: string;
+  requestSummary?: {
+    confirmed: number;
+    unclear: number;
+    missing: number;
+    deferred: number;
+  };
+}
+
+interface FreelancerThread {
+  id: string;
+  token: string;
+  freelancerName: string;
+  projectTitle: string;
+  createdAt: string;
+  messages: ClientChatMessage[];
+}
+
+function loadThreads(): FreelancerThread[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as FreelancerThread[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveThreads(threads: FreelancerThread[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(threads));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function extractToken(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      const url = new URL(trimmed);
+      const invite = url.searchParams.get('invite');
+      if (invite) return invite;
+      const parts = url.pathname.split('/').filter(Boolean);
+      return parts[parts.length - 1] ?? '';
+    }
+  } catch {
+    // Treat as plain token
+  }
+  const parts = trimmed.split('/').filter(Boolean);
+  return parts[parts.length - 1] ?? trimmed;
+}
+
+function fallbackAnalyse(text: string): Requirement[] {
+  const items: Requirement[] = [];
+  const lower = text.toLowerCase();
+
+  const pageMatch = text.match(/\b(\d+)\s*-?\s*pages?\b/i);
+  if (pageMatch) {
+    items.push({
+      id: 'req-pages',
+      category: 'pages',
+      value: `${pageMatch[1]} pages`,
+      status: 'CONFIRMED',
+      sourceMessageId: 'draft',
+      exactQuote: pageMatch[0],
+      clarificationQuestion: null,
+      deferred: false,
+    });
+  }
+
+  if (lower.includes('contact form') || lower.includes('booking') || lower.includes('shop') || lower.includes('store')) {
+    const match = lower.includes('contact form')
+      ? 'contact form'
+      : lower.includes('booking')
+        ? 'booking'
+        : lower.includes('shop')
+          ? 'shop'
+          : 'store';
+    items.push({
+      id: 'req-feature',
+      category: 'feature',
+      value: `Include ${match}`,
+      status: 'CONFIRMED',
+      sourceMessageId: 'draft',
+      exactQuote: match,
+      clarificationQuestion: null,
+      deferred: false,
+    });
+  }
+
+  if (lower.includes('asap') || lower.includes('soon') || lower.includes('next month')) {
+    const qMatch = text.match(/asap|soon|next month/i)?.[0] ?? 'soon';
+    items.push({
+      id: 'req-deadline',
+      category: 'deadline',
+      value: `Timeline: "${qMatch}"`,
+      status: 'UNCLEAR',
+      sourceMessageId: 'draft',
+      exactQuote: qMatch,
+      clarificationQuestion: 'What exact target launch date works best for you?',
+      deferred: false,
+    });
+  }
+
+  if (lower.includes('modern') || lower.includes('clean') || lower.includes('minimal')) {
+    const dMatch = text.match(/modern|clean|minimal/i)?.[0] ?? 'modern';
+    items.push({
+      id: 'req-design',
+      category: 'design',
+      value: `Design style: "${dMatch}"`,
+      status: 'UNCLEAR',
+      sourceMessageId: 'draft',
+      exactQuote: dMatch,
+      clarificationQuestion: 'Do you have 1–2 reference websites or brand colors you like?',
+      deferred: false,
+    });
+  }
+
+  if (!lower.includes('about') && !lower.includes('pricing') && !lower.includes('home')) {
+    items.push({
+      id: 'req-missing-pages',
+      category: 'pages',
+      value: 'Specific page names not listed yet',
+      status: 'MISSING',
+      sourceMessageId: null,
+      exactQuote: null,
+      clarificationQuestion: 'Which exact pages do you need (e.g., Home, About, Services, Contact)?',
+      deferred: false,
+    });
+  }
+
+  if (items.length === 0) {
+    items.push({
+      id: 'req-scope',
+      category: 'feature',
+      value: text.slice(0, 90),
+      status: 'CONFIRMED',
+      sourceMessageId: 'draft',
+      exactQuote: text.slice(0, 90),
+      clarificationQuestion: null,
+      deferred: false,
+    });
+  }
+
+  return items;
+}
+
+export default function ClientChat() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [threads, setThreads] = useState<FreelancerThread[]>(() => loadThreads());
+  const [activeId, setActiveId] = useState<string | null>(() => {
+    const saved = loadThreads();
+    return saved[0]?.id ?? null;
+  });
+
+  // Join by invite link form
+  const [inviteInput, setInviteInput] = useState('');
+  const [freelancerLabel, setFreelancerLabel] = useState('');
+  const [inviteError, setInviteError] = useState<string | null>(null);
+
+  // Normal chat composer
+  const [chatDraft, setChatDraft] = useState('');
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  // Full-screen "Put a Request" modal/tab state
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestText, setRequestText] = useState('');
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [analysing, setAnalysing] = useState(false);
+  const [analysedReqs, setAnalysedReqs] = useState<Requirement[] | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    saveThreads(threads);
+  }, [threads]);
+
+  // Auto-open & permanently save chat when arriving via freelancer invite link
+  useEffect(() => {
+    const inviteToken = searchParams.get('invite')?.trim();
+    if (!inviteToken) return;
+
+    const nameFromLink = searchParams.get('freelancer')?.trim() || `Freelancer (${inviteToken.slice(0, 6)})`;
+    const projectFromLink = searchParams.get('project')?.trim() || 'Project Conversation';
+
+    setThreads((prev) => {
+      const existing = prev.find((t) => t.token === inviteToken);
+      if (existing) {
+        setActiveId(existing.id);
+        return prev;
+      }
+      const id = `fl-${Date.now()}`;
+      const newThread: FreelancerThread = {
+        id,
+        token: inviteToken,
+        freelancerName: nameFromLink,
+        projectTitle: projectFromLink,
+        createdAt: new Date().toISOString(),
+        messages: [
+          {
+            id: `sys-${id}`,
+            sender: 'freelancer',
+            kind: 'chat',
+            text: `Hi! Connected with ${nameFromLink}. Chat casually anytime, or click "Put a Request" inside the chat box to send an official AI-checked project request.`,
+            timestamp: new Date().toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          },
+        ],
+      };
+      setActiveId(id);
+      return [newThread, ...prev];
+    });
+
+    // Clear query params cleanly after saving
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const activeThread = threads.find((t) => t.id === activeId) ?? null;
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [activeThread?.messages.length, activeThread?.id]);
+
+  function handleJoinInvite(e: FormEvent) {
+    e.preventDefault();
+    setInviteError(null);
+    const token = extractToken(inviteInput);
+    if (!token) {
+      setInviteError('Please paste a valid invite link or code from your freelancer.');
+      return;
+    }
+
+    const existing = threads.find((t) => t.token === token);
+    if (existing) {
+      setActiveId(existing.id);
+      setInviteInput('');
+      setFreelancerLabel('');
+      return;
+    }
+
+    const name = freelancerLabel.trim() || `Freelancer (${token.slice(0, 6)})`;
+    const id = `fl-${Date.now()}`;
+    const newThread: FreelancerThread = {
+      id,
+      token,
+      freelancerName: name,
+      projectTitle: 'Project Conversation',
+      createdAt: new Date().toISOString(),
+      messages: [
+        {
+          id: `sys-${id}`,
+          sender: 'freelancer',
+          kind: 'chat',
+          text: `Connected with ${name}. Send normal messages here, or click "Put a Request" to submit an official brief checked by AI.`,
+          timestamp: new Date().toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        },
+      ],
+    };
+    setThreads((prev) => [newThread, ...prev]);
+    setActiveId(id);
+    setInviteInput('');
+    setFreelancerLabel('');
+  }
+
+  function handleSendChat(e: FormEvent) {
+    e.preventDefault();
+    const cleaned = chatDraft.trim();
+    if (!cleaned || !activeThread) return;
+
+    const msg: ClientChatMessage = {
+      id: `msg-${Date.now()}`,
+      sender: 'client',
+      kind: 'chat',
+      text: cleaned,
+      timestamp: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    };
+
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === activeThread.id ? { ...t, messages: [...t.messages, msg] } : t,
+      ),
+    );
+    setChatDraft('');
+  }
+
+  function openRequestTab() {
+    setRequestError(null);
+    setRequestText('');
+    setAnalysedReqs(null);
+    setAnswers({});
+    setRequestOpen(true);
+  }
+
+  async function handleAnalyseRequest() {
+    const cleaned = requestText.trim();
+    if (!cleaned || !activeThread) {
+      setRequestError('Please describe what you need before running AI check.');
+      return;
+    }
+    setRequestError(null);
+    setAnalysing(true);
+    try {
+      const res = await fetch('/api/analyse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: activeThread.token, text: cleaned }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          session?: { requirements?: Requirement[] };
+        };
+        if (data.session?.requirements && data.session.requirements.length > 0) {
+          setAnalysedReqs(data.session.requirements);
+          setAnalysing(false);
+          return;
+        }
+      }
+    } catch {
+      // Fallback below keeps demo/offline smooth
+    }
+    setAnalysedReqs(fallbackAnalyse(cleaned));
+    setAnalysing(false);
+  }
+
+  function handleToggleDefer(reqId: string) {
+    setAnalysedReqs((prev) =>
+      prev
+        ? prev.map((r) => (r.id === reqId ? { ...r, deferred: !r.deferred } : r))
+        : prev,
+    );
+  }
+
+  function handleSendOfficialRequest() {
+    if (!activeThread || !analysedReqs) return;
+    const cleaned = requestText.trim();
+    if (!cleaned) return;
+
+    const finalReqs = analysedReqs.map((r) => {
+      const reply = answers[r.id]?.trim();
+      if (reply && !r.deferred) {
+        return { ...r, status: 'CONFIRMED' as const, value: `${r.value} → ${reply}` };
+      }
+      return r;
+    });
+
+    const summary = {
+      confirmed: finalReqs.filter((r) => r.status === 'CONFIRMED').length,
+      unclear: finalReqs.filter((r) => r.status === 'UNCLEAR' && !r.deferred).length,
+      missing: finalReqs.filter((r) => r.status === 'MISSING' && !r.deferred).length,
+      deferred: finalReqs.filter((r) => r.deferred).length,
+    };
+
+    const requestMessage: ClientChatMessage = {
+      id: `req-${Date.now()}`,
+      sender: 'client',
+      kind: 'request',
+      text: cleaned,
+      timestamp: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      requestSummary: summary,
+    };
+
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === activeThread.id
+          ? { ...t, messages: [...t.messages, requestMessage] }
+          : t,
+      ),
+    );
+
+    // Return smoothly to normal chat box
+    setRequestOpen(false);
+    setRequestText('');
+    setAnalysedReqs(null);
+    setAnswers({});
+  }
+
+  const openQuestions = (analysedReqs ?? []).filter(
+    (r) => r.status === 'UNCLEAR' || r.status === 'MISSING',
+  );
+
+  return (
+    <div className="relative flex h-screen flex-col overflow-hidden text-slate-100 antialiased">
+      <Starfield />
+
+      {/* Top Header */}
+      <header className="relative z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-[#06050a]/75 px-4 py-3 backdrop-blur-xl sm:px-6">
+        <div className="flex items-center gap-3">
+          <Link to="/" className="text-lg font-bold tracking-tight text-white">
+            BriefReady
+          </Link>
+          <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
+            Client Chats
+          </span>
+        </div>
+
+        <Link
+          to="/"
+          className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+        >
+          Back home
+        </Link>
+      </header>
+
+      {/* Main Split Window */}
+      <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
+        {/* Left Sidebar: Recent Freelancer Chats (empty if none joined!) */}
+        <aside className="flex w-full max-w-[310px] shrink-0 flex-col border-r border-white/10 bg-black/35 backdrop-blur-xl">
+          <form onSubmit={handleJoinInvite} className="space-y-2 border-b border-white/10 p-3">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Open Freelancer Invite Link
+            </p>
+            <input
+              type="text"
+              value={freelancerLabel}
+              onChange={(e) => setFreelancerLabel(e.target.value)}
+              placeholder="Freelancer name (e.g. Eklavya)"
+              className="w-full rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-400/50 focus:outline-none"
+            />
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={inviteInput}
+                onChange={(e) => setInviteInput(e.target.value)}
+                placeholder="Paste invite link or code…"
+                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-400/50 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+              >
+                Open
+              </button>
+            </div>
+            {inviteError && (
+              <p className="text-[11px] text-rose-400">{inviteError}</p>
+            )}
+          </form>
+
+          <div className="flex-1 overflow-y-auto">
+            {threads.length === 0 ? (
+              <div className="p-6 text-center">
+                <p className="text-sm font-semibold text-slate-200">
+                  No chats yet
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                  When a freelancer sends you an invite link, click it or paste it
+                  above. Your conversation will stay saved here permanently.
+                </p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-white/[0.06]">
+                {threads.map((thread) => {
+                  const last = thread.messages[thread.messages.length - 1];
+                  const selected = thread.id === activeId;
+                  return (
+                    <li key={thread.id}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveId(thread.id)}
+                        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition ${
+                          selected
+                            ? 'bg-white/[0.09] ring-1 ring-inset ring-emerald-400/40'
+                            : 'hover:bg-white/[0.04]'
+                        }`}
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs font-bold text-slate-950">
+                          {thread.freelancerName.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-white">
+                            {thread.freelancerName}
+                          </p>
+                          <p className="truncate text-[11px] text-slate-400">
+                            {thread.projectTitle}
+                          </p>
+                          <p className="mt-1 truncate text-xs text-slate-300/90">
+                            {last?.kind === 'request' ? '[REQUEST] ' : ''}
+                            {last?.text ?? ''}
+                          </p>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </aside>
+
+        {/* Right Pane: Normal Chat Window */}
+        <main className="flex min-w-0 flex-1 flex-col bg-black/15">
+          {!activeThread ? (
+            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+              <div className="max-w-md rounded-3xl border border-white/15 bg-black/30 p-8 backdrop-blur-xl">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-300">
+                  Client Inbox
+                </p>
+                <h1 className="mt-2 text-2xl font-bold text-white">
+                  No active conversation
+                </h1>
+                <p className="mt-2 text-sm text-slate-400">
+                  Open an invite link from your freelancer (on the left) to start
+                  a permanent chat where you can talk normally or click{' '}
+                  <strong className="text-white">Put a Request</strong>.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Active Freelancer Header */}
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#08060f]/60 px-4 py-3 backdrop-blur-xl sm:px-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs font-bold text-slate-950">
+                    {activeThread.freelancerName.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div>
+                    <h1 className="text-sm font-bold text-white">
+                      {activeThread.freelancerName}
+                    </h1>
+                    <p className="text-[11px] text-slate-400">
+                      {activeThread.projectTitle} · Saved permanently
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Scrollable Chat Thread */}
+              <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
+                {activeThread.messages.map((msg) => {
+                  const isClient = msg.sender === 'client';
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`flex ${isClient ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-[82%] rounded-2xl border px-4 py-3 text-sm leading-relaxed sm:max-w-[68%] ${
+                          msg.kind === 'request'
+                            ? 'border-amber-400/45 bg-gradient-to-br from-amber-500/15 to-emerald-500/15 text-white shadow-[0_0_24px_rgba(251,191,36,0.14)]'
+                            : isClient
+                              ? 'border-emerald-400/30 bg-emerald-500/20 text-white'
+                              : 'border-white/10 bg-white/[0.06] text-slate-100'
+                        }`}
+                      >
+                        <div className="mb-1 flex items-center justify-between gap-3">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                            {isClient ? 'You' : activeThread.freelancerName}
+                          </span>
+                          {msg.kind === 'request' && (
+                            <span className="rounded-full border border-amber-300/40 bg-amber-400/20 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-200">
+                              Official Request
+                            </span>
+                          )}
+                        </div>
+                        <p>{msg.text}</p>
+                        {msg.requestSummary && (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/10 pt-2 text-[10px] font-semibold">
+                            <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-200">
+                              {msg.requestSummary.confirmed} Confirmed
+                            </span>
+                            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-amber-200">
+                              {msg.requestSummary.unclear} Unclear
+                            </span>
+                            <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-rose-200">
+                              {msg.requestSummary.missing} Missing
+                            </span>
+                            {msg.requestSummary.deferred > 0 && (
+                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-slate-200">
+                                {msg.requestSummary.deferred} Deferred
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <p className="mt-1.5 text-right text-[10px] text-slate-400">
+                          {msg.timestamp}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={endRef} />
+              </div>
+
+              {/* Normal Chat Box WITH "Put a Request" Button Inside */}
+              <form
+                onSubmit={handleSendChat}
+                className="border-t border-white/10 bg-[#08060f]/75 p-3 backdrop-blur-xl sm:p-4"
+              >
+                <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.05] p-1.5 focus-within:border-emerald-400/50">
+                  <button
+                    type="button"
+                    onClick={openRequestTab}
+                    className="shrink-0 rounded-xl border border-amber-400/40 bg-amber-500/20 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/30"
+                  >
+                    + Put a Request
+                  </button>
+                  <input
+                    type="text"
+                    value={chatDraft}
+                    onChange={(e) => setChatDraft(e.target.value)}
+                    placeholder="Type a normal message and press Enter…"
+                    className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatDraft.trim()}
+                    className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
+                  >
+                    Send
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
+        </main>
+      </div>
+
+      {/* Full-Screen "Put a Request" AI Tab */}
+      {requestOpen && activeThread && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#06050a]/95 backdrop-blur-2xl">
+          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-8">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+                Official Request · AI Proof Check
+              </p>
+              <h2 className="text-lg font-bold text-white">
+                Send a Request to {activeThread.freelancerName}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRequestOpen(false)}
+              className="rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-white/15"
+            >
+              Back to Chat
+            </button>
+          </div>
+
+          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 overflow-y-auto px-5 py-6 sm:px-8">
+            {/* Step 1: Write actual request */}
+            <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-5">
+              <label
+                htmlFor="official-request-input"
+                className="text-sm font-semibold text-white"
+              >
+                1. Describe what you need
+              </label>
+              <p className="mt-1 text-xs text-slate-400">
+                Our AI checks what is clear, unclear, or missing before sending it to{' '}
+                {activeThread.freelancerName}.
+              </p>
+              <textarea
+                id="official-request-input"
+                rows={4}
+                value={requestText}
+                onChange={(e) => setRequestText(e.target.value)}
+                placeholder="e.g., Build a modern 5-page website with a contact form. Launch ASAP."
+                className="mt-3 w-full rounded-xl border border-white/15 bg-black/40 p-3.5 text-sm text-white placeholder:text-slate-500 focus:border-amber-400/60 focus:outline-none"
+              />
+              {requestError && (
+                <p className="mt-2 text-xs text-rose-400">{requestError}</p>
+              )}
+              <button
+                type="button"
+                onClick={handleAnalyseRequest}
+                disabled={analysing}
+                className="mt-3 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+              >
+                {analysing ? 'Checking with AI…' : 'Analyse Request with AI'}
+              </button>
+            </div>
+
+            {/* Step 2: Review Clear / Unclear / Missing + Answer Questions */}
+            {analysedReqs && (
+              <div className="space-y-5">
+                <div className="grid gap-4 md:grid-cols-3">
+                  {(['CONFIRMED', 'UNCLEAR', 'MISSING'] as const).map((status) => {
+                    const items = analysedReqs.filter((r) => r.status === status);
+                    const color =
+                      status === 'CONFIRMED'
+                        ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
+                        : status === 'UNCLEAR'
+                          ? 'border-amber-400/30 bg-amber-500/10 text-amber-200'
+                          : 'border-rose-400/30 bg-rose-500/10 text-rose-200';
+
+                    return (
+                      <div key={status} className={`rounded-2xl border p-4 ${color}`}>
+                        <p className="font-mono text-[11px] font-bold uppercase tracking-wider">
+                          {status} ({items.length})
+                        </p>
+                        {items.length === 0 ? (
+                          <p className="mt-2 text-xs opacity-70">None</p>
+                        ) : (
+                          <ul className="mt-2 space-y-2 text-xs text-white">
+                            {items.map((item) => (
+                              <li
+                                key={item.id}
+                                className="rounded-lg bg-black/30 px-2.5 py-2"
+                              >
+                                <p className="font-medium">{item.value}</p>
+                                {item.exactQuote && (
+                                  <p className="mt-1 italic text-slate-300">
+                                    &ldquo;{item.exactQuote}&rdquo;
+                                  </p>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {openQuestions.length > 0 && (
+                  <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-5">
+                    <h3 className="text-sm font-semibold text-white">
+                      2. Answer quick follow-up questions (optional)
+                    </h3>
+                    <div className="mt-4 space-y-4">
+                      {openQuestions.map((req) => (
+                        <div
+                          key={req.id}
+                          className="rounded-xl border border-white/10 bg-black/35 p-4"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm font-medium text-white">
+                              {req.clarificationQuestion ?? req.value}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleDefer(req.id)}
+                              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                                req.deferred
+                                  ? 'border-amber-300 bg-amber-500/25 text-amber-100'
+                                  : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                              }`}
+                            >
+                              {req.deferred ? 'Deferred ✓' : 'Decide later'}
+                            </button>
+                          </div>
+                          {!req.deferred && (
+                            <input
+                              type="text"
+                              value={answers[req.id] ?? ''}
+                              onChange={(e) =>
+                                setAnswers((prev) => ({
+                                  ...prev,
+                                  [req.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="Type your answer…"
+                              className="mt-3 w-full rounded-lg border border-white/15 bg-white/[0.05] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400/50 focus:outline-none"
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-3 pb-4">
+                  <button
+                    type="button"
+                    onClick={() => setRequestOpen(false)}
+                    className="rounded-xl border border-white/15 bg-white/[0.05] px-5 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSendOfficialRequest}
+                    className="rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+                  >
+                    Send Request to {activeThread.freelancerName} →
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
