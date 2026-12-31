@@ -202,22 +202,88 @@ export default function Workspace() {
     };
   }, [token]);
 
-  // 5-second auto-refresh without wiping active edits
+  // Lightweight polling: check ?meta=1 every 5s (backing off to 15s after 2 min of no change),
+  // pause when document.hidden, and fetch full session only when updatedAt/ETag changes.
   useEffect(() => {
     if (!token || token === 'demo-workspace') return;
-    const interval = window.setInterval(async () => {
-      if (editingId !== null || newRequestText.trim().length > 0) return;
-      try {
-        const res = await apiFetch(`/api/session?token=${encodeURIComponent(token)}`);
-        if (res.ok) {
-          const data = (await res.json()) as GetSessionResponse;
-          setSession(data.session);
+
+    let timerId: number | null = null;
+    let lastUpdatedAt: string | null = null;
+    let lastEtag: string | null = null;
+    let lastChangeAt = Date.now();
+    let cancelled = false;
+
+    const getDelayMs = () =>
+      Date.now() - lastChangeAt >= 120_000 ? 15_000 : 5_000;
+
+    const scheduleNext = () => {
+      if (cancelled || document.hidden) return;
+      timerId = window.setTimeout(runCheck, getDelayMs());
+    };
+
+    const runCheck = async () => {
+      if (cancelled || document.hidden) return;
+      if (editingId === null && newRequestText.trim().length === 0) {
+        try {
+          const metaRes = await apiFetch('/api/session?meta=1', {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              ...(lastEtag ? { 'If-None-Match': lastEtag } : {}),
+            },
+          });
+
+          if (metaRes.status === 200) {
+            const meta = (await metaRes.json()) as {
+              updatedAt?: string;
+              etag?: string;
+            };
+            const changed =
+              (meta.updatedAt && meta.updatedAt !== lastUpdatedAt) ||
+              (meta.etag && meta.etag !== lastEtag);
+
+            if (changed) {
+              const wasInitialized = lastUpdatedAt !== null || lastEtag !== null;
+              lastUpdatedAt = meta.updatedAt ?? lastUpdatedAt;
+              lastEtag = meta.etag ?? lastEtag;
+              lastChangeAt = Date.now();
+
+              if (wasInitialized) {
+                const fullRes = await apiFetch('/api/session', {
+                  headers: { Authorization: `Bearer ${token}` },
+                });
+                if (fullRes.ok) {
+                  const data = (await fullRes.json()) as GetSessionResponse;
+                  setSession(data.session);
+                }
+              }
+            }
+          }
+        } catch {
+          // Ignore transient polling errors
         }
-      } catch {
-        // Ignore transient polling errors
       }
-    }, 5000);
-    return () => window.clearInterval(interval);
+      scheduleNext();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (timerId !== null) {
+          window.clearTimeout(timerId);
+          timerId = null;
+        }
+      } else {
+        void runCheck();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    scheduleNext();
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
   }, [token, editingId, newRequestText]);
 
   const selectedRequirement = useMemo(
@@ -813,7 +879,9 @@ export default function Workspace() {
                       <h2 className="font-display text-sm font-semibold text-[#ffffff]">
                         {t.originalMessage}
                       </h2>
-                      <p className="mt-0.5 text-xs text-[#9e97b0]">{t.originalMessageSub}</p>
+                      <p className="mt-0.5 text-xs text-[#9e97b0]">
+                        {t.originalMessageSub} Quotes are shown in the original language.
+                      </p>
                       <div className="mt-4 space-y-3">
                         {session.messages.map((msg) => {
                           const quoteToHighlight =

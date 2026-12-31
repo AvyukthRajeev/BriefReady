@@ -1,6 +1,8 @@
 import { GoogleGenAI } from '@google/genai';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
+import { getSessionByToken } from './_lib/firebase.js';
+import { generateWithResilience } from './_lib/models.js';
 import {
   exceedsMaxInput,
   isPromptInjectionAttempt,
@@ -10,8 +12,14 @@ import {
   wrapUntrustedBlock,
 } from './_lib/sanitize.js';
 
+export const FAQ_MAX_QUESTION_CHARS = 500;
+export const FAQ_RATE_LIMIT_MAX = 10; // per minute per token AND per IP
+const RATE_WINDOW_MS = 1000 * 60;
+const CACHE_TTL_MS = 1000 * 60 * 60;
+
 const FaqRequestSchema = z.object({
-  question: z.string().trim().min(1).max(MAX_INPUT_CHARS),
+  token: z.string().trim().min(1).optional(),
+  question: z.string().trim().min(1).max(FAQ_MAX_QUESTION_CHARS),
   role: z.enum(['freelancer', 'client', 'visitor']).optional(),
   requirements: z
     .array(
@@ -37,26 +45,32 @@ const FaqRequestSchema = z.object({
     .optional(),
 });
 
-// Zero-token in-memory cache (for general FAQs) & per-IP rate limiter
+// Note: In-memory maps reset on cold starts and are per serverless instance.
 const faqCache = new Map<string, { answer: string; ts: number }>();
 const ipHits = new Map<string, { count: number; resetAt: number }>();
-const CACHE_TTL_MS = 1000 * 60 * 60; // 1 hour
-const RATE_LIMIT_MAX = 8; // max live Gemini calls per IP per minute
-const RATE_WINDOW_MS = 1000 * 60;
+const tokenHits = new Map<string, { count: number; resetAt: number }>();
+
+export function resetFaqRateLimitsForTest(): void {
+  ipHits.clear();
+  tokenHits.clear();
+  faqCache.clear();
+}
 
 const OFF_TOPIC_REFUSAL =
   'I can only help with BriefReady — navigating the app, managing client/freelancer briefs, communication tips (like email or follow-ups), deadlines, scope changes, and progress tracking. I cannot answer unrelated topics like math, weather, news, or general trivia.';
 
 function isClearlyOffTopic(text: string): boolean {
   const q = text.toLowerCase();
-  // Explicit math expressions like "2 + 2", "15 * 8", "solve 3x + 5"
-  if (/\b(solve|calculate|integrate|differentiate|algebra|equation|theorem|factorial|square root)\b/.test(q)) {
+  if (
+    /\b(solve|calculate|integrate|differentiate|algebra|equation|theorem|factorial|square root)\b/.test(
+      q,
+    )
+  ) {
     return true;
   }
   if (/^\s*[\d\s+\-*/^()=.%]+\??\s*$/.test(q)) {
     return true;
   }
-  // Weather, news, sports, recipes, entertainment, jokes, politics
   if (
     /\b(weather|temperature|forecast|rain today|breaking news|latest news|stock price|crypto price|bitcoin|cricket|football|soccer|nba|fifa|movie|song|lyrics|recipe|cook|joke|riddle|poem|horoscope|president|election|capital of|who won|translate .* to)\b/.test(
       q,
@@ -101,14 +115,17 @@ function matchInstantFaq(question: string): string | null {
   return null;
 }
 
-function allowRateLimit(ip: string): boolean {
+function checkRateLimit(
+  store: Map<string, { count: number; resetAt: number }>,
+  key: string,
+): boolean {
   const now = Date.now();
-  const entry = ipHits.get(ip);
+  const entry = store.get(key);
   if (!entry || now > entry.resetAt) {
-    ipHits.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    store.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
     return true;
   }
-  if (entry.count >= RATE_LIMIT_MAX) return false;
+  if (entry.count >= FAQ_RATE_LIMIT_MAX) return false;
   entry.count += 1;
   return true;
 }
@@ -132,23 +149,64 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const parsed = FaqRequestSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: 'Please enter a valid question.' });
+    return res.status(400).json({
+      error: `Please enter a valid question (max ${FAQ_MAX_QUESTION_CHARS} characters).`,
+    });
+  }
+
+  // Require valid intake or workspace token (via Authorization header or body)
+  const headerAuth =
+    typeof req.headers?.authorization === 'string'
+      ? req.headers.authorization.replace(/^Bearer\s+/i, '').trim()
+      : '';
+  const token = headerAuth || parsed.data.token || '';
+  if (!token) {
+    return res.status(401).json({ error: 'Missing session token' });
+  }
+
+  const lookup = await getSessionByToken(token);
+  const roleStr = lookup ? String(lookup.role) : '';
+  if (
+    !lookup ||
+    (roleStr !== 'intake' && roleStr !== 'workspace' && roleStr !== 'freelancer')
+  ) {
+    return res.status(403).json({
+      error: 'Forbidden: valid intake or workspace token required',
+    });
+  }
+
+  // Per-IP and per-token rate limit (10 requests / min)
+  const forwarded = req.headers?.['x-forwarded-for'];
+  const ip =
+    (typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : null) ||
+    req.socket?.remoteAddress ||
+    'unknown';
+
+  if (!checkRateLimit(ipHits, ip) || !checkRateLimit(tokenHits, token)) {
+    return res.status(429).json({
+      error: 'Rate limit exceeded (max 10 requests per minute).',
+    });
   }
 
   const { question, role = 'visitor', requirements = [], tasks = [] } = parsed.data;
 
-  // 0) Hard prompt-injection / prompt-reveal guardrail — fixed refusal, 0 tokens spent
+  // Prompt-injection / prompt-reveal guardrail (0 Gemini tokens spent)
   if (isPromptInjectionAttempt(question)) {
     return res.status(200).json({ answer: PROMPT_INJECTION_REFUSAL, source: 'guardrail' });
   }
 
-  // 1) Hard off-topic guardrail — 0 Gemini tokens spent
+  // Off-topic guardrail (0 Gemini tokens spent)
   if (isClearlyOffTopic(question)) {
     return res.status(200).json({ answer: OFF_TOPIC_REFUSAL, source: 'guardrail' });
   }
 
-  // 2) Instant built-in FAQ knowledge base — 0 Gemini tokens spent
-  const hasSessionContext = requirements.length > 0 || tasks.length > 0;
+  // Instant built-in FAQ knowledge base (0 Gemini tokens spent)
+  const hasSessionContext =
+    requirements.length > 0 ||
+    tasks.length > 0 ||
+    lookup.session.requirements.length > 0 ||
+    lookup.session.tasks.length > 0;
+
   if (!hasSessionContext) {
     const instant = matchInstantFaq(question);
     if (instant) {
@@ -156,7 +214,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
-  // 3) In-memory cache for repeated general questions — 0 Gemini tokens spent
   const cacheKey = !hasSessionContext ? `${role}:${question.toLowerCase()}` : null;
   if (cacheKey) {
     const cached = faqCache.get(cacheKey);
@@ -165,30 +222,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
-  // 4) Per-IP rate limit to protect the API key from unexpected billing/spam
-  const forwarded = req.headers['x-forwarded-for'];
-  const ip =
-    (typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : null) ||
-    req.socket?.remoteAddress ||
-    'unknown';
-  if (!allowRateLimit(ip)) {
-    return res.status(429).json({
-      error: 'Too many AI questions right now. Please wait a minute and try again.',
-    });
-  }
-
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'your_gemini_api_key_here') {
-    return res.status(200).json({
-      answer:
-        'Live AI is currently offline, so here is a quick tip: use /dashboard to manage clients (Cards or Rows), /client to chat or send a Request, and /workspace/:token for the Brief & Mind Map. For contacting unresponsive clients, try email or WhatsApp with your BriefReady link.',
-      source: 'fallback',
+    return res.status(503).json({
+      error: 'AI_MODEL_UNAVAILABLE: Gemini API key is not configured.',
     });
   }
 
+  const effectiveReqs =
+    requirements.length > 0 ? requirements : lookup.session.requirements;
+  const effectiveTasks = tasks.length > 0 ? tasks : lookup.session.tasks;
+
   const reqSummary =
-    requirements.length > 0
-      ? requirements
+    effectiveReqs.length > 0
+      ? effectiveReqs
           .slice(0, 15)
           .map(
             (r) =>
@@ -198,8 +245,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       : 'None provided.';
 
   const taskSummary =
-    tasks.length > 0
-      ? tasks
+    effectiveTasks.length > 0
+      ? effectiveTasks
           .slice(0, 15)
           .map((t) => `- [${t.state}] ${neutralizeDelimiters(t.title)}`)
           .join('\n')
@@ -223,19 +270,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const result = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    const { text } = await generateWithResilience(ai, {
       contents: wrapUntrustedBlock('user_question', question),
-      config: {
-        systemInstruction: systemPrompt,
-        maxOutputTokens: 180,
-        temperature: 0.2,
-      },
+      systemInstruction: systemPrompt,
+      maxOutputTokens: 180,
+      temperature: 0.2,
     });
 
-    const answer = result.text?.trim();
+    const answer = text.trim();
     if (!answer) {
-      return res.status(502).json({ error: 'Empty AI response' });
+      return res.status(502).json({ error: 'AI_MODEL_ERROR: Empty AI response' });
     }
 
     if (cacheKey) {
@@ -244,7 +288,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     return res.status(200).json({ answer, source: 'live' });
   } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'AI_MODEL_UNAVAILABLE: Unable to answer right now.';
     console.error('POST /api/faq error:', err);
-    return res.status(500).json({ error: 'Unable to answer right now.' });
+    return res.status(503).json({ error: message });
   }
 }

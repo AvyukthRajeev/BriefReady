@@ -2,17 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
 import { CursorSpotlight } from '../components/CursorSpotlight.tsx';
-import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { Reveal } from '../components/Reveal.tsx';
 import { Scroll3DModels } from '../components/Scroll3DModels.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { apiFetch } from '../lib/api.ts';
-import {
-  getSavedLang,
-  saveLang,
-  TRANSLATIONS,
-  type LangCode,
-} from '../lib/i18n.ts';
+import { TRANSLATIONS } from '../lib/i18n.ts';
 
 type Role = 'freelancer' | 'client';
 
@@ -208,7 +202,6 @@ const ROLE_CONTENT: Record<
 export default function Home() {
   const navigate = useNavigate();
 
-  const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [role, setRole] = useState<Role>('freelancer');
   const [roleChosen, setRoleChosen] = useState(false);
   const [beamTab, setBeamTab] = useState<'gatekeeper' | 'shield'>('gatekeeper');
@@ -375,11 +368,6 @@ export default function Home() {
     }, 250);
   }
 
-  function handleLangChange(next: LangCode) {
-    setLang(next);
-    saveLang(next);
-  }
-
   async function handleNewProject() {
     setFormError(null);
     setSubmitting(true);
@@ -416,7 +404,7 @@ export default function Home() {
   }
 
   const content = ROLE_CONTENT[role];
-  const t = TRANSLATIONS[lang];
+  const t = TRANSLATIONS.en;
 
   if (!roleChosen) {
     return (
@@ -434,16 +422,11 @@ export default function Home() {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(6,5,10,0.75)_100%)]" />
         </div>
 
-        {/* Language switcher */}
-        <div className="fixed right-4 top-4 z-20 sm:right-6 sm:top-6">
-          <LanguageSwitcher lang={lang} onChange={handleLangChange} />
-        </div>
-
         {/* Main portal */}
         <div className="relative z-10 w-full max-w-4xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-1.5 text-xs font-medium tracking-wide text-pink-200 shadow-[0_0_24px_rgba(236,72,153,0.2)] backdrop-blur-md">
             <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
-            BriefReady · AI Scope Gatekeeper · 6 Languages
+            BriefReady · AI Scope Gatekeeper
           </div>
 
           <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-6xl">
@@ -602,7 +585,6 @@ export default function Home() {
             <a href="#workflow" className="hidden transition hover:text-white md:inline">
               {t.workflow}
             </a>
-            <LanguageSwitcher lang={lang} onChange={handleLangChange} />
             <div className="flex items-center rounded-xl border border-white/15 bg-white/[0.05] p-0.5 backdrop-blur-md">
               <button
                 type="button"
@@ -1513,7 +1495,7 @@ export default function Home() {
       <button
         type="button"
         onClick={handleCornerScroll}
-        className="fixed right-5 bottom-5 z-30 inline-flex items-center gap-1.5 rounded-full border border-pink-500/45 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-pink-200 shadow-[0_0_20px_rgba(236,72,153,0.28)] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25"
+        className="fixed right-5 bottom-20 z-30 inline-flex items-center gap-1.5 rounded-full border border-pink-500/45 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-pink-200 shadow-[0_0_20px_rgba(236,72,153,0.28)] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25"
       >
         {nearBottom ? t.backToTop : t.scrollToGetStarted}
       </button>

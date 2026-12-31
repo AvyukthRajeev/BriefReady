@@ -2,7 +2,7 @@ import type { ContradictionEntry, Message, Requirement } from '../../shared/type
 import type { ScopeDiffItem, ScopeDiffResult } from './schema.js';
 
 const NEGATION_RE = /\b(?:not|no|don't|without|never|instead of)\b/i;
-const WORD_CHAR_RE = /[a-z0-9]/i;
+const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
 
 /**
  * Normalises a string using NFKC, curly->straight quotes, lowercasing, and
@@ -53,9 +53,8 @@ function normalizeText(input: string): string {
 function isQuoteTooWeak(quote: string): boolean {
   const trimmed = quote.trim();
   if (trimmed.length < 4) return true;
-  // Reject quotes that are purely numeric and/or punctuation/whitespace
-  const stripped = normalizeText(trimmed).replace(/[^a-z]/g, '');
-  return stripped.length === 0;
+  // Reject quotes that contain no Unicode letters (purely numeric/punctuation)
+  return !/\p{L}/u.test(trimmed);
 }
 
 function findWordBoundaryMatch(

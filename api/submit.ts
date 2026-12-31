@@ -27,6 +27,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const session = result.session as unknown as Record<string, unknown>;
+    if (session.status === 'submitted') {
+      return res.status(409).json({ error: 'Brief has already been submitted.' });
+    }
     const requirements = (Array.isArray(session.requirements) ? session.requirements : []) as RequirementItem[];
 
     const missingImportant = requirements.filter((r) => {

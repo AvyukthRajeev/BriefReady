@@ -60,9 +60,19 @@ export default async function handler(
       return;
     }
 
+    const roleFrom = lookup.role === 'workspace' ? 'freelancer' : 'client';
+    const lastMsg = lookup.session.messages[lookup.session.messages.length - 1];
+    // Idempotency: ignore accidental duplicate submissions of the exact latest message
+    if (lastMsg && lastMsg.from === roleFrom && lastMsg.text.trim() === text.trim()) {
+      res.status(200).json({ session: lookup.session, duplicate: true } as AnalyseResponse & {
+        duplicate: boolean;
+      });
+      return;
+    }
+
     const newMessage: Message = {
       id: randomUUID(),
-      from: lookup.role === 'workspace' ? 'freelancer' : 'client',
+      from: roleFrom,
       text,
     };
 
@@ -93,6 +103,7 @@ export default async function handler(
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'Failed to analyse message';
-    res.status(500).json({ error: message });
+    const statusCode = /validation|json|AI_MODEL/i.test(message) ? 502 : 500;
+    res.status(statusCode).json({ error: message });
   }
 }

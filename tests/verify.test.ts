@@ -210,4 +210,24 @@ describe('verifyRequirements — hardened quote verifier', () => {
     );
     expect(result.status).toBe('UNVERIFIED');
   });
+
+  it('21. verifies non-English Devanagari and Kannada exact quotes with valid offsets', () => {
+    const hiQuote = '5 पेज की वेबसाइट';
+    const knQuote = '5 ಪುಟಗಳ ವೆಬ್‌ಸೈಟ್';
+    const messages: Message[] = [
+      { id: 'hi-1', from: 'client', text: `मुझे ${hiQuote} और संपर्क फॉर्म चाहिए।` },
+      { id: 'kn-1', from: 'client', text: `ನನಗೆ ${knQuote} ಮತ್ತು ಸಂಪರ್ಕ ಫಾರ್ಮ್ ಬೇಕು.` },
+    ];
+    const reqs: Requirement[] = [
+      makeReq({ id: 'r-hi', sourceMessageId: 'hi-1', exactQuote: hiQuote, value: '5-page website (Hindi)' }),
+      makeReq({ id: 'r-kn', sourceMessageId: 'kn-1', exactQuote: knQuote, value: '5-page website (Kannada)', category: 'feature' }),
+    ];
+
+    const [resHi, resKn] = verifyRequirements(reqs, messages);
+    expect(resHi.status).toBe('CONFIRMED');
+    expect(messages[0].text.slice(resHi.quoteStart!, resHi.quoteEnd!)).toBe(hiQuote);
+
+    expect(resKn.status).toBe('CONFIRMED');
+    expect(messages[1].text.slice(resKn.quoteStart!, resKn.quoteEnd!)).toBe(knQuote);
+  });
 });

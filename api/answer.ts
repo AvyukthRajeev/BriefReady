@@ -52,6 +52,43 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const session = lookup.session;
+    const isFrozen = Boolean((session as unknown as { frozenScope?: unknown }).frozenScope);
+
+    // If Brief v1 is frozen, never mutate existing requirements — log as a proposed change.
+    if (isFrozen && answer && answer.trim().length > 0) {
+      const cleanedAnswer = answer.trim();
+      const replyMessage: Message = {
+        id: randomUUID(),
+        from: 'client',
+        text: cleanedAnswer,
+      };
+      const existingProposed = Array.isArray(
+        (session as unknown as { proposedChanges?: unknown[] }).proposedChanges,
+      )
+        ? ((session as unknown as { proposedChanges: unknown[] }).proposedChanges)
+        : [];
+      const proposedEntry = {
+        id: randomUUID(),
+        requirementId,
+        answer: cleanedAnswer,
+        sourceMessageId: replyMessage.id,
+        createdAt: new Date().toISOString(),
+      };
+
+      const updatedFrozenSession = {
+        ...session,
+        messages: [...session.messages, replyMessage],
+        proposedChanges: [...existingProposed, proposedEntry],
+      } as unknown as Session;
+
+      await saveSession(updatedFrozenSession);
+      return res.status(200).json({
+        session: updatedFrozenSession,
+        proposedChange: true,
+        message: 'Brief v1 is frozen; saved as a proposed change for freelancer review.',
+      });
+    }
+
     let updatedMessages: Message[] = session.messages;
     let updatedRequirements: Requirement[] = session.requirements;
 

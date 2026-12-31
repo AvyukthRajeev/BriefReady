@@ -66,8 +66,19 @@ function matchLocalAnswer(
       q,
     )
   ) {
-    const other = role === 'client' ? 'freelancer' : 'client';
-    return `If your ${other} isn’t replying in BriefReady chat, try reaching out via email, WhatsApp, or a quick scheduled call — and paste your BriefReady invite or progress link into that message. Keep final scope approvals inside BriefReady so every requirement stays backed by an exact quote.`;
+    const askingAboutFreelancer = /\bfreelancer\b/.test(q);
+    const askingAboutClient = /\bclient\b/.test(q);
+    const targetIsFreelancer = askingAboutFreelancer
+      ? true
+      : askingAboutClient
+        ? false
+        : role === 'client';
+
+    if (targetIsFreelancer) {
+      return 'You can message your freelancer directly inside BriefReady using the invite link they shared (/client). If they aren’t replying in chat, try reaching out via the email, WhatsApp, or phone number they used when sending your invite link — and keep final scope approvals inside BriefReady so every requirement stays backed by an exact quote.';
+    }
+
+    return 'If your client isn’t replying in BriefReady chat, try reaching out via email, WhatsApp, or a quick scheduled call — and paste your BriefReady invite or progress link into that message. Keep final scope approvals inside BriefReady so every requirement stays backed by an exact quote.';
   }
 
   // Decide later
@@ -254,55 +265,64 @@ export function ClientDoubtBot({
       return;
     }
 
-    // 4) Only call /api/faq for nuanced on-topic BriefReady questions
-    setThinking(true);
+    // 4) Only call /api/faq when we have a real (non-demo) session token;
+    //    on 429/quota/503 or without a token, cleanly return the local rule-based fallback.
     let reply: string | null = null;
     let tag: ChatMsg['tag'] = 'ai';
 
-    try {
-      const res = await fetch('/api/faq', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: cleaned,
-          role,
-          requirements: session?.requirements?.slice(0, 15).map((r) => ({
-            category: r.category,
-            value: r.value,
-            status: r.status,
-            exactQuote: r.exactQuote,
-            clarificationQuestion: r.clarificationQuestion,
-            deferred: r.deferred,
-          })),
-          tasks: session?.tasks?.slice(0, 15).map((t) => ({
-            title: t.title,
-            state: t.state,
-          })),
-        }),
-      });
+    const hasLiveToken =
+      Boolean(token) && token !== 'demo-intake' && token !== 'demo-workspace';
 
-      if (res.ok) {
-        const data = (await res.json()) as { answer?: string; source?: string };
-        if (data.answer) {
-          reply = data.answer;
-          if (data.source === 'guardrail') tag = 'guardrail';
-          else if (data.source === 'faq-local' || data.source === 'cache') tag = 'local';
-          else tag = 'ai';
-          responseCacheRef.current.set(cacheKey, reply);
+    if (hasLiveToken) {
+      setThinking(true);
+      try {
+        const res = await fetch('/api/faq', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            token,
+            question: cleaned.slice(0, 500),
+            role,
+            requirements: session?.requirements?.slice(0, 15).map((r) => ({
+              category: r.category,
+              value: r.value,
+              status: r.status,
+              exactQuote: r.exactQuote,
+              clarificationQuestion: r.clarificationQuestion,
+              deferred: r.deferred,
+            })),
+            tasks: session?.tasks?.slice(0, 15).map((t) => ({
+              title: t.title,
+              state: t.state,
+            })),
+          }),
+        });
+
+        if (res.ok) {
+          const data = (await res.json()) as { answer?: string; source?: string };
+          if (data.answer) {
+            reply = data.answer;
+            if (data.source === 'guardrail') tag = 'guardrail';
+            else if (data.source === 'faq-local' || data.source === 'cache') tag = 'local';
+            else tag = 'ai';
+            responseCacheRef.current.set(cacheKey, reply);
+          }
         }
-      } else if (res.status === 429) {
-        reply = 'You’ve reached the quick AI limit for this minute. Try one of the quick FAQ chips or ask again shortly.';
-        tag = 'local';
+        // On 429 / quota / 5xx, fall through to local rule-based fallback below.
+      } catch {
+        // Offline / network fallback below
       }
-    } catch {
-      // Offline fallback below
     }
 
     if (!reply) {
       reply =
-        role === 'client'
+        matchLocalAnswer(cleaned, session, role) ??
+        (role === 'client'
           ? 'I can only help with BriefReady topics — try asking how to send a Request, contact your freelancer (via chat, email, or WhatsApp), answer questions, or track progress.'
-          : 'I can only help with BriefReady topics — try asking how to navigate /dashboard, add clients, contact unresponsive clients (via email or WhatsApp), share links, or lock Brief v1.';
+          : 'I can only help with BriefReady topics — try asking how to navigate /dashboard, add clients, contact unresponsive clients (via email or WhatsApp), share links, or lock Brief v1.');
       tag = 'local';
     }
 

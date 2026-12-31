@@ -418,7 +418,7 @@ export default function Intake() {
                       : t.showRankedQuestions}
                 </button>
                 <span className="text-xs text-[#d4d0e0]">
-                  Sample session: Harbor Roast Coffee
+                  Sample session: Harbor Roast Coffee · Quotes are shown in the original language.
                 </span>
               </div>
             </section>

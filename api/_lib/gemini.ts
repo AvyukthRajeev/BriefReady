@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import type { Message, Requirement } from '../../shared/types.ts';
+import { GEMINI_MODEL, generateWithResilience } from './models.js';
 import {
   validateRequirementsWithRetry,
   validateScopeDiffWithRetry,
@@ -10,8 +11,6 @@ import { MAX_INPUT_CHARS, neutralizeDelimiters, wrapUntrustedBlock } from './san
 import { mergeContradictions, verifyRequirements, verifyScopeDiff } from './verify.js';
 
 export type { ScopeDiffItem, ScopeDiffResult };
-
-const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM_INSTRUCTION = `You are a strict requirements extraction engine for BriefReady.
 Your job is to extract structured project requirements from client and freelancer messages into a JSON array.
@@ -41,6 +40,7 @@ EXTRACTION RULES:
 - Category definitions: "pages" (pages/routes), "feature" (functionality/integrations), "content" (copy/text/logos/photos/assets), "deadline" (dates/timelines), "design" (colors/fonts/style/layout), "acceptance" (performance/browser/sign-off criteria).
 - Keep existing requirement IDs from <previous_requirements> whenever a requirement is already tracked.
 - CONTRADICTION RULE (CRITICAL): NEVER silently overwrite an earlier requirement with a newer conflicting statement (e.g. message 1 says "5 pages", message 2 says "make it 8 pages"). When messages contradict each other on the same requirement, preserve BOTH statements in "contradictions" with their messageId and exactQuote, set status to "UNCLEAR" (NEVER "CONFIRMED"), and write a clarificationQuestion naming both quotes.
+- ORIGINAL LANGUAGE RULE: "exactQuote" MUST stay in the client's original language (including Hindi/Devanagari, Kannada, or any other script) and MUST NEVER be translated.
 - Do NOT drop previously tracked requirements unless they were merged/superseded; preserve their id and deferred flag.
 - Use status "CONFIRMED" only when the requirement is clearly and concretely specified in the messages and backed by an exactQuote.
 - Use status "UNCLEAR" when a requirement is mentioned (with an exactQuote) but ambiguous, incomplete, or a vague Round 2 reply (e.g. "I'll send a nice logo soon", "something modern", "soon", "maybe later"), and provide a specific clarificationQuestion. Never mark vague or non-committal replies as "CONFIRMED".
@@ -97,48 +97,22 @@ function createGeminiClient(): { ai: GoogleGenAI; model: string } {
     throw new Error('GEMINI_API_KEY is not configured');
   }
 
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
-  return { ai: new GoogleGenAI({ apiKey }), model };
-}
-
-function isTransientGeminiError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err);
-  return (
-    msg.includes('"code":503') ||
-    msg.includes('"code":429') ||
-    msg.includes('UNAVAILABLE') ||
-    msg.includes('high demand')
-  );
+  return { ai: new GoogleGenAI({ apiKey }), model: GEMINI_MODEL };
 }
 
 async function generateJsonText(
   ai: GoogleGenAI,
-  model: string,
+  _model: string,
   systemInstruction: string,
   contents: string,
 ): Promise<string> {
-  const maxAttempts = 2;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents,
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          temperature: 0.1,
-        },
-      });
-      return response.text ?? '';
-    } catch (err) {
-      if (attempt < maxAttempts && isTransientGeminiError(err)) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        continue;
-      }
-      throw err;
-    }
-  }
-  return '';
+  const { text } = await generateWithResilience(ai, {
+    contents,
+    systemInstruction,
+    responseMimeType: 'application/json',
+    temperature: 0.1,
+  });
+  return text;
 }
 
 /**

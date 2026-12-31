@@ -43,18 +43,34 @@ export function getDb(): Firestore {
   return getFirestore(getAdminApp());
 }
 
-function hashToken(token: string): string {
+export interface TokenRecord {
+  sessionId: string;
+  role: SessionRole;
+  createdAt: string;
+  expiresAt?: string | null;
+  revoked?: boolean;
+}
+
+export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-function generateToken(): string {
-  return randomBytes(24).toString('base64url');
+export function generateToken(): string {
+  return randomBytes(24).toString('base64url'); // 192 bits >= 128 bits
 }
 
-export async function createSession(ownerUid = ''): Promise<CreatedSessionTokens> {
+export async function createSession(
+  ownerUid = '',
+  options?: { ttlMs?: number },
+): Promise<CreatedSessionTokens> {
   const db = getDb();
   const id = randomBytes(12).toString('base64url');
-  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const expiresAt =
+    options?.ttlMs && options.ttlMs > 0
+      ? new Date(nowMs + options.ttlMs).toISOString()
+      : null;
 
   const intakeToken = generateToken();
   const progressToken = generateToken();
@@ -87,6 +103,8 @@ export async function createSession(ownerUid = ''): Promise<CreatedSessionTokens
       sessionId: id,
       role: entry.role,
       createdAt: now,
+      ...(expiresAt ? { expiresAt } : {}),
+      revoked: false,
     });
   }
 
@@ -108,7 +126,14 @@ export async function getSessionByToken(
     return null;
   }
 
-  const data = tokenDoc.data() as { sessionId: string; role: SessionRole };
+  const data = tokenDoc.data() as TokenRecord;
+  if (data.revoked) {
+    return null;
+  }
+  if (data.expiresAt && Date.now() > Date.parse(data.expiresAt)) {
+    return null;
+  }
+
   const sessionDoc = await db.collection(SESSIONS_COLLECTION).doc(data.sessionId).get();
   if (!sessionDoc.exists) {
     return null;
@@ -118,6 +143,59 @@ export async function getSessionByToken(
     session: sessionDoc.data() as Session,
     role: data.role,
   };
+}
+
+export async function revokeSessionTokens(sessionId: string): Promise<number> {
+  const db = getDb();
+  const snap = await db
+    .collection(TOKEN_HASH_COLLECTION)
+    .where('sessionId', '==', sessionId)
+    .get();
+  if (snap.empty) return 0;
+
+  const batch = db.batch();
+  for (const doc of snap.docs) {
+    batch.set(doc.ref, { revoked: true }, { merge: true });
+  }
+  await batch.commit();
+  return snap.size;
+}
+
+export async function rotateSessionTokens(
+  sessionId: string,
+  options?: { ttlMs?: number },
+): Promise<{ intakeToken: string; progressToken: string; workspaceToken: string }> {
+  await revokeSessionTokens(sessionId);
+  const db = getDb();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const expiresAt =
+    options?.ttlMs && options.ttlMs > 0
+      ? new Date(nowMs + options.ttlMs).toISOString()
+      : null;
+
+  const intakeToken = generateToken();
+  const progressToken = generateToken();
+  const workspaceToken = generateToken();
+
+  const batch = db.batch();
+  const entries: Array<{ token: string; role: SessionRole }> = [
+    { token: intakeToken, role: 'intake' as SessionRole },
+    { token: progressToken, role: 'progress' as SessionRole },
+    { token: workspaceToken, role: 'workspace' as SessionRole },
+  ];
+  for (const entry of entries) {
+    batch.set(db.collection(TOKEN_HASH_COLLECTION).doc(hashToken(entry.token)), {
+      sessionId,
+      role: entry.role,
+      createdAt: now,
+      ...(expiresAt ? { expiresAt } : {}),
+      revoked: false,
+    });
+  }
+  await batch.commit();
+
+  return { intakeToken, progressToken, workspaceToken };
 }
 
 export async function saveSession(session: Session): Promise<void> {

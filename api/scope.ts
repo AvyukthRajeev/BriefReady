@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Session } from '../shared/types.ts';
 import { assertOwner, requireFreelancerUid } from './_lib/auth.js';
 import { getSessionByToken, saveSession } from './_lib/firebase.js';
+import { exceedsMaxInput, MAX_INPUT_CHARS } from './_lib/sanitize.js';
 import { diffScope } from './_lib/scopeDiff.js';
 
 const ScopeRequestSchema = z.discriminatedUnion('action', [
@@ -14,7 +15,7 @@ const ScopeRequestSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('check'),
     token: z.string().min(1),
-    text: z.string().min(1),
+    text: z.string().trim().min(1),
   }),
 ]);
 
@@ -35,6 +36,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const uid = await requireFreelancerUid(req, res);
   if (!uid) return;
+
+  if (
+    req.body &&
+    typeof req.body === 'object' &&
+    'text' in req.body &&
+    typeof (req.body as { text?: unknown }).text === 'string' &&
+    exceedsMaxInput((req.body as { text: string }).text)
+  ) {
+    return res.status(413).json({
+      error: `Scope text exceeds maximum length of ${MAX_INPUT_CHARS} characters.`,
+    });
+  }
 
   const parsed = ScopeRequestSchema.safeParse(req.body);
   if (!parsed.success) {
