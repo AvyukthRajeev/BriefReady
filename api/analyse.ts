@@ -79,7 +79,7 @@ export default async function handler(
         'unknown';
       if (!allowDemoIp(ip)) {
         res.status(429).json({
-          error: 'Demo AI rate limit reached (max 10 analyses per minute). Please wait a moment.',
+          error: 'Demo AI rate limit reached (max 5 analyses per 10 minutes). Please wait a moment.',
         });
         return;
       }

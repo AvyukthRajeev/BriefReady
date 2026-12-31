@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { getSessionByToken, saveSession } from './_lib/firebase.js';
+import { getDb, getSessionByToken, saveSession } from './_lib/firebase.js';
 import { buildFrozenSnapshot, computeScopeHash, type ApprovalReceipt } from './_lib/receipt.js';
 import { RequirementsArraySchema } from './_lib/schema.js';
 
@@ -60,6 +60,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   };
 
   receiptStore.set(receipt.id, receipt);
+
+  try {
+    await getDb().collection('receipts').doc(receipt.id).set(receipt);
+  } catch {
+    // Allow demo/offline environments without Firestore credentials
+  }
 
   if (token !== 'demo-intake' && token !== 'demo-workspace') {
     const lookup = await getSessionByToken(token);

@@ -40,6 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const message = {
       id: randomBytes(8).toString('base64url'),
       kind: 'chat' as const,
+      from: derivedSender,
       sender: derivedSender,
       text,
       createdAt: new Date().toISOString(),

@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { computeScopeHash } from './_lib/receipt.js';
+import { getDb } from './_lib/firebase.js';
+import { computeScopeHash, type ApprovalReceipt } from './_lib/receipt.js';
 import { receiptStore } from './approve.js';
 
-export default function handler(req: VercelRequest, res: VercelResponse): void {
+export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Method Not Allowed' });
     return;
@@ -14,7 +15,18 @@ export default function handler(req: VercelRequest, res: VercelResponse): void {
     return;
   }
 
-  const receipt = receiptStore.get(id);
+  let receipt: ApprovalReceipt | undefined = receiptStore.get(id);
+  if (!receipt) {
+    try {
+      const snap = await getDb().collection('receipts').doc(id).get();
+      if (snap.exists) {
+        receipt = snap.data() as ApprovalReceipt;
+      }
+    } catch {
+      // Allow demo/offline environments without Firestore credentials
+    }
+  }
+
   if (!receipt) {
     res.status(404).json({ error: 'Receipt not found' });
     return;

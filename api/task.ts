@@ -40,7 +40,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const requirements = (Array.isArray(session.requirements) ? session.requirements : []) as Array<Record<string, unknown>>;
       // Proof or Ask: only CONFIRMED, non-deferred, non-fallback requirements may become approved tasks.
       const approved = requirements.filter(
-        (r) => r.status === 'CONFIRMED' && r.deferred !== true && r.aiFallback !== true,
+        (r) =>
+          (r.status === 'CONFIRMED' || r.status === 'CLIENT_CONFIRMED') &&
+          r.deferred !== true &&
+          r.aiFallback !== true,
       );
       const generated = approved.map((r, i) => ({
         id: randomBytes(6).toString('base64url'),
