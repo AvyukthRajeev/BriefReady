@@ -135,14 +135,10 @@
   }
 
   body {
-    background-color: #040206;
+    background-color: #000000;
     color: #f5f5f7;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    background-image:
-      radial-gradient(circle at 86% 10%, rgba(120, 40, 200, 0.2), transparent 38%),
-      radial-gradient(circle at 12% 88%, rgba(100, 233, 245, 0.1), transparent 36%),
-      radial-gradient(circle at 50% 45%, rgba(59, 15, 106, 0.12), transparent 55%);
   }
 
   h1, h2, h3, .font-display {

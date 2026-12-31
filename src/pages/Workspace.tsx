@@ -449,12 +449,12 @@ export default function Workspace() {
   const t = TRANSLATIONS[lang];
 
   const navItems: Array<{ id: CommandSection; label: string; count?: number }> = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'requirements', label: 'My Projects & Brief', count: stats.totalReqs },
-    { id: 'mindmap', label: 'Project MindMaps' },
-    { id: 'tasks', label: 'Deliverables', count: stats.totalTasks },
-    { id: 'changes', label: 'Scope Changes', count: flaggedChanges.length },
-    { id: 'earnings', label: 'Earnings & Payments' },
+    { id: 'overview', label: 'Home' },
+    { id: 'requirements', label: 'Project Brief', count: stats.totalReqs },
+    { id: 'tasks', label: 'Tasks', count: stats.totalTasks },
+    { id: 'mindmap', label: 'Mind Map' },
+    { id: 'changes', label: 'New Requests', count: flaggedChanges.length },
+    { id: 'earnings', label: 'Payments' },
   ];
 
   return (
@@ -663,9 +663,18 @@ export default function Workspace() {
                 </div>
               )}
 
-              {/* 4 KPI Cards (real data derived from session; honest empty state for unbacked financials) */}
+          {/* Simplified 4-step helper + 3 clear numbers */}
               {section === 'overview' && (
                 <div className="space-y-6">
+                  <div className="glass-panel-premium rounded-2xl p-5">
+                    <h1 className="font-display text-lg font-bold text-[#64e9f5]">
+                      Start here — 3 simple steps
+                    </h1>
+                    <p className="mt-1 text-sm text-[#a5a0ae]">
+                      1. Share the client link &nbsp;→&nbsp; 2. Check Confirmed, Unclear &amp; Missing &nbsp;→&nbsp; 3. Complete tasks and copy updates.
+                    </p>
+                  </div>
+
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div className="glass-card rounded-2xl p-5">
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a5a0ae]">
