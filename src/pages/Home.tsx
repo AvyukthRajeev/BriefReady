@@ -212,6 +212,8 @@ export default function Home() {
   const [roleChosen, setRoleChosen] = useState(false);
   const [beamTab, setBeamTab] = useState<'gatekeeper' | 'shield'>('gatekeeper');
   const [beamFocus, setBeamFocus] = useState<'pages' | 'asap' | 'missing'>('pages');
+  const [clientTab, setClientTab] = useState<'question' | 'progress'>('question');
+  const [clientChoice, setClientChoice] = useState<'friday' | 'month' | 'later' | null>(null);
 
   const beamContainerRef = useRef<HTMLDivElement | null>(null);
   const pagesWordRef = useRef<HTMLElement | null>(null);
@@ -641,7 +643,7 @@ export default function Home() {
             <Reveal>
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 font-mono text-[11px] font-semibold tracking-widest text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.2)] backdrop-blur-md">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
-                {role === 'freelancer' ? 'PROOF OR ASK' : 'GUIDED INTAKE'}
+                {role === 'freelancer' ? 'PROOF OR ASK' : 'NO LOGIN · < 3 MIN'}
               </div>
             </Reveal>
 
@@ -661,10 +663,14 @@ export default function Home() {
                   </>
                 ) : (
                   <>
-                    {t.clientHeadlineTop}
+                    Share your idea.
+                    <br />
+                    <span className="text-amber-300/80 line-through decoration-rose-400/80 decoration-2">
+                      Long spec docs.
+                    </span>
                     <br />
                     <span className="bg-gradient-to-r from-emerald-300 via-cyan-200 to-pink-300 bg-clip-text text-transparent">
-                      {t.clientHeadlineAccent}
+                      We&rsquo;ll ask the rest.
                     </span>
                   </>
                 )}
@@ -672,7 +678,7 @@ export default function Home() {
               <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-300">
                 {role === 'freelancer'
                   ? 'Every requirement links to a client\u2019s exact words. Everything else gets asked\u2014never guessed.'
-                  : t.clientSubtitle}
+                  : 'Answer a few simple questions in your own words. Nothing gets assumed\u2014ever.'}
               </p>
             </Reveal>
 
@@ -683,13 +689,20 @@ export default function Home() {
                   onClick={
                     role === 'freelancer'
                       ? handleNewProject
-                      : () => navigate('/intake/demo-intake')
+                      : () =>
+                          document
+                            .getElementById('login-window')
+                            ?.scrollIntoView({ behavior: 'smooth' })
                   }
-                  className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-pink-500 to-fuchsia-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_0_28px_rgba(236,72,153,0.4)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110"
+                  className={`inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 ${
+                    role === 'freelancer'
+                      ? 'bg-gradient-to-r from-pink-500 to-fuchsia-500 shadow-[0_0_28px_rgba(236,72,153,0.4)]'
+                      : 'bg-gradient-to-r from-emerald-500 to-cyan-500 shadow-[0_0_28px_rgba(16,185,129,0.35)]'
+                  }`}
                 >
                   {role === 'freelancer'
                     ? 'Start Verified Brief \u2192'
-                    : 'Start Guided Intake \u2192'}
+                    : 'Open Project Link \u2192'}
                 </button>
                 <button
                   type="button"
@@ -702,15 +715,222 @@ export default function Home() {
                   }
                   className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/[0.05] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/10"
                 >
-                  Try Live Demo
+                  {role === 'freelancer' ? 'Try Live Demo' : 'Try Guided Demo'}
                 </button>
               </div>
             </Reveal>
           </div>
 
-          {/* Right: The Living Quote Beam (Visual Centerpiece) */}
+          {/* Right: Visual Centerpiece — Living Quote Beam (Freelancer) or Instant Clarity Card (Client) */}
           <div className="lg:col-span-7">
             <Reveal delayMs={120}>
+              {role === 'client' ? (
+                <div className="relative">
+                  <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-emerald-500/20 via-cyan-500/15 to-transparent blur-3xl" />
+
+                  <div className="relative rounded-3xl border border-emerald-400/25 bg-black/25 p-5 shadow-[0_24px_90px_rgba(0,0,0,0.45)] backdrop-blur-md sm:p-7">
+                    {/* Header + Mini Switch */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-300">
+                        {clientTab === 'question'
+                          ? 'Instant Clarity Card'
+                          : 'Live Project Progress'}
+                      </span>
+
+                      <div className="flex items-center gap-1 rounded-xl border border-white/15 bg-black/35 p-1">
+                        <button
+                          type="button"
+                          onClick={() => setClientTab('question')}
+                          className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                            clientTab === 'question'
+                              ? 'bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400/50'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          1. Quick Question
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setClientTab('progress')}
+                          className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                            clientTab === 'progress'
+                              ? 'bg-cyan-500/30 text-cyan-100 ring-1 ring-cyan-400/50'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          2. Live Progress
+                        </button>
+                      </div>
+                    </div>
+
+                    {clientTab === 'question' ? (
+                      <div className="space-y-4">
+                        {/* Step progress bar */}
+                        <div>
+                          <div className="mb-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                            <span className="font-medium text-emerald-300">
+                              Step 1 of 3
+                            </span>
+                            <span>Under 3 minutes left</span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className={`h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-300 ${
+                                clientChoice ? 'w-2/3' : 'w-1/3'
+                              }`}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Quoted phrase from client */}
+                        <div className="rounded-2xl border border-white/15 bg-black/30 px-4 py-3 text-sm text-slate-300">
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                            You wrote
+                          </span>
+                          <p className="mt-1 text-base text-white">
+                            &ldquo;Launch{' '}
+                            <mark className="rounded bg-amber-400/25 px-1.5 py-0.5 font-semibold text-amber-200 ring-1 ring-amber-400/60 shadow-[0_0_16px_rgba(251,191,36,0.35)]">
+                              ASAP
+                            </mark>
+                            &rdquo;
+                          </p>
+                        </div>
+
+                        {/* Plain-English Question */}
+                        <div>
+                          <p className="text-lg font-bold text-white sm:text-xl">
+                            What exact launch date works best for you?
+                          </p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            Tap an option below — no guessing, no long forms.
+                          </p>
+                        </div>
+
+                        {/* Interactive Choice Pills */}
+                        <div className="flex flex-wrap gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setClientChoice('friday')}
+                            className={`rounded-xl border px-4 py-2 text-sm font-semibold transition duration-200 ${
+                              clientChoice === 'friday'
+                                ? 'border-emerald-300 bg-emerald-500/25 text-emerald-100 shadow-[0_0_20px_rgba(52,211,153,0.35)]'
+                                : 'border-white/15 bg-white/[0.05] text-slate-100 hover:border-emerald-400/60 hover:bg-emerald-500/10'
+                            }`}
+                          >
+                            Next Friday
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setClientChoice('month')}
+                            className={`rounded-xl border px-4 py-2 text-sm font-semibold transition duration-200 ${
+                              clientChoice === 'month'
+                                ? 'border-emerald-300 bg-emerald-500/25 text-emerald-100 shadow-[0_0_20px_rgba(52,211,153,0.35)]'
+                                : 'border-white/15 bg-white/[0.05] text-slate-100 hover:border-emerald-400/60 hover:bg-emerald-500/10'
+                            }`}
+                          >
+                            End of month
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setClientChoice('later')}
+                            className={`rounded-xl border px-4 py-2 text-sm font-semibold transition duration-200 ${
+                              clientChoice === 'later'
+                                ? 'border-amber-300 bg-amber-500/25 text-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.35)]'
+                                : 'border-white/15 bg-white/[0.05] text-slate-300 hover:border-amber-400/60 hover:bg-amber-500/10'
+                            }`}
+                          >
+                            Decide later
+                          </button>
+                        </div>
+
+                        {/* Live Status Line */}
+                        <div
+                          className={`flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs transition ${
+                            clientChoice === 'later'
+                              ? 'border-amber-400/30 bg-amber-500/10 text-amber-100'
+                              : clientChoice
+                                ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-100'
+                                : 'border-white/10 bg-black/35 text-slate-400'
+                          }`}
+                        >
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${
+                              clientChoice === 'later'
+                                ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]'
+                                : clientChoice
+                                  ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+                                  : 'bg-slate-500'
+                            }`}
+                          />
+                          {clientChoice === 'friday' && (
+                            <span>
+                              <strong>Confirmed:</strong> &ldquo;Next Friday&rdquo; saved verbatim — zero guessing.
+                            </span>
+                          )}
+                          {clientChoice === 'month' && (
+                            <span>
+                              <strong>Confirmed:</strong> &ldquo;End of month&rdquo; saved verbatim — zero guessing.
+                            </span>
+                          )}
+                          {clientChoice === 'later' && (
+                            <span>
+                              <strong>Deferred:</strong> Marked &ldquo;Decide later&rdquo; so kickoff keeps moving.
+                            </span>
+                          )}
+                          {!clientChoice && (
+                            <span>
+                              Click an answer above to see how BriefReady confirms your words.
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <p className="text-xs text-slate-400">
+                          Track your project live anytime — no more chasing email updates.
+                        </p>
+                        {[
+                          {
+                            title: 'Design homepage & layout',
+                            status: 'Done',
+                            dot: 'bg-emerald-400 shadow-[0_0_8px_#34d399]',
+                            badge: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200',
+                          },
+                          {
+                            title: 'Build contact form',
+                            status: 'In progress',
+                            dot: 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]',
+                            badge: 'border-cyan-400/30 bg-cyan-500/15 text-cyan-200',
+                          },
+                          {
+                            title: 'Confirm final launch date',
+                            status: 'Waiting on you',
+                            dot: 'bg-amber-400 shadow-[0_0_8px_#fbbf24]',
+                            badge: 'border-amber-400/30 bg-amber-500/15 text-amber-200',
+                          },
+                        ].map((item) => (
+                          <div
+                            key={item.title}
+                            className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/30 px-4 py-3"
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.dot}`} />
+                              <span className="text-sm font-medium text-white">
+                                {item.title}
+                              </span>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${item.badge}`}
+                            >
+                              {item.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
               <div className="relative">
                 {/* Ambient cosmic glow */}
                 <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-emerald-500/15 via-fuchsia-500/15 to-pink-500/20 blur-3xl" />
@@ -1020,6 +1240,7 @@ export default function Home() {
                   )}
                 </div>
               </div>
+              )}
             </Reveal>
           </div>
         </div>
