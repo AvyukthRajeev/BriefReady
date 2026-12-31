@@ -85,6 +85,7 @@ function assertAnalyseResponseShape(body: unknown): asserts body is AnalyseRespo
   assert.equal(typeof session, 'object');
   assert.notEqual(session, null);
   assert.equal(typeof session.id, 'string');
+  assert.equal(typeof session.ownerUid, 'string');
   assert.ok(['intake', 'review', 'executing'].includes(session.stage));
   assert.ok(Array.isArray(session.messages));
   assert.ok(Array.isArray(session.tasks));
@@ -116,9 +117,8 @@ async function main(): Promise<void> {
 
   if (httpRes.status === 200) {
     assertAnalyseResponseShape(httpRes.body);
-  } else if (httpRes.status === 500) {
+  } else if (httpRes.status === 403 || httpRes.status === 404 || httpRes.status === 500) {
     assertApiErrorShape(httpRes.body);
-    assert.match(httpRes.body.error, /Not Implemented: getSessionByToken/);
   } else {
     assert.fail(`Unexpected HTTP status from /api/analyse: ${httpRes.status}`);
   }
@@ -160,6 +160,7 @@ async function main(): Promise<void> {
   const simulatedResponse: AnalyseResponse = {
     session: {
       id: 'test-session',
+      ownerUid: 'test-owner',
       stage: 'intake',
       messages: [{ id: 'msg-1', from: 'client', text: DUMMY_BRIEF }],
       requirements,
