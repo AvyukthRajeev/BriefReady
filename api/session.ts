@@ -1,5 +1,6 @@
 ﻿import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getSessionByToken } from './_lib/firebase';
+import { assertOwner, requireFreelancerUid } from './_lib/auth';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') {
@@ -24,9 +25,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const { session, role } = result;
+    const normalizedRole = String(role);
 
-    // Freelancer gets full session data
-    if (String(role) === 'freelancer') {
+    // Workspace / legacy freelancer requires Firebase Auth + ownership check
+    if (normalizedRole === 'workspace' || normalizedRole === 'freelancer') {
+      const uid = await requireFreelancerUid(req, res);
+      if (!uid) return;
+      if (!assertOwner(session, uid, res)) return;
+
       return res.status(200).json({ role, session });
     }
 
@@ -38,5 +44,3 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: 'Internal Server Error' });
   }
 }
-
-
