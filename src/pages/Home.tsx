@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+﻿import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
 import { CursorSpotlight } from '../components/CursorSpotlight.tsx';
@@ -134,9 +134,9 @@ const ROLE_CONTENT: Record<
     benefits: [
       {
         badge: 'Plain Language',
-        badgeClass: 'bg-pink-500/15 text-pink-300',
-        borderTop: 'border-t-pink-400',
-        hoverBorder: 'hover:border-pink-400/40',
+        badgeClass: 'bg-[#3B0F6A]/35 text-[#64E9F5]',
+        borderTop: 'border-t-[#A855F7]',
+        hoverBorder: 'hover:border-[#A855F7]/40',
         title: 'No technical jargon required',
         desc: 'Simple, focused questions instead of long spec documents',
       },
@@ -414,28 +414,28 @@ export default function Home() {
 
         {/* Ambient cosmic nebula orbs & orbital rings */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-          <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-fuchsia-600/25 blur-[120px] animate-pulse" />
+          <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[#3B0F6A]/35 blur-[120px] animate-pulse" />
           <div className="absolute -bottom-28 -right-20 h-[28rem] w-[28rem] rounded-full bg-emerald-500/20 blur-[130px] animate-pulse" />
           <div className="absolute left-1/2 top-1/2 h-[36rem] w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]" />
-          <div className="absolute left-1/2 top-1/2 h-[52rem] w-[52rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-pink-400/[0.07]" />
+          <div className="absolute left-1/2 top-1/2 h-[52rem] w-[52rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#A855F7]/[0.12]" />
           <div className="absolute left-1/2 top-1/2 h-[68rem] w-[68rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-emerald-400/[0.05]" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(6,5,10,0.75)_100%)]" />
         </div>
 
         {/* Main portal */}
         <div className="relative z-10 w-full max-w-4xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-1.5 text-xs font-medium tracking-wide text-pink-200 shadow-[0_0_24px_rgba(236,72,153,0.2)] backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-1.5 text-xs font-medium tracking-wide text-[#C49AFF] shadow-[0_0_24px_rgba(168,85,247,0.2)] backdrop-blur-md">
             <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
             BriefReady · AI Scope Gatekeeper
           </div>
 
           <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-6xl">
             Enter as a{' '}
-            <span className="bg-gradient-to-r from-pink-400 via-fuchsia-300 to-emerald-300 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#C49AFF] via-[#A855F7] to-[#64E9F5] bg-clip-text text-transparent">
               Freelancer
             </span>
             <br className="hidden sm:block" /> or a{' '}
-            <span className="bg-gradient-to-r from-emerald-300 via-cyan-300 to-pink-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#64E9F5] via-[#9AFFF5] to-[#A855F7] bg-clip-text text-transparent">
               Client
             </span>
             ?
@@ -454,18 +454,18 @@ export default function Home() {
                 selectRole('freelancer');
                 setRoleChosen(true);
               }}
-              className="group relative rounded-3xl p-[1px] text-left transition duration-300 hover:-translate-y-2 focus:outline-none focus:ring-2 focus:ring-pink-400/70"
+              className="group relative rounded-3xl p-[1px] text-left transition duration-300 hover:-translate-y-2 focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/70"
             >
-              <span className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-br from-pink-500/60 via-fuchsia-500/20 to-white/10 opacity-60 transition duration-300 group-hover:opacity-100 group-hover:shadow-[0_0_50px_rgba(236,72,153,0.35)]" />
+              <span className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-br from-[#A855F7]/65 via-[#3B0F6A]/35 to-[#64E9F5]/20 opacity-60 transition duration-300 group-hover:opacity-100 group-hover:shadow-[0_0_50px_rgba(168,85,247,0.35)]" />
               <div className="relative flex h-full flex-col rounded-[23px] bg-[#0b0814]/90 p-7 backdrop-blur-2xl sm:p-8">
                 <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-pink-400/30 bg-pink-500/15 text-pink-300 shadow-[0_0_24px_rgba(236,72,153,0.25)] transition duration-300 group-hover:scale-110">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#A855F7]/30 bg-[#3B0F6A]/35 text-[#64E9F5] shadow-[0_0_24px_rgba(168,85,247,0.25)] transition duration-300 group-hover:scale-110">
                     <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
                     </svg>
                   </div>
-                  <span className="rounded-full border border-pink-400/30 bg-pink-500/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-pink-200">
+                  <span className="rounded-full border border-[#A855F7]/30 bg-[#3B0F6A]/35 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-[#C49AFF]">
                     Builder Mode
                   </span>
                 </div>
@@ -491,10 +491,10 @@ export default function Home() {
                 </div>
 
                 <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-4">
-                  <span className="text-sm font-semibold text-pink-300">
+                  <span className="text-sm font-semibold text-[#64E9F5]">
                     Enter Freelancer Portal
                   </span>
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-pink-500/20 text-pink-200 transition duration-300 group-hover:translate-x-1 group-hover:bg-pink-500 group-hover:text-white">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#7828C8]/25 text-[#C49AFF] transition duration-300 group-hover:translate-x-1 group-hover:bg-[#A855F7] group-hover:text-white">
                     →
                   </span>
                 </div>
@@ -569,13 +569,13 @@ export default function Home() {
       <Scroll3DModels />
 
       {/* Top Navigation */}
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#06050a]/60 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#040206]/60 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <a href="#top" className="group inline-flex flex-col">
             <span className="text-xl font-bold tracking-tight text-white">
               BriefReady
             </span>
-            <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-pink-500 to-fuchsia-400 transition-all duration-300 group-hover:w-full" />
+            <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-[#64E9F5] to-[#A855F7] transition-all duration-300 group-hover:w-full" />
           </a>
 
           <nav className="flex items-center gap-2.5 text-sm text-slate-300 sm:gap-4">
@@ -591,7 +591,7 @@ export default function Home() {
                 onClick={() => selectRole('freelancer')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   role === 'freelancer'
-                    ? 'bg-pink-500/25 text-white'
+                    ? 'bg-[#7828C8]/30 text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -602,7 +602,7 @@ export default function Home() {
                 onClick={() => selectRole('client')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   role === 'client'
-                    ? 'bg-pink-500/25 text-white'
+                    ? 'bg-[#7828C8]/30 text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -611,7 +611,7 @@ export default function Home() {
             </div>
             <a
               href="#login-window"
-              className="hidden rounded-xl border border-pink-500/45 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-pink-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/20 sm:inline-flex"
+              className="hidden rounded-xl border border-[#64E9F5]/45 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-[#C49AFF] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#7828C8]/25 sm:inline-flex"
             >
               {t.getStarted}
             </a>
@@ -641,7 +641,7 @@ export default function Home() {
                       &ldquo;modern, ASAP.&rdquo;
                     </span>
                     <br />
-                    <span className="bg-gradient-to-r from-emerald-300 via-cyan-200 to-pink-300 bg-clip-text text-transparent">
+                    <span className="bg-gradient-to-r from-[#64E9F5] via-[#9AFFF5] to-[#C49AFF] bg-clip-text text-transparent">
                       Start with verified scope.
                     </span>
                   </>
@@ -653,7 +653,7 @@ export default function Home() {
                       Long spec docs.
                     </span>
                     <br />
-                    <span className="bg-gradient-to-r from-emerald-300 via-cyan-200 to-pink-300 bg-clip-text text-transparent">
+                    <span className="bg-gradient-to-r from-[#64E9F5] via-[#9AFFF5] to-[#C49AFF] bg-clip-text text-transparent">
                       We&rsquo;ll ask the rest.
                     </span>
                   </>
@@ -680,7 +680,7 @@ export default function Home() {
                   }
                   className={`inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 ${
                     role === 'freelancer'
-                      ? 'bg-gradient-to-r from-pink-500 to-fuchsia-500 shadow-[0_0_28px_rgba(236,72,153,0.4)]'
+                      ? 'bg-gradient-to-r from-[#38e1f5] to-[#a855f7] shadow-[0_0_28px_rgba(168,85,247,0.4)]'
                       : 'bg-gradient-to-r from-emerald-500 to-cyan-500 shadow-[0_0_28px_rgba(16,185,129,0.35)]'
                   }`}
                 >
@@ -917,7 +917,7 @@ export default function Home() {
               ) : (
               <div className="relative">
                 {/* Ambient cosmic glow */}
-                <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-emerald-500/15 via-fuchsia-500/15 to-pink-500/20 blur-3xl" />
+                <div className="pointer-events-none absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-[#64E9F5]/15 via-[#3B0F6A]/25 to-[#A855F7]/20 blur-3xl" />
 
                 <div className="relative rounded-3xl border border-white/15 bg-black/25 p-5 shadow-[0_24px_90px_rgba(0,0,0,0.4)] backdrop-blur-md sm:p-7">
                   {/* Top Switch */}
@@ -1234,7 +1234,7 @@ export default function Home() {
       <section id="outcomes" className="relative z-10 py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <p className="text-xs font-bold uppercase tracking-wider text-pink-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#64E9F5]">
               {role === 'freelancer'
                 ? t.freelancerBenefitsEyebrow
                 : t.clientBenefitsEyebrow}
@@ -1276,7 +1276,7 @@ export default function Home() {
       <section id="workflow" className="relative z-10 py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <p className="text-xs font-bold uppercase tracking-wider text-pink-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#64E9F5]">
               {t.interactiveWorkflowEyebrow}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -1296,12 +1296,12 @@ export default function Home() {
                     onClick={() => setActiveStep(idx)}
                     className={`flex h-full w-full flex-col justify-between rounded-2xl border p-5 text-left backdrop-blur-xl transition duration-300 hover:-translate-y-1 ${
                       isSelected
-                        ? 'border-pink-500/60 bg-white/[0.08] shadow-[0_0_28px_rgba(236,72,153,0.2)]'
-                        : 'border-white/12 bg-white/[0.04] hover:border-pink-500/35'
+                        ? 'border-[#A855F7]/60 bg-white/[0.08] shadow-[0_0_28px_rgba(168,85,247,0.2)]'
+                        : 'border-white/12 bg-white/[0.04] hover:border-[#A855F7]/35'
                     }`}
                   >
                     <div>
-                      <span className="inline-block rounded-md border border-pink-500/35 bg-pink-500/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-pink-300">
+                      <span className="inline-block rounded-md border border-[#A855F7]/35 bg-[#3B0F6A]/35 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#64E9F5]">
                         {item.step}
                       </span>
                       <h3 className="mt-3 text-base font-bold text-white">
@@ -1312,7 +1312,7 @@ export default function Home() {
                       </p>
                     </div>
                     {isSelected && (
-                      <p className="mt-3 rounded-lg border border-pink-500/30 bg-pink-500/10 px-2.5 py-1.5 text-xs text-pink-200">
+                      <p className="mt-3 rounded-lg border border-[#A855F7]/30 bg-[#3B0F6A]/25 px-2.5 py-1.5 text-xs text-[#C49AFF]">
                         {item.tip}
                       </p>
                     )}
@@ -1329,7 +1329,7 @@ export default function Home() {
         <div className="mx-auto max-w-2xl px-4 sm:px-6">
           <Reveal>
             <div className="mb-8 text-center">
-              <span className="inline-block rounded-full border border-pink-500/35 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300 backdrop-blur-md">
+              <span className="inline-block rounded-full border border-[#A855F7]/35 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#64E9F5] backdrop-blur-md">
                 {t.getStarted}
               </span>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-white">
@@ -1342,7 +1342,7 @@ export default function Home() {
           </Reveal>
 
           <Reveal delayMs={100}>
-            <div className="rounded-2xl border border-pink-500/35 bg-white/[0.05] p-6 shadow-[0_0_50px_rgba(219,39,119,0.18)] backdrop-blur-xl sm:p-8">
+            <div className="rounded-2xl border border-[#A855F7]/35 bg-white/[0.05] p-6 shadow-[0_0_50px_rgba(168,85,247,0.18)] backdrop-blur-xl sm:p-8">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-lg font-bold text-white">
@@ -1359,7 +1359,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={fillDemo}
-                  className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-pink-300 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/12"
+                  className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-[#64E9F5] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/12"
                 >
                   {t.fillDemo}
                 </button>
@@ -1378,7 +1378,7 @@ export default function Home() {
                   onClick={() => selectRole('freelancer')}
                   className={`rounded-lg py-2 text-xs font-semibold transition duration-200 ${
                     role === 'freelancer'
-                      ? 'border border-pink-500/45 bg-pink-500/20 text-white shadow-[0_0_16px_rgba(236,72,153,0.25)]'
+                      ? 'border border-[#64E9F5]/45 bg-[#7828C8]/25 text-white shadow-[0_0_16px_rgba(168,85,247,0.25)]'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -1391,7 +1391,7 @@ export default function Home() {
                   onClick={() => selectRole('client')}
                   className={`rounded-lg py-2 text-xs font-semibold transition duration-200 ${
                     role === 'client'
-                      ? 'border border-pink-500/45 bg-pink-500/20 text-white shadow-[0_0_16px_rgba(236,72,153,0.25)]'
+                      ? 'border border-[#64E9F5]/45 bg-[#7828C8]/25 text-white shadow-[0_0_16px_rgba(168,85,247,0.25)]'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -1422,7 +1422,7 @@ export default function Home() {
                         ? 'e.g., eklavya@studio.com'
                         : 'e.g., alex@harborroast.com'
                     }
-                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 backdrop-blur-md focus:border-pink-400 focus:outline-none focus:ring-2 focus:ring-pink-500/25"
+                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 backdrop-blur-md focus:border-[#64E9F5] focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/25"
                   />
                 </div>
 
@@ -1448,7 +1448,7 @@ export default function Home() {
                         ? 'e.g., demo-workspace'
                         : 'Paste invite link or token (e.g., demo-intake)'
                     }
-                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 backdrop-blur-md focus:border-pink-400 focus:outline-none focus:ring-2 focus:ring-pink-500/25"
+                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 backdrop-blur-md focus:border-[#64E9F5] focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/25"
                   />
                 </div>
 
@@ -1464,7 +1464,7 @@ export default function Home() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-xl border border-pink-500/55 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25 hover:shadow-[0_0_26px_rgba(236,72,153,0.4)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-xl border border-[#64E9F5]/55 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#7828C8]/30 hover:shadow-[0_0_26px_rgba(168,85,247,0.4)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting
                     ? t.opening
@@ -1495,7 +1495,7 @@ export default function Home() {
       <button
         type="button"
         onClick={handleCornerScroll}
-        className="fixed right-5 bottom-20 z-30 inline-flex items-center gap-1.5 rounded-full border border-pink-500/45 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-pink-200 shadow-[0_0_20px_rgba(236,72,153,0.28)] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25"
+        className="fixed right-5 bottom-20 z-30 inline-flex items-center gap-1.5 rounded-full border border-[#64E9F5]/45 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-[#C49AFF] shadow-[0_0_20px_rgba(168,85,247,0.28)] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:bg-[#7828C8]/30"
       >
         {nearBottom ? t.backToTop : t.scrollToGetStarted}
       </button>

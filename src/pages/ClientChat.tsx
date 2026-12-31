@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Requirement } from '../../shared/types.ts';
 import { Starfield } from '../components/Starfield.tsx';
@@ -689,7 +689,7 @@ export default function ClientChat() {
                 type="button"
                 onClick={handleAnalyseRequest}
                 disabled={analysing}
-                className="mt-3 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+                className="mt-3 rounded-xl bg-gradient-to-r from-amber-500 to-[#A855F7] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
               >
                 {analysing ? 'Checking with AI…' : 'Analyse Request with AI'}
               </button>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Session } from '../../shared/types.ts';
 import { Starfield } from '../components/Starfield.tsx';
@@ -121,7 +121,7 @@ export default function Progress() {
                 className="mt-5 h-3 w-full overflow-hidden rounded-full bg-white/10"
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-pink-400 transition-all duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-[#64E9F5] via-[#A855F7] to-[#7828C8] transition-all duration-300"
                   style={{ width: `${stats.percent}%` }}
                 />
               </div>
