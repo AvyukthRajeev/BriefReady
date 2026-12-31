@@ -1,7 +1,6 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
-  GithubAuthProvider,
   GoogleAuthProvider,
   OAuthProvider,
   signInWithPopup,
@@ -49,11 +48,6 @@ export async function getIdToken(): Promise<string | null> {
 export async function signInWithGoogle(): Promise<UserCredential> {
   const auth = getFirebaseAuth();
   return signInWithPopup(auth, new GoogleAuthProvider());
-}
-
-export async function signInWithGithub(): Promise<UserCredential> {
-  const auth = getFirebaseAuth();
-  return signInWithPopup(auth, new GithubAuthProvider());
 }
 
 export async function signInWithApple(): Promise<UserCredential> {
