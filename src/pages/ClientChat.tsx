@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { Requirement } from '../../shared/types.ts';
 import { Starfield } from '../components/Starfield.tsx';
 
@@ -233,6 +233,7 @@ function fallbackAnalyse(text: string): Requirement[] {
 }
 
 export default function ClientChat() {
+  const { token: pathToken } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [threads, setThreads] = useState<FreelancerThread[]>(() => loadThreads());
   const [activeId, setActiveId] = useState<string | null>(() => {
@@ -263,9 +264,9 @@ export default function ClientChat() {
     saveThreads(threads);
   }, [threads]);
 
-  // Auto-open & permanently save chat when arriving via freelancer invite link
+  // Auto-open & permanently save chat when arriving via freelancer invite link or /intake/:token
   useEffect(() => {
-    const inviteToken = searchParams.get('invite')?.trim();
+    const inviteToken = (searchParams.get('invite') ?? pathToken)?.trim();
     if (!inviteToken) return;
 
     const nameFromLink = searchParams.get('freelancer')?.trim() || `Freelancer (${inviteToken.slice(0, 6)})`;

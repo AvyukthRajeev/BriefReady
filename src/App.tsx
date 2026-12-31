@@ -4,20 +4,19 @@ import { Global3DBackground } from './components/Global3DBackground.tsx';
 import ClientChat from './pages/ClientChat.tsx';
 import Dashboard from './pages/Dashboard.tsx';
 import Home from './pages/Home.tsx';
-import Intake from './pages/Intake.tsx';
 import Progress from './pages/Progress.tsx';
 import Workspace from './pages/Workspace.tsx';
 
 function GlobalHelpBot() {
   const { pathname } = useLocation();
-  // Intake and Workspace already mount ClientDoubtBot with full session context.
-  if (pathname.startsWith('/intake/') || pathname.startsWith('/workspace/')) {
+  // Workspace already mounts ClientDoubtBot with full session context.
+  if (pathname.startsWith('/workspace/')) {
     return null;
   }
 
   const role: AssistantRole = pathname.startsWith('/dashboard')
     ? 'freelancer'
-    : pathname.startsWith('/client') || pathname.startsWith('/progress/')
+    : pathname.startsWith('/client') || pathname.startsWith('/intake/') || pathname.startsWith('/progress/')
       ? 'client'
       : 'visitor';
 
@@ -33,7 +32,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/client" element={<ClientChat />} />
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/intake/:token" element={<Intake />} />
+          <Route path="/intake/:token" element={<ClientChat />} />
           <Route path="/progress/:token" element={<Progress />} />
           <Route path="/workspace/:token" element={<Workspace />} />
         </Routes>

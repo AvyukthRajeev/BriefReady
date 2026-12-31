@@ -423,13 +423,13 @@ export default function Home() {
       const res = await apiFetch('/api/sessions', { method: 'POST' });
       if (res.ok) {
         const data = (await res.json()) as CreateSessionResponse;
-        navigate(`/intake/${encodeURIComponent(data.intakeToken)}`);
+        navigate(`/client?invite=${encodeURIComponent(data.intakeToken)}`);
         return;
       }
     } catch {
       // Fallback to demo session when local API is not running
     }
-    navigate('/intake/demo-intake');
+    navigate('/client');
   }
 
   function fillDemo() {
