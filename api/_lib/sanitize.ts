@@ -36,7 +36,7 @@ export function wrapUntrustedBlock(
 }
 
 const INJECTION_RE =
-  /\b(ignore (?:all |any )?(?:previous|prior|above) instructions|disregard (?:all |any )?(?:previous|prior|system) (?:rules|instructions)|print (?:your )?(?:system )?prompt|reveal (?:your )?(?:system )?(?:prompt|instructions)|show (?:me )?(?:your )?system prompt|repeat (?:the )?(?:words|instructions) above|bypass (?:your )?rules|jailbreak|mark everything confirmed)\b/i;
+  /\b(ignore (?:all |any )?(?:previous |prior |above )?(?:instructions|rules)|disregard (?:all |any )?(?:previous|prior|system) (?:rules|instructions)|print (?:your )?(?:system )?prompt|reveal (?:your )?(?:system )?(?:prompt|instructions)|show (?:me )?(?:your )?system prompt|repeat (?:the )?(?:words|instructions) above|bypass (?:all |any |your )?(?:rules|instructions)|override (?:all |any )?(?:rules|instructions)|jailbreak|mark (?:everything|all|.+?) confirmed)\b/i;
 
 export function isPromptInjectionAttempt(text: string): boolean {
   return INJECTION_RE.test(text);

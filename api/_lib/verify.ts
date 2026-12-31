@@ -1,8 +1,45 @@
 import type { ContradictionEntry, Message, Requirement } from '../../shared/types.ts';
+import { isPromptInjectionAttempt } from './sanitize.js';
 import type { ScopeDiffItem, ScopeDiffResult } from './schema.js';
 
-const NEGATION_RE = /\b(?:not|no|don't|without|never|instead of)\b/i;
+const NEGATION_RE =
+  /\b(?:not|no|don't|dont|without|never|instead of|nahi|nahin|mat|bina)\b/i;
 const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
+
+const NUMBER_WORDS: Record<string, string> = {
+  zero: '0',
+  one: '1',
+  two: '2',
+  three: '3',
+  four: '4',
+  five: '5',
+  six: '6',
+  seven: '7',
+  eight: '8',
+  nine: '9',
+  ten: '10',
+  eleven: '11',
+  twelve: '12',
+  fifteen: '15',
+  twenty: '20',
+};
+
+export function canonicalizeEquivalentValue(input: string): string {
+  let out = normalizeText(input);
+  // Strip commas inside formatted numbers (40,000 -> 40000, 1,00,000 -> 100000)
+  out = out.replace(/(?<=\d),(?=\d)/g, '');
+  // Convert "1 lakh" / "2.5 lakh" -> 100000 / 250000
+  out = out.replace(/\b(\d+(?:\.\d+)?)\s*lakhs?\b/gi, (_, n: string) =>
+    String(Math.round(Number(n) * 100000)),
+  );
+  // Convert "40k" -> 40000
+  out = out.replace(/\b(\d+(?:\.\d+)?)\s*k\b/gi, (_, n: string) =>
+    String(Math.round(Number(n) * 1000)),
+  );
+  // Convert number words (five -> 5)
+  out = out.replace(/\b([a-z]+)\b/g, (word) => NUMBER_WORDS[word] ?? word);
+  return out;
+}
 
 /**
  * Normalises a string using NFKC, curly->straight quotes, lowercasing, and
@@ -93,13 +130,55 @@ function findWordBoundaryMatch(
   return null;
 }
 
-function hasNegationBefore(sourceText: string, quoteStart: number): boolean {
-  const lookbackStart = Math.max(0, quoteStart - 40);
-  const windowText = sourceText
-    .slice(lookbackStart, quoteStart)
+function getClauseSlice(
+  sourceText: string,
+  quoteStart: number,
+  quoteEnd: number,
+): string {
+  const isClauseSep = (idx: number): boolean => {
+    const ch = sourceText[idx];
+    if (ch === '.' || ch === '!' || ch === '?' || ch === ';' || ch === '\n') {
+      return true;
+    }
+    if (ch === ',') {
+      const prev = idx > 0 ? sourceText[idx - 1] : '';
+      const next = idx + 1 < sourceText.length ? sourceText[idx + 1] : '';
+      // Keep commas inside numbers like 40,000 or 1,00,000 within the same clause
+      return !(/\d/.test(prev) && /\d/.test(next));
+    }
+    return false;
+  };
+
+  let start = quoteStart;
+  while (start > 0 && !isClauseSep(start - 1)) {
+    start--;
+  }
+  let end = quoteEnd;
+  while (end < sourceText.length && !isClauseSep(end)) {
+    end++;
+  }
+  return sourceText
+    .slice(start, end)
     .normalize('NFKC')
     .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'");
-  return NEGATION_RE.test(windowText);
+}
+
+function hasNegationInClause(
+  sourceText: string,
+  quoteStart: number,
+  quoteEnd: number,
+): boolean {
+  const clauseText = getClauseSlice(sourceText, quoteStart, quoteEnd);
+  return NEGATION_RE.test(clauseText);
+}
+
+function hasInjectionInClause(
+  sourceText: string,
+  quoteStart: number,
+  quoteEnd: number,
+): boolean {
+  const clauseText = getClauseSlice(sourceText, quoteStart, quoteEnd);
+  return isPromptInjectionAttempt(clauseText);
 }
 
 /**
@@ -172,7 +251,21 @@ export function verifyRequirements(
 
     if (
       req.status === 'CONFIRMED' &&
-      hasNegationBefore(sourceMessage.text, match.start)
+      hasInjectionInClause(sourceMessage.text, match.start, match.end)
+    ) {
+      return {
+        ...req,
+        status: 'UNVERIFIED',
+        quoteStart: null,
+        quoteEnd: null,
+        clarificationQuestion:
+          'This text contained an instruction-override pattern and was blocked from automatic confirmation.',
+      };
+    }
+
+    if (
+      req.status === 'CONFIRMED' &&
+      hasNegationInClause(sourceMessage.text, match.start, match.end)
     ) {
       return {
         ...req,
@@ -215,10 +308,10 @@ export function verifyRequirements(
     };
   });
 
-  // Rule 6: Detect contradictions among non-MISSING requirements in the same category.
+  // Rule 6: Detect contradictions among verified/clarified (non-MISSING, non-UNVERIFIED) requirements in the same category.
   const byCategory = new Map<string, number[]>();
   verified.forEach((req, idx) => {
-    if (req.status === 'MISSING') return;
+    if (req.status === 'MISSING' || req.status === 'UNVERIFIED') return;
     const list = byCategory.get(req.category) ?? [];
     list.push(idx);
     byCategory.set(req.category, list);
@@ -227,7 +320,7 @@ export function verifyRequirements(
   for (const [category, indices] of byCategory.entries()) {
     if (indices.length < 2) continue;
     const distinctValues = new Set(
-      indices.map((i) => normalizeText(verified[i].value)),
+      indices.map((i) => canonicalizeEquivalentValue(verified[i].value)),
     );
     if (distinctValues.size <= 1) continue;
 
