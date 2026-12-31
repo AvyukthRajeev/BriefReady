@@ -228,19 +228,19 @@ export default function Intake() {
   }
 
   return (
-    <div className="relative min-h-screen text-slate-100">
+    <div className="relative min-h-screen text-neutral-100">
       <Starfield />
 
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#06050a]/70 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#040206]/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="text-sm font-medium text-slate-400 transition hover:text-white"
+              className="text-sm font-medium text-[#a5a0ae] transition hover:text-white"
             >
               ← BriefReady
             </Link>
-            <span className="text-slate-700">/</span>
+            <span className="text-neutral-700">/</span>
             <h1 className="text-sm font-semibold text-white">
               {t.clientPortal}
             </h1>
@@ -252,8 +252,8 @@ export default function Intake() {
                 onClick={() => setClientTab('intake')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   clientTab === 'intake'
-                    ? 'bg-pink-500/25 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-white/15 text-white'
+                    : 'text-[#a5a0ae] hover:text-white'
                 }`}
               >
                 Intake
@@ -263,8 +263,8 @@ export default function Intake() {
                 onClick={() => setClientTab('progress')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   clientTab === 'progress'
-                    ? 'bg-pink-500/25 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-white/15 text-white'
+                    : 'text-[#a5a0ae] hover:text-white'
                 }`}
               >
                 {t.projectProgress}
@@ -277,7 +277,7 @@ export default function Intake() {
                 saveLang(next);
               }}
             />
-            <span className="rounded-full border border-fuchsia-400/35 bg-fuchsia-500/15 px-3 py-1 text-xs font-semibold text-fuchsia-200">
+            <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-semibold text-white">
               {t.client}
             </span>
           </div>
@@ -303,17 +303,17 @@ export default function Intake() {
         )}
 
         {!loading && !error && session && clientTab === 'progress' && (
-          <section className="space-y-4 rounded-2xl border border-white/12 bg-white/[0.045] p-5 backdrop-blur-xl sm:p-6">
+          <section className="space-y-4 rounded-2xl border border-white/12 glass-card p-5 backdrop-blur-xl sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-semibold text-white">
                   {t.projectProgress}
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#a5a0ae]">
                   Read-only live task status from your freelancer
                 </p>
               </div>
-              <span className="rounded-full border border-pink-500/35 bg-pink-500/15 px-3 py-1 text-xs font-semibold text-pink-200">
+              <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-semibold text-white">
                 {session.tasks.filter((tk) => tk.state === 'done').length} / {session.tasks.length} {t.tasksCompleted}
               </span>
             </div>
@@ -330,8 +330,8 @@ export default function Intake() {
                     <span
                       className={`text-sm ${
                         task.state === 'done'
-                          ? 'text-slate-500 line-through'
-                          : 'text-slate-200'
+                          ? 'text-[#716b7a] line-through'
+                          : 'text-neutral-200'
                       }`}
                     >
                       {task.title}
@@ -339,10 +339,10 @@ export default function Intake() {
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                         task.state === 'done'
-                          ? 'bg-emerald-500/15 text-emerald-300'
+                          ? 'bg-white/10 text-neutral-200'
                           : task.state === 'doing'
-                            ? 'bg-amber-500/15 text-amber-300'
-                            : 'bg-white/10 text-slate-300'
+                            ? 'bg-white/10 text-neutral-200'
+                            : 'bg-white/10 text-neutral-300'
                       }`}
                     >
                       {task.state === 'done'
@@ -359,11 +359,11 @@ export default function Intake() {
         )}
 
         {!loading && !error && session && clientTab === 'intake' && submitted && (
-          <section className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-6 text-center backdrop-blur-xl sm:p-10">
+          <section className="rounded-2xl border border-white/25 bg-white/10 p-6 text-center backdrop-blur-xl sm:p-10">
             <h2 className="text-xl font-semibold text-white">
               Brief submitted to your freelancer
             </h2>
-            <p className="mt-2 text-sm text-emerald-200">
+            <p className="mt-2 text-sm text-neutral-200">
               {resolvedCount} of {rankedQuestions.length} clarification questions
               addressed. Your freelancer will review and start scoping.
             </p>
@@ -371,13 +371,13 @@ export default function Intake() {
               <button
                 type="button"
                 onClick={() => setSubmitted(false)}
-                className="inline-flex items-center justify-center rounded-xl border border-emerald-400/40 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500/25"
+                className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 Edit my answers
               </button>
               <Link
                 to="/"
-                className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+                className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-neutral-200 transition hover:bg-white/10"
               >
                 Back to Home
               </Link>
@@ -387,11 +387,11 @@ export default function Intake() {
 
         {!loading && !error && session && clientTab === 'intake' && !submitted && (
           <>
-            <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-5 backdrop-blur-xl sm:p-6">
+            <section className="rounded-2xl border border-white/12 glass-card p-5 backdrop-blur-xl sm:p-6">
               <h2 className="text-lg font-semibold text-white">
                 {t.describeProject}
               </h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-[#a5a0ae]">
                 {t.describeProjectSub}
               </p>
 
@@ -407,10 +407,10 @@ export default function Intake() {
                   if (briefError) setBriefError(null);
                 }}
                 placeholder="Tell us what you need, your timeline, and any references…"
-                className="mt-4 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-pink-400 focus:outline-none focus:ring-2 focus:ring-pink-500/25"
+                className="mt-4 w-full rounded-xl border border-white/15 bg-[#09070e]/80 px-3.5 py-2.5 text-sm text-white placeholder:text-[#716b7a] focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
               />
               {briefError && (
-                <p role="alert" className="mt-2 text-sm text-rose-400">
+                <p role="alert" className="mt-2 text-sm text-neutral-200">
                   {briefError}
                 </p>
               )}
@@ -420,7 +420,7 @@ export default function Intake() {
                   type="button"
                   onClick={handleAnalyze}
                   disabled={analyzing}
-                  className="inline-flex items-center rounded-xl border border-pink-500/55 bg-white/[0.08] px-4 py-2 text-sm font-semibold text-white backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-pink-500/25 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center rounded-xl border border-white/30 bg-white/[0.08] px-4 py-2 text-sm font-semibold text-white backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {analyzing
                     ? t.checkingBrief
@@ -428,7 +428,7 @@ export default function Intake() {
                       ? t.recheckQuestions
                       : t.showRankedQuestions}
                 </button>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-[#a5a0ae]">
                   Sample session: Harbor Roast Coffee
                 </span>
               </div>
@@ -452,11 +452,11 @@ export default function Intake() {
                     <h2 className="text-lg font-semibold text-white">
                       {t.rankedQuestionsTitle}
                     </h2>
-                    <p className="text-sm text-slate-400">
+                    <p className="text-sm text-[#a5a0ae]">
                       {t.rankedQuestionsSub}
                     </p>
                   </div>
-                  <span className="text-sm font-medium text-pink-300">
+                  <span className="text-sm font-medium text-white">
                     {resolvedCount} / {rankedQuestions.length} {t.addressedLabel}
                   </span>
                 </div>
@@ -475,21 +475,21 @@ export default function Intake() {
                       return (
                         <li
                           key={req.id}
-                          className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5"
+                          className="rounded-2xl border border-white/12 glass-card p-4 backdrop-blur-xl sm:p-5"
                         >
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-pink-500/20 text-xs font-semibold text-pink-200">
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-white">
                               {index + 1}
                             </span>
                             <StatusBadge status={req.status} />
                             <CategoryTag category={req.category} />
                             {req.deferred && (
-                              <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-xs font-medium text-slate-300">
+                              <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-xs font-medium text-neutral-300">
                                 Decide later
                               </span>
                             )}
                             {savedAnswer && !req.deferred && (
-                              <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                              <span className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-xs font-medium text-neutral-200">
                                 Answered
                               </span>
                             )}
@@ -498,12 +498,12 @@ export default function Intake() {
                           <p className="mt-3 text-sm font-medium text-white">
                             {req.clarificationQuestion}
                           </p>
-                          <p className="mt-1 text-xs text-slate-400">
+                          <p className="mt-1 text-xs text-[#a5a0ae]">
                             Context: {req.value}
                           </p>
 
                           {savedAnswer && !isEditing && (
-                            <div className="mt-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+                            <div className="mt-3 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-sm text-neutral-200">
                               <span className="font-medium">Your answer: </span>
                               {savedAnswer}
                             </div>
@@ -523,10 +523,10 @@ export default function Intake() {
                                   if (draftError) setDraftError(null);
                                 }}
                                 placeholder="Write your answer…"
-                                className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-pink-400 focus:outline-none focus:ring-2 focus:ring-pink-500/25"
+                                className="w-full rounded-xl border border-white/15 bg-[#09070e]/80 px-3 py-2 text-sm text-white focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
                               />
                               {draftError && (
-                                <p role="alert" className="text-xs text-rose-400">
+                                <p role="alert" className="text-xs text-neutral-200">
                                   {draftError}
                                 </p>
                               )}
@@ -534,7 +534,7 @@ export default function Intake() {
                                 <button
                                   type="button"
                                   onClick={() => handleSaveAnswer(req.id)}
-                                  className="rounded-lg border border-pink-500/50 bg-pink-500/25 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-pink-500/40"
+                                  className="rounded-lg border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/15"
                                 >
                                   {t.saveAnswerBtn}
                                 </button>
@@ -544,7 +544,7 @@ export default function Intake() {
                                     setActiveAnswerId(null);
                                     setDraftError(null);
                                   }}
-                                  className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10"
+                                  className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-neutral-300 transition hover:bg-white/10"
                                 >
                                   {t.cancelBtn}
                                 </button>
@@ -557,14 +557,14 @@ export default function Intake() {
                               <button
                                 type="button"
                                 onClick={() => handleStartAnswer(req)}
-                                className="rounded-lg border border-pink-500/45 bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-pink-500/25"
+                                className="rounded-lg border border-white/30 bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/15"
                               >
                                 {savedAnswer ? t.editAnswerBtn : t.answerBtn}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleDefer(req.id)}
-                                className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10"
+                                className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-neutral-300 transition hover:bg-white/10"
                               >
                                 {req.deferred ? t.undoDecideLaterBtn : t.decideLaterBtn}
                               </button>
@@ -581,7 +581,7 @@ export default function Intake() {
                     type="button"
                     onClick={handleSubmit}
                     disabled={submitting}
-                    className="inline-flex items-center justify-center rounded-xl border border-pink-500/55 bg-white/[0.08] px-6 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-pink-500/25 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex items-center justify-center rounded-xl border border-white/30 bg-white/[0.08] px-6 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submitting ? t.submittingBtn : t.submitBriefBtn}
                   </button>
@@ -592,7 +592,7 @@ export default function Intake() {
         )}
       </main>
 
-      <ClientDoubtBot session={session} />
+      <ClientDoubtBot session={session} token={token} />
     </div>
   );
 }
