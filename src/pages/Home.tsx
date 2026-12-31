@@ -570,7 +570,7 @@ export default function Home() {
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#8e9bae]">
               Share your vision in plain language and answer quick questions —
-              no jargon, no surprises, no login needed.
+              no jargon, no surprises.
             </p>
 
             <div className="mt-6 flex items-center justify-between border-t border-[#2e3b4e]/60 pt-4">
@@ -583,11 +583,14 @@ export default function Home() {
             </div>
           </button>
 
-          <InstantBriefDemo />
-
           <p className="col-span-12 mt-2 text-sm text-[#8e9bae]">
             You can switch roles anytime inside the navigation bar.
           </p>
+        </div>
+
+        {/* Below-the-fold sandbox (not visible on initial 100vh portal screen) */}
+        <div className="relative z-10 mx-auto mt-[42vh] w-full max-w-5xl pb-16">
+          <InstantBriefDemo />
         </div>
       </div>
     );

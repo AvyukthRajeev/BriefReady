@@ -204,10 +204,10 @@ export function InstantBriefDemo() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-[#f4f6f9] sm:text-xl">
-              Instant Brief Review (No Login Required)
+              Interactive Brief Sandbox
             </h2>
             <p className="mt-1 text-xs text-[#8e9bae]">
-              Load a verified sample instantly or paste any client message to generate a Proof-or-Ask brief.
+              Preview a verified sample or paste any client message to generate a Proof-or-Ask brief.
             </p>
           </div>
           <a
@@ -225,7 +225,7 @@ export function InstantBriefDemo() {
           data-testid="how-to-test-panel"
           className="mt-4 rounded-2xl border border-[#3d0b63] bg-[#120324]/75 p-4 text-xs text-[#8e9bae]"
         >
-          <p className="font-semibold text-[#d4ff00]">How to test this app:</p>
+          <p className="font-semibold text-[#d4ff00]">Quick Walkthrough:</p>
           <ol className="mt-1.5 list-inside list-decimal space-y-1">
             <li>Click a sample button below to inspect pre-computed, verifier-checked output with zero API wait.</li>
             <li>Or edit/paste any request and click <strong className="text-[#f4f6f9]">Generate Brief</strong> to test live Gemini extraction.</li>
