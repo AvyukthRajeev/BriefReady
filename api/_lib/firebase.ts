@@ -63,6 +63,7 @@ export async function createSession(ownerUid = ''): Promise<CreatedSessionTokens
   const session = {
     id,
     ownerUid,
+    stage: 'intake',
     createdAt: now,
     updatedAt: now,
     status: 'draft',
@@ -78,7 +79,7 @@ export async function createSession(ownerUid = ''): Promise<CreatedSessionTokens
   const tokenEntries: Array<{ token: string; role: SessionRole }> = [
     { token: intakeToken, role: 'intake' as SessionRole },
     { token: progressToken, role: 'progress' as SessionRole },
-    { token: freelancerToken, role: 'freelancer' as SessionRole },
+    { token: freelancerToken, role: 'workspace' as SessionRole },
   ];
 
   for (const entry of tokenEntries) {

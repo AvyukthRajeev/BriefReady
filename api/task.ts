@@ -28,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!result) {
       return res.status(403).json({ error: 'Forbidden: invalid session token' });
     }
-    if (String(result.role) !== 'freelancer') {
+    if (String(result.role) !== 'workspace' && String(result.role) !== 'freelancer') {
       return res.status(403).json({ error: 'Forbidden: only freelancer can manage tasks' });
     }
     if (!assertOwner(result.session, uid, res)) return;
