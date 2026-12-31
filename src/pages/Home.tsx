@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
+import { CursorSpotlight } from '../components/CursorSpotlight.tsx';
 import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { Reveal } from '../components/Reveal.tsx';
 import { Scroll3DModels } from '../components/Scroll3DModels.tsx';
@@ -421,6 +422,7 @@ export default function Home() {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-12 text-slate-100">
         <Starfield />
+        <CursorSpotlight />
 
         {/* Ambient cosmic nebula orbs & orbital rings */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
