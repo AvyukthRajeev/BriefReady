@@ -839,7 +839,13 @@ export default function Workspace() {
                   <section className="lg:col-span-8">
                     <div className="grid gap-4 md:grid-cols-3">
                       {COLUMN_CONFIG.map((col) => {
-                        const items = filteredRequirements.filter((req) => req.status === col.status);
+                        const items = filteredRequirements.filter((req) =>
+                          col.status === 'UNCLEAR'
+                            ? req.status === 'UNCLEAR' ||
+                              req.status === 'CLARIFIED_PENDING_REVIEW' ||
+                              req.status === 'UNVERIFIED'
+                            : req.status === col.status,
+                        );
                         return (
                           <div
                             key={col.status}
@@ -875,7 +881,13 @@ export default function Workspace() {
                                       }`}
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <CategoryTag category={req.category} />
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <CategoryTag category={req.category} />
+                                          {(req.status === 'CLARIFIED_PENDING_REVIEW' ||
+                                            req.aiFallback) && (
+                                            <StatusBadge status={req.status} />
+                                          )}
+                                        </div>
                                         {!isEditing && !frozen && (
                                           <button
                                             type="button"
@@ -910,6 +922,9 @@ export default function Workspace() {
                                             className="w-full rounded-lg border border-white/15 bg-[#09070e] px-2 py-1.5 text-xs text-white focus:border-[#64e9f5]/60 focus:outline-none"
                                           >
                                             <option value="CONFIRMED">Confirmed</option>
+                                            <option value="CLARIFIED_PENDING_REVIEW">
+                                              Clarified – needs review
+                                            </option>
                                             <option value="UNCLEAR">Unclear</option>
                                             <option value="MISSING">Missing</option>
                                           </select>
@@ -939,11 +954,32 @@ export default function Workspace() {
                                           <p className="mt-2 text-xs leading-relaxed text-[#f5f5f7]">
                                             {req.value}
                                           </p>
-                                          {req.exactQuote && (
+                                          {req.contradictions && req.contradictions.length >= 2 ? (
+                                            <div className="mt-2.5 rounded-lg border border-amber-400/35 bg-amber-500/10 p-2">
+                                              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                                                Contradiction — both quotes kept
+                                              </p>
+                                              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                                {req.contradictions.map((entry, idx) => (
+                                                  <div
+                                                    key={`${entry.messageId}-${idx}`}
+                                                    className="rounded-md border border-white/10 bg-[#040206]/70 p-2"
+                                                  >
+                                                    <p className="text-[10px] font-mono text-amber-200/80">
+                                                      msg: {entry.messageId}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[11px] italic text-[#f5f5f7]">
+                                                      &ldquo;{entry.exactQuote}&rdquo;
+                                                    </p>
+                                                  </div>
+                                                ))}
+                                              </div>
+                                            </div>
+                                          ) : req.exactQuote ? (
                                             <p className="mt-2 border-l-2 border-[#a855f7]/50 pl-2 text-[11px] italic text-[#a5a0ae]">
                                               &ldquo;{req.exactQuote}&rdquo;
                                             </p>
-                                          )}
+                                          ) : null}
                                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                                             <StatusBadge status={req.status} />
                                             {req.clarificationQuestion && req.status !== 'CONFIRMED' && (

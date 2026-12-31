@@ -5,7 +5,7 @@ import type { Message, Session } from '../shared/types.ts';
 import { getSessionByToken, saveSession } from './_lib/firebase.js';
 import { analyseMessages } from './_lib/gemini.js';
 import { AnalyseRequestSchema } from './_lib/schema.js';
-import { verifyRequirements } from './_lib/verify.js';
+import { mergeContradictions, verifyRequirements } from './_lib/verify.js';
 
 function parseRequestBody(body: unknown): unknown {
   if (typeof body === 'string') {
@@ -56,9 +56,13 @@ export default async function handler(
       updatedMessages,
       lookup.session.requirements,
     );
-    const updatedRequirements = verifyRequirements(
+    const verifiedRequirements = verifyRequirements(
       analysedRequirements,
       updatedMessages,
+    );
+    const updatedRequirements = mergeContradictions(
+      lookup.session.requirements,
+      verifiedRequirements,
     );
 
     const updatedSession: Session = {
