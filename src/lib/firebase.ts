@@ -1,10 +1,12 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
+  GithubAuthProvider,
   GoogleAuthProvider,
+  OAuthProvider,
   signInWithPopup,
-  signOut,
-  type User,
+  type Auth,
+  type UserCredential,
 } from 'firebase/auth';
 
 const firebaseConfig = {
@@ -14,24 +16,47 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const app = initializeApp(firebaseConfig);
+export const isFirebaseConfigured = Boolean(
+  firebaseConfig.apiKey &&
+    firebaseConfig.authDomain &&
+    firebaseConfig.projectId &&
+    firebaseConfig.appId,
+);
 
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
+let cachedApp: FirebaseApp | null = null;
+let cachedAuth: Auth | null = null;
 
-export async function signInWithGoogle(): Promise<User> {
-  const credential = await signInWithPopup(auth, googleProvider);
-  return credential.user;
-}
-
-export async function signOutUser(): Promise<void> {
-  await signOut(auth);
+function getFirebaseAuth(): Auth {
+  if (!isFirebaseConfigured) {
+    throw new Error(
+      'Firebase is not configured yet. Add VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, and VITE_FIREBASE_APP_ID to .env.local.',
+    );
+  }
+  if (!cachedApp) {
+    cachedApp = initializeApp(firebaseConfig);
+  }
+  if (!cachedAuth) {
+    cachedAuth = getAuth(cachedApp);
+  }
+  return cachedAuth;
 }
 
 export async function getIdToken(): Promise<string | null> {
-  const user = auth.currentUser;
-  if (!user) {
-    return null;
-  }
-  return user.getIdToken();
+  if (!isFirebaseConfigured || !cachedAuth?.currentUser) return null;
+  return cachedAuth.currentUser.getIdToken();
+}
+
+export async function signInWithGoogle(): Promise<UserCredential> {
+  const auth = getFirebaseAuth();
+  return signInWithPopup(auth, new GoogleAuthProvider());
+}
+
+export async function signInWithGithub(): Promise<UserCredential> {
+  const auth = getFirebaseAuth();
+  return signInWithPopup(auth, new GithubAuthProvider());
+}
+
+export async function signInWithApple(): Promise<UserCredential> {
+  const auth = getFirebaseAuth();
+  return signInWithPopup(auth, new OAuthProvider('apple.com'));
 }
