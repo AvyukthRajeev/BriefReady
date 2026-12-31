@@ -9,7 +9,7 @@ import { exceedsMaxInput, MAX_INPUT_CHARS } from './_lib/sanitize.js';
 import { AnalyseRequestSchema } from './_lib/schema.js';
 import { mergeContradictions, verifyRequirements } from './_lib/verify.js';
 
-const DEMO_RATE_LIMIT_MAX = 5;
+const DEMO_RATE_LIMIT_MAX = 20;
 const DEMO_RATE_WINDOW_MS = 10 * 60_000;
 const demoIpHits = new Map<string, { count: number; resetAt: number }>();
 
@@ -85,7 +85,7 @@ export default async function handler(
       );
       if (!rl.allowed || !allowDemoIp(ip)) {
         res.status(429).json({
-          error: `Demo AI rate limit reached (max 5 analyses per 10 minutes). Resets at ${rl.resetAt}.`,
+          error: `Demo AI rate limit reached (max ${DEMO_RATE_LIMIT_MAX} analyses per 10 minutes). Please retry at ${new Date(rl.resetAt).toLocaleTimeString()}.`,
           resetAt: rl.resetAt,
         });
         return;

@@ -471,7 +471,7 @@ export default function Home() {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(18,3,36,0.78)_100%)]" />
         </div>
 
-        {/* Main portal: 12-column grid, 3-size type scale, Acid Lime focal accent */}
+        {/* Paste Box FIRST on / (no login or client step needed) */}
         <div className="relative z-10 mx-auto grid w-full max-w-5xl grid-cols-12 gap-6 text-center">
           <div className="col-span-12">
             <div className="inline-flex items-center gap-2.5 rounded-full border border-[#d4ff00]/35 bg-[#1f083b]/85 px-4 py-1.5 text-sm font-medium tracking-wide text-[#d4ff00] backdrop-blur-md">
@@ -483,26 +483,21 @@ export default function Home() {
               BriefReady · AI Scope Gatekeeper
             </div>
 
-            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-[#f4f6f9] sm:text-6xl">
-              <StaggerLetters text="Enter as a " baseDelay={0} />
+            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-[#f4f6f9] sm:text-5xl">
+              <StaggerLetters text="Stop guessing. " baseDelay={0} />
               <StaggerLetters
-                text="Freelancer"
+                text="Verify every brief."
                 baseDelay={180}
-                className="text-[#f4f6f9]"
-              />
-              <br className="hidden sm:block" />
-              <StaggerLetters text=" or a " baseDelay={360} />
-              <StaggerLetters
-                text="Client"
-                baseDelay={460}
                 className="text-[#d4ff00]"
               />
-              <StaggerLetters text="?" baseDelay={560} />
             </h1>
+          </div>
 
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#8e9bae]">
-              Pick your portal. BriefReady adapts the entire workflow, proof checks,
-              and live workspace around your role.
+          <InstantBriefDemo />
+
+          <div className="col-span-12 mt-4">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#8e9bae]">
+              Or enter a full role workspace
             </p>
           </div>
 
@@ -586,11 +581,6 @@ export default function Home() {
           <p className="col-span-12 mt-2 text-sm text-[#8e9bae]">
             You can switch roles anytime inside the navigation bar.
           </p>
-        </div>
-
-        {/* Below-the-fold sandbox (not visible on initial 100vh portal screen) */}
-        <div className="relative z-10 mx-auto mt-[42vh] w-full max-w-5xl pb-16">
-          <InstantBriefDemo />
         </div>
       </div>
     );
