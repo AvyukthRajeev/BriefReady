@@ -909,7 +909,7 @@ export default function ClientChat() {
 
       {/* Full-Screen "Put a Request" AI Tab */}
       {requestOpen && activeThread && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-[#120324]/95 backdrop-blur-2xl">
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#120324]/55 backdrop-blur-md">
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-8">
             <div>
               <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-300">

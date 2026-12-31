@@ -42,9 +42,15 @@ EXTRACTION RULES:
 - CONTRADICTION RULE (CRITICAL): NEVER silently overwrite an earlier requirement with a newer conflicting statement (e.g. message 1 says "5 pages", message 2 says "make it 8 pages"). When messages contradict each other on the same requirement, preserve BOTH statements in "contradictions" with their messageId and exactQuote, set status to "UNCLEAR" (NEVER "CONFIRMED"), and write a clarificationQuestion naming both quotes.
 - ORIGINAL LANGUAGE RULE: "exactQuote" MUST stay in the client's original language (including Hindi/Devanagari, Kannada, or any other script) and MUST NEVER be translated.
 - Do NOT drop previously tracked requirements unless they were merged/superseded; preserve their id and deferred flag.
-- Use status "CONFIRMED" only when the requirement is clearly and concretely specified in the messages and backed by an exactQuote.
-- Use status "UNCLEAR" when a requirement is mentioned (with an exactQuote) but ambiguous, incomplete, or a vague Round 2 reply (e.g. "I'll send a nice logo soon", "something modern", "soon", "maybe later"), and provide a specific clarificationQuestion. Never mark vague or non-committal replies as "CONFIRMED".
-- Use status "MISSING" only when a requirement is explicitly noted as missing/undecided or was previously MISSING and remains unanswered; set sourceMessageId to null and exactQuote to null.
+- Use status "CONFIRMED" only when the requirement is clearly and concretely specified in the messages and backed by an exactQuote (never for vague style adjectives or unspecific timelines).
+- Use status "UNCLEAR" when a requirement is mentioned (with an exactQuote) but ambiguous, incomplete, or uses subjective words:
+  * Design/style words like "modern", "clean", "minimal", "sleek", "nice", "professional", "luxury", "simple" WITHOUT exact brand colors, typography, or reference links MUST be "UNCLEAR" (never "CONFIRMED"), asking for specific colors/references.
+  * Timelines like "ASAP", "soon", "very quickly", "next month" without a specific date MUST be "UNCLEAR", asking for an exact target date.
+  * Non-committal Round 2 replies ("I'll send a nice logo soon", "maybe later", "not sure", "depends") MUST be "UNCLEAR".
+- Use status "MISSING" (with sourceMessageId: null and exactQuote: null) when a requirement is explicitly noted as missing/undecided, OR when a new project request omits critical scope decisions needed to build it:
+  * Missing specific pages or app screens (when no concrete list of pages/screens is given).
+  * Missing platform/technical specifics (e.g., web vs iOS/Android, login/payments/notifications if relevant to the request).
+  * Missing content/branding assets (copy, logo, photos) or acceptance criteria when omitted.
 - If the messages contain only casual greetings or chitchat with no project requirements (and <previous_requirements> is empty), return [].`;
 
 export function buildAnalysisPrompt(

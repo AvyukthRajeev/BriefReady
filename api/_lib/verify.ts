@@ -185,6 +185,29 @@ export function verifyRequirements(
       };
     }
 
+    // Deterministic vague-design guard: subjective style words without concrete colors/references are UNCLEAR.
+    const matchedOriginal = sourceMessage.text.slice(match.start, match.end);
+    if (
+      req.status === 'CONFIRMED' &&
+      req.category === 'design' &&
+      /\b(modern|clean|minimal|sleek|nice|cool|simple|professional|luxury|beautiful|attractive)\b/i.test(
+        matchedOriginal,
+      ) &&
+      !/#[0-9a-f]{3,6}\b|https?:\/\/|\b(figma|font|palette|hex|rgb)\b/i.test(
+        matchedOriginal,
+      )
+    ) {
+      return {
+        ...req,
+        status: 'UNCLEAR',
+        quoteStart: match.start,
+        quoteEnd: match.end,
+        clarificationQuestion:
+          req.clarificationQuestion ??
+          `You asked for "${matchedOriginal}" — do you have specific brand colors, fonts, or 1–2 reference examples?`,
+      };
+    }
+
     return {
       ...req,
       quoteStart: match.start,
