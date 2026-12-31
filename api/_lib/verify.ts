@@ -3,7 +3,7 @@ import { isPromptInjectionAttempt } from './sanitize.js';
 import type { ScopeDiffItem, ScopeDiffResult } from './schema.js';
 
 const NEGATION_RE =
-  /\b(?:not|no|don't|dont|without|never|instead of|nahi|nahin|mat|bina)\b/i;
+  /\b(?:not|no|don't|dont|without|never|instead of|skip|nahi|nahin|mat|bina)\b/i;
 const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
 
 const NUMBER_WORDS: Record<string, string> = {
