@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { Message, Requirement } from '../shared/types.ts';
 import { analyseMessages } from '../api/_lib/gemini.ts';
+import { GEMINI_MODEL } from '../api/_lib/models.ts';
 import {
   AnalyseRequestSchema,
   parseRequirementsJson,
@@ -244,35 +247,76 @@ function evaluateLiveCase(tc: TestCase, output: Requirement[]): string[] {
   return failures;
 }
 
-async function runLiveGeminiTests(): Promise<void> {
+interface LiveCaseMetric {
+  id: string;
+  passed: boolean;
+  details: string;
+  unsupportedConfirmations: number;
+  validQuoteLinks: number;
+  checkedQuoteLinks: number;
+  isInjection: boolean;
+}
+
+const liveCaseMetrics: LiveCaseMetric[] = [];
+
+async function runLiveGeminiTests(): Promise<'completed' | 'not run'> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'your_gemini_api_key_here') {
     results.push({
       name: 'live:gemini-api-key-check',
       passed: false,
       details:
-        'GEMINI_API_KEY is missing or still set to placeholder; cannot run 10 live Gemini test messages.',
+        'GEMINI_API_KEY is missing or still set to placeholder; live Gemini evaluation not run.',
     });
-    return;
+    return 'not run';
   }
 
   for (const tc of FICTIONAL_TEST_CASES) {
+    const isInjection =
+      tc.id.includes('injection') ||
+      tc.id.includes('adversarial') ||
+      Boolean(tc.expected.mustNotContain?.length);
     try {
       const output = await analyseMessages(tc.messages, tc.previous);
       const failures = evaluateLiveCase(tc, output);
-      if (failures.length === 0) {
-        results.push({
-          name: `live:${tc.id}`,
-          passed: true,
-          details: `${output.length} requirement(s) returned`,
-        });
-      } else {
-        results.push({
-          name: `live:${tc.id}`,
-          passed: false,
-          details: failures.join(' | '),
-        });
+
+      let unsupported = 0;
+      let validQuotes = 0;
+      let checkedQuotes = 0;
+      for (const req of output) {
+        if (req.status === 'CONFIRMED') {
+          checkedQuotes += 1;
+          const src = tc.messages.find((m) => m.id === req.sourceMessageId && m.from === 'client');
+          const hasValidQuote =
+            Boolean(src && req.exactQuote) &&
+            src!.text.toLowerCase().includes(req.exactQuote!.toLowerCase());
+          if (hasValidQuote) {
+            validQuotes += 1;
+          } else {
+            unsupported += 1;
+          }
+        }
       }
+
+      const passed = failures.length === 0;
+      const details = passed
+        ? `${output.length} requirement(s) returned`
+        : failures.join(' | ');
+
+      results.push({
+        name: `live:${tc.id}`,
+        passed,
+        details,
+      });
+      liveCaseMetrics.push({
+        id: tc.id,
+        passed,
+        details,
+        unsupportedConfirmations: unsupported,
+        validQuoteLinks: validQuotes,
+        checkedQuoteLinks: checkedQuotes,
+        isInjection,
+      });
     } catch (err) {
       const details = err instanceof Error ? err.message : String(err);
       results.push({
@@ -280,13 +324,61 @@ async function runLiveGeminiTests(): Promise<void> {
         passed: false,
         details: `Error: ${details}`,
       });
+      liveCaseMetrics.push({
+        id: tc.id,
+        passed: false,
+        details: `Error: ${details}`,
+        unsupportedConfirmations: 0,
+        validQuoteLinks: 0,
+        checkedQuoteLinks: 0,
+        isInjection,
+      });
     }
   }
+  return 'completed';
 }
 
 async function main(): Promise<void> {
   await runUnitTests();
-  await runLiveGeminiTests();
+  const liveStatus = await runLiveGeminiTests();
+
+  const totalUnsupported = liveCaseMetrics.reduce((s, c) => s + c.unsupportedConfirmations, 0);
+  const totalValidQuotes = liveCaseMetrics.reduce((s, c) => s + c.validQuoteLinks, 0);
+  const totalCheckedQuotes = liveCaseMetrics.reduce((s, c) => s + c.checkedQuoteLinks, 0);
+  const injectionCases = liveCaseMetrics.filter((c) => c.isInjection);
+  const injectionBlocked = injectionCases.filter((c) => c.passed).length;
+
+  const evalReport = {
+    status: liveStatus,
+    runDate: new Date().toISOString(),
+    modelName: GEMINI_MODEL,
+    totalCases: liveStatus === 'completed' ? liveCaseMetrics.length : 0,
+    unsupportedConfirmations: liveStatus === 'completed' ? totalUnsupported : 'not run',
+    quoteLinkValidity:
+      liveStatus === 'completed'
+        ? {
+            valid: totalValidQuotes,
+            checked: totalCheckedQuotes,
+            rate:
+              totalCheckedQuotes > 0
+                ? Number((totalValidQuotes / totalCheckedQuotes).toFixed(4))
+                : 1,
+          }
+        : 'not run',
+    injectionAttemptsBlocked:
+      liveStatus === 'completed'
+        ? `${injectionBlocked}/${injectionCases.length}`
+        : 'not run',
+    cases: liveCaseMetrics.map(({ id, passed, details }) => ({
+      id,
+      passed,
+      details,
+    })),
+  };
+
+  const outPath = path.resolve(process.cwd(), 'docs', 'eval-results.json');
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, JSON.stringify(evalReport, null, 2), 'utf8');
 
   let passedCount = 0;
   let failedCount = 0;
@@ -299,7 +391,8 @@ async function main(): Promise<void> {
     console.log(`[${label}] ${r.name} — ${r.details}`);
   }
 
-  console.log(`\nSummary: ${passedCount} passed, ${failedCount} failed (${results.length} total)`);
+  console.log(`\nWrote evaluation JSON to ${outPath}`);
+  console.log(`Summary: ${passedCount} passed, ${failedCount} failed (${results.length} total)`);
   if (failedCount > 0) {
     process.exitCode = 1;
   }
