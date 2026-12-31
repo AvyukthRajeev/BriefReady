@@ -101,11 +101,13 @@ function makeDemoFreelancerThread(): FreelancerThread {
 function loadThreads(): FreelancerThread[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw) return [makeDemoFreelancerThread()];
     const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as FreelancerThread[]) : [];
+    return Array.isArray(parsed) && parsed.length > 0
+      ? (parsed as FreelancerThread[])
+      : [makeDemoFreelancerThread()];
   } catch {
-    return [];
+    return [makeDemoFreelancerThread()];
   }
 }
 
@@ -253,6 +255,7 @@ export default function ClientChat() {
   const [requestText, setRequestText] = useState('');
   const [requestError, setRequestError] = useState<string | null>(null);
   const [analysing, setAnalysing] = useState(false);
+  const [aiModeLabel, setAiModeLabel] = useState<'live' | 'fallback' | null>(null);
   const [analysedReqs, setAnalysedReqs] = useState<Requirement[] | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
@@ -408,6 +411,7 @@ export default function ClientChat() {
     }
     setRequestError(null);
     setAnalysing(true);
+    setAiModeLabel(null);
     try {
       const res = await fetch('/api/analyse', {
         method: 'POST',
@@ -417,9 +421,11 @@ export default function ClientChat() {
       if (res.ok) {
         const data = (await res.json()) as {
           session?: { requirements?: Requirement[] };
+          liveAi?: boolean;
         };
-        if (data.session?.requirements && data.session.requirements.length > 0) {
+        if (data.session?.requirements) {
           setAnalysedReqs(data.session.requirements);
+          setAiModeLabel('live');
           setAnalysing(false);
           return;
         }
@@ -428,6 +434,7 @@ export default function ClientChat() {
       // Fallback below keeps demo/offline smooth
     }
     setAnalysedReqs(fallbackAnalyse(cleaned));
+    setAiModeLabel('fallback');
     setAnalysing(false);
   }
 
@@ -950,6 +957,18 @@ export default function ClientChat() {
             {/* Step 2: Review Clear / Unclear / Missing + Answer Questions */}
             {analysedReqs && (
               <div className="space-y-5">
+                {aiModeLabel && (
+                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-[11px]">
+                    <span className={aiModeLabel === 'live' ? 'font-semibold text-emerald-300' : 'font-semibold text-amber-300'}>
+                      {aiModeLabel === 'live'
+                        ? 'Live Gemini AI · Proof-or-Ask Verified'
+                        : 'Offline / Demo Fallback (live AI unreachable)'}
+                    </span>
+                    <span className="text-slate-400">
+                      3-Column Classification
+                    </span>
+                  </div>
+                )}
                 <div className="grid gap-4 md:grid-cols-3">
                   {(['CONFIRMED', 'UNCLEAR', 'MISSING'] as const).map((status) => {
                     const items = analysedReqs.filter((r) => r.status === status);

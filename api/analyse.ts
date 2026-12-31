@@ -8,6 +8,22 @@ import { exceedsMaxInput, MAX_INPUT_CHARS } from './_lib/sanitize.js';
 import { AnalyseRequestSchema } from './_lib/schema.js';
 import { mergeContradictions, verifyRequirements } from './_lib/verify.js';
 
+const DEMO_RATE_LIMIT_MAX = 10;
+const DEMO_RATE_WINDOW_MS = 60_000;
+const demoIpHits = new Map<string, { count: number; resetAt: number }>();
+
+function allowDemoIp(ip: string): boolean {
+  const now = Date.now();
+  const entry = demoIpHits.get(ip);
+  if (!entry || now > entry.resetAt) {
+    demoIpHits.set(ip, { count: 1, resetAt: now + DEMO_RATE_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= DEMO_RATE_LIMIT_MAX) return false;
+  entry.count += 1;
+  return true;
+}
+
 function parseRequestBody(body: unknown): unknown {
   if (typeof body === 'string') {
     try {
@@ -54,6 +70,42 @@ export default async function handler(
   const { token, text } = parsedBody.data;
 
   try {
+    // Allow live Gemini API testing on demo tokens (rate-limited, stateless, no Firestore write)
+    if (token === 'demo-intake' || token === 'demo-workspace') {
+      const forwarded = req.headers?.['x-forwarded-for'];
+      const ip =
+        (typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : null) ||
+        req.socket?.remoteAddress ||
+        'unknown';
+      if (!allowDemoIp(ip)) {
+        res.status(429).json({
+          error: 'Demo AI rate limit reached (max 10 analyses per minute). Please wait a moment.',
+        });
+        return;
+      }
+
+      const demoMessage: Message = {
+        id: randomUUID(),
+        from: 'client',
+        text,
+      };
+      const messages = [demoMessage];
+      const analysed = await analyseMessages(messages, []);
+      const verified = verifyRequirements(analysed, messages);
+      const demoSession: Session = {
+        id: token,
+        ownerUid: 'demo',
+        stage: 'intake',
+        messages,
+        requirements: verified,
+        tasks: [],
+      };
+      res.status(200).json({ session: demoSession, liveAi: true } as AnalyseResponse & {
+        liveAi: boolean;
+      });
+      return;
+    }
+
     const lookup = await getSessionByToken(token);
     if (!lookup) {
       res.status(404).json({ error: 'Session not found' });
