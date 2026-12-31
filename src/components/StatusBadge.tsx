@@ -3,28 +3,28 @@ import type { RequirementCategory, Status } from '../../shared/types.ts';
 const STATUS_STYLES: Record<Status, { label: string; dot: string; className: string }> = {
   CONFIRMED: {
     label: 'Confirmed',
-    dot: 'bg-[#81b29a]',
-    className: 'bg-[#81b29a]/12 text-[#b8d8c8] border-[#81b29a]/35',
+    dot: 'bg-[#38e1f5] shadow-[0_0_8px_rgba(56,225,245,0.9)]',
+    className: 'bg-[#38e1f5]/15 text-[#38e1f5] border-[#38e1f5]/45',
   },
   UNCLEAR: {
     label: 'Unclear',
-    dot: 'bg-[#d4a373]',
-    className: 'bg-[#d4a373]/12 text-[#e8c6a3] border-[#d4a373]/35',
+    dot: 'bg-[#a855f7] shadow-[0_0_8px_rgba(168,85,247,0.9)]',
+    className: 'bg-[#a855f7]/15 text-[#d8b4fe] border-[#a855f7]/45',
   },
   MISSING: {
     label: 'Missing',
-    dot: 'bg-[#e07a5f]',
-    className: 'bg-[#e07a5f]/12 text-[#f2a692] border-[#e07a5f]/35',
+    dot: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.9)]',
+    className: 'bg-rose-500/15 text-rose-300 border-rose-400/45',
   },
   UNVERIFIED: {
     label: 'Unverified',
-    dot: 'bg-[#8f8a82]',
-    className: 'bg-white/[0.06] text-[#c8c3ba] border-white/15',
+    dot: 'bg-violet-400',
+    className: 'bg-violet-500/15 text-violet-200 border-violet-400/35',
   },
   CLARIFIED_PENDING_REVIEW: {
     label: 'Clarified – needs review',
-    dot: 'bg-[#d4a373]',
-    className: 'bg-[#d4a373]/14 text-[#f2efe9] border-[#d4a373]/40',
+    dot: 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]',
+    className: 'bg-sky-500/15 text-sky-200 border-sky-400/40',
   },
 };
 
@@ -51,7 +51,7 @@ export function StatusBadge({ status }: { status: Status }) {
 
 export function CategoryTag({ category }: { category: RequirementCategory }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-[#f2efe9]/10 bg-[#f2efe9]/[0.04] px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-[#b5b0a6]">
+    <span className="inline-flex items-center rounded-md border border-[#a855f7]/30 bg-[#7c3aed]/15 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-[#d4d0e0]">
       {CATEGORY_LABELS[category]}
     </span>
   );

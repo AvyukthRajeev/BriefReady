@@ -322,15 +322,15 @@ export function ClientDoubtBot({
   return (
     <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end">
       {open && (
-        <div className="glass-panel-premium mb-3 flex h-[440px] w-[330px] flex-col overflow-hidden rounded-2xl border border-[#f2efe9]/12 bg-[#0c0e0d]/95 shadow-2xl backdrop-blur-xl sm:w-[375px]">
-          <div className="flex items-center justify-between border-b border-[#f2efe9]/10 bg-black/30 px-4 py-3">
+        <div className="glass-panel-premium mb-3 flex h-[440px] w-[330px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#09070e]/95 shadow-2xl backdrop-blur-xl sm:w-[375px]">
+          <div className="flex items-center justify-between border-b border-white/10 bg-black/30 px-4 py-3">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#81b29a] shadow-[0_0_10px_rgba(129,178,154,0.85)]" />
+              <span className="h-2 w-2 rounded-full bg-[#64e9f5] shadow-[0_0_10px_rgba(100,233,245,0.9)]" />
               <div>
-                <p className="font-display text-xs font-bold text-[#f2efe9]">
+                <p className="font-display text-xs font-bold text-[#f5f5f7]">
                   BriefReady Help Assistant
                 </p>
-                <p className="text-[10px] text-[#8f8a82]">
+                <p className="text-[10px] text-[#a5a0ae]">
                   App guide · Briefs · Client &amp; Freelancer help
                 </p>
               </div>
@@ -362,10 +362,10 @@ export function ClientDoubtBot({
                 key={m.id}
                 className={`max-w-[88%] whitespace-pre-line rounded-xl px-3 py-2 leading-relaxed ${
                   m.sender === 'user'
-                    ? 'ml-auto border border-[#d4a373]/40 bg-[#d4a373]/20 text-[#f2efe9]'
+                    ? 'ml-auto border border-[#a855f7]/40 bg-[#7828c8]/30 text-[#f5f5f7]'
                     : m.tag === 'guardrail'
-                      ? 'border border-[#e07a5f]/35 bg-[#e07a5f]/12 text-[#f2efe9]'
-                      : 'border border-[#f2efe9]/10 bg-[#121513]/90 text-[#f2efe9]'
+                      ? 'border border-amber-400/30 bg-amber-500/10 text-amber-100'
+                      : 'border border-white/10 bg-[#09070e]/90 text-[#f5f5f7]'
                 }`}
               >
                 {m.text}
@@ -395,7 +395,7 @@ export function ClientDoubtBot({
                 type="button"
                 onClick={() => void sendQuestion(s)}
                 disabled={thinking}
-                className="shrink-0 rounded-full border border-[#f2efe9]/10 bg-[#f2efe9]/[0.04] px-2.5 py-1 text-[10px] font-medium text-[#d4a373] transition hover:border-[#d4a373]/45 hover:bg-[#d4a373]/10 disabled:opacity-50"
+                className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-[#64e9f5] transition hover:border-[#64e9f5]/40 hover:bg-[#64e9f5]/10 disabled:opacity-50"
               >
                 {s}
               </button>
@@ -412,7 +412,7 @@ export function ClientDoubtBot({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about BriefReady, clients, or briefs…"
-              className="flex-1 rounded-xl border border-[#f2efe9]/12 bg-[#0c0e0d]/85 px-3 py-1.5 text-xs text-[#f2efe9] placeholder:text-[#8f8a82] focus:border-[#d4a373]/60 focus:outline-none"
+              className="flex-1 rounded-xl border border-white/10 bg-[#040206]/80 px-3 py-1.5 text-xs text-[#f5f5f7] placeholder:text-[#716b7a] focus:border-[#64e9f5]/60 focus:outline-none"
             />
             <button
               type="submit"
@@ -430,7 +430,7 @@ export function ClientDoubtBot({
         onClick={() => setOpen((prev) => !prev)}
         className="btn-premium inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-white shadow-lg"
       >
-        <span className="h-2 w-2 rounded-full bg-[#81b29a]" />
+        <span className="h-2 w-2 rounded-full bg-[#64e9f5]" />
         {open ? 'Close Help' : 'Need Help?'}
       </button>
     </div>
