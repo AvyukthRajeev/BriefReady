@@ -108,6 +108,7 @@ export default function Proof() {
           </h1>
           <p className="mt-2 text-sm text-[#8e9bae]">
             Live metrics loaded directly from <code className="text-[#f4f6f9]">docs/eval-results.json</code>.
+            Note: unverified quotes are downgraded deterministically by code, so quote-link validity is not an accuracy score. Case labels are <strong>not yet human-reviewed</strong>.
           </p>
 
           {!hasRun ? (

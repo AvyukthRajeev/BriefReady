@@ -810,7 +810,7 @@ export default function Workspace() {
                             // Ignore storage error
                           }
                           setApprovalReceiptId(data.receipt.id);
-                          showToast('Brief v1 approved & SHA-256 receipt created');
+                          showToast('Tamper-evident Scope Receipt (SHA-256) created');
                         } catch {
                           setApprovalError('Network error while approving Brief v1.');
                         }

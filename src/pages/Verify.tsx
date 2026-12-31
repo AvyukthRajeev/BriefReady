@@ -27,6 +27,7 @@ export default function Verify() {
   const [loading, setLoading] = useState(true);
   const [receipt, setReceipt] = useState<ApprovalReceipt | null>(null);
   const [recomputedHash, setRecomputedHash] = useState<string | null>(null);
+  const [acceptedInfo, setAcceptedInfo] = useState<{ acceptedAt: string; hash: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -77,6 +78,12 @@ export default function Verify() {
               snapshot: data.snapshot,
             });
             setRecomputedHash(hash);
+            try {
+              const accRaw = localStorage.getItem(`briefready_receipt_accept_${data.id}`);
+              if (accRaw) setAcceptedInfo(JSON.parse(accRaw) as { acceptedAt: string; hash: string });
+            } catch {
+              // Ignore
+            }
             setLoading(false);
           }
           return;
@@ -111,7 +118,7 @@ export default function Verify() {
             BriefReady
           </Link>
           <span className="rounded-full border border-[#3d0b63] bg-[#1f083b] px-3 py-1 text-[11px] font-semibold text-[#8e9bae]">
-            Public Read-Only Receipt
+            Tamper-evident Scope Receipt (SHA-256)
           </span>
         </div>
       </header>
@@ -137,8 +144,11 @@ export default function Verify() {
                   Receipt ID: {receipt.id}
                 </p>
                 <h1 className="mt-1 text-2xl font-bold text-[#f4f6f9]">
-                  Brief v1 Integrity Check
+                  Tamper-evident Scope Receipt (SHA-256)
                 </h1>
+                <p className="mt-1 text-xs text-[#8e9bae]">
+                  It shows content changes, not who agreed.
+                </p>
               </div>
               <span
                 data-testid="verify-match-badge"
@@ -164,6 +174,39 @@ export default function Verify() {
               <div className="break-all">
                 <span className="text-[#8e9bae]">Recomputed SHA-256: </span>
                 <span className="font-mono text-[#f4f6f9]">{recomputedHash}</span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2e3b4e]/60 pt-2">
+                {acceptedInfo && acceptedInfo.hash === receipt.scopeHash ? (
+                  <span className="text-[#d4ff00]">
+                    Client acceptance recorded against hash at {acceptedInfo.acceptedAt}
+                  </span>
+                ) : (
+                  <span className="text-[#8e9bae]">Client acceptance not yet recorded</span>
+                )}
+                {matches && !acceptedInfo && (
+                  <button
+                    type="button"
+                    data-testid="record-client-acceptance-btn"
+                    onClick={() => {
+                      const entry = {
+                        acceptedAt: new Date().toISOString(),
+                        hash: receipt.scopeHash,
+                      };
+                      try {
+                        localStorage.setItem(
+                          `briefready_receipt_accept_${receipt.id}`,
+                          JSON.stringify(entry),
+                        );
+                      } catch {
+                        // Ignore
+                      }
+                      setAcceptedInfo(entry);
+                    }}
+                    className="btn-premium rounded-lg px-3 py-1.5 text-xs"
+                  >
+                    Accept Scope Receipt
+                  </button>
+                )}
               </div>
             </div>
 
