@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
 import { CursorSpotlight } from '../components/CursorSpotlight.tsx';
@@ -199,11 +199,37 @@ const ROLE_CONTENT: Record<
   },
 };
 
+function StaggerLetters({
+  text,
+  baseDelay = 0,
+  className = '',
+}: {
+  text: string;
+  baseDelay?: number;
+  className?: string;
+}) {
+  return (
+    <span className={className} aria-label={text}>
+      {text.split('').map((char, idx) => (
+        <span
+          key={`${char}-${idx}`}
+          aria-hidden="true"
+          style={{ animationDelay: `${baseDelay + idx * 18}ms` }}
+          className="animate-letter-reveal"
+        >
+          {char === ' ' ? '\u00A0' : char}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export default function Home() {
   const navigate = useNavigate();
 
   const [role, setRole] = useState<Role>('freelancer');
   const [roleChosen, setRoleChosen] = useState(false);
+  const [scrollRatio, setScrollRatio] = useState(0);
   const [beamTab, setBeamTab] = useState<'gatekeeper' | 'shield'>('gatekeeper');
   const [beamFocus, setBeamFocus] = useState<'pages' | 'asap' | 'missing'>('pages');
   const [clientTab, setClientTab] = useState<'question' | 'progress'>('question');
@@ -318,13 +344,23 @@ export default function Home() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    let raf = 0;
     function onScroll() {
       const scrollY = window.scrollY;
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       setNearBottom(maxScroll > 100 && scrollY >= maxScroll - 220);
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          setScrollRatio(maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0);
+        });
+      }
     }
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   function selectRole(nextRole: Role) {
@@ -422,140 +458,115 @@ export default function Home() {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(6,5,10,0.75)_100%)]" />
         </div>
 
-        {/* Main portal */}
-        <div className="relative z-10 w-full max-w-4xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-1.5 text-xs font-medium tracking-wide text-[#C49AFF] shadow-[0_0_24px_rgba(168,85,247,0.2)] backdrop-blur-md">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
-            BriefReady · AI Scope Gatekeeper
+        {/* Main portal: 12-column grid, 3-size type scale, 1 quiet Electric Cyan accent */}
+        <div className="relative z-10 mx-auto grid w-full max-w-5xl grid-cols-12 gap-6 text-center">
+          <div className="col-span-12">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#64E9F5]/25 bg-[#040206]/70 px-4 py-1.5 text-sm font-medium tracking-wide text-[#64E9F5] backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-[#64E9F5] shadow-[0_0_8px_#64E9F5]" />
+              BriefReady · AI Scope Gatekeeper
+            </div>
+
+            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-6xl">
+              <StaggerLetters text="Enter as a " baseDelay={0} />
+              <StaggerLetters
+                text="Freelancer"
+                baseDelay={180}
+                className="text-[#C49AFF]"
+              />
+              <br className="hidden sm:block" />
+              <StaggerLetters text=" or a " baseDelay={360} />
+              <StaggerLetters
+                text="Client"
+                baseDelay={460}
+                className="text-[#64E9F5]"
+              />
+              <StaggerLetters text="?" baseDelay={560} />
+            </h1>
+
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-300/90">
+              Pick your portal. BriefReady adapts the entire workflow, proof checks,
+              and live workspace around your role.
+            </p>
           </div>
 
-          <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-6xl">
-            Enter as a{' '}
-            <span className="bg-gradient-to-r from-[#C49AFF] via-[#A855F7] to-[#64E9F5] bg-clip-text text-transparent">
-              Freelancer
-            </span>
-            <br className="hidden sm:block" /> or a{' '}
-            <span className="bg-gradient-to-r from-[#64E9F5] via-[#9AFFF5] to-[#A855F7] bg-clip-text text-transparent">
-              Client
-            </span>
-            ?
-          </h1>
-
-          <p className="mx-auto mt-4 max-w-xl text-sm text-slate-300/90 sm:text-base">
-            Pick your portal. BriefReady adapts the entire workflow, proof checks,
-            and live workspace around your role.
-          </p>
-
-          <div className="mt-10 grid gap-6 sm:grid-cols-2">
-            {/* Freelancer Portal Card */}
-            <button
-              type="button"
-              onClick={() => {
-                selectRole('freelancer');
-                setRoleChosen(true);
-              }}
-              className="group relative rounded-3xl p-[1px] text-left transition duration-300 hover:-translate-y-2 focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/70"
-            >
-              <span className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-br from-[#A855F7]/65 via-[#3B0F6A]/35 to-[#64E9F5]/20 opacity-60 transition duration-300 group-hover:opacity-100 group-hover:shadow-[0_0_50px_rgba(168,85,247,0.35)]" />
-              <div className="relative flex h-full flex-col rounded-[23px] bg-[#0b0814]/90 p-7 backdrop-blur-2xl sm:p-8">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#A855F7]/30 bg-[#3B0F6A]/35 text-[#64E9F5] shadow-[0_0_24px_rgba(168,85,247,0.25)] transition duration-300 group-hover:scale-110">
-                    <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
-                    </svg>
-                  </div>
-                  <span className="rounded-full border border-[#A855F7]/30 bg-[#3B0F6A]/35 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-[#C49AFF]">
-                    Builder Mode
-                  </span>
-                </div>
-
-                <h2 className="mt-6 text-2xl font-bold tracking-tight text-white">
-                  I&apos;m a Freelancer
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                  Turn vague client messages into verified, editable briefs, linked
-                  deliverables, and locked scope.
-                </p>
-
-                <div className="mt-5 flex flex-wrap gap-2">
-                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
-                    Exact Quote Proof
-                  </span>
-                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
-                    Freeze Scope
-                  </span>
-                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
-                    Mind Map
-                  </span>
-                </div>
-
-                <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-4">
-                  <span className="text-sm font-semibold text-[#64E9F5]">
-                    Enter Freelancer Portal
-                  </span>
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#7828C8]/25 text-[#C49AFF] transition duration-300 group-hover:translate-x-1 group-hover:bg-[#A855F7] group-hover:text-white">
-                    →
-                  </span>
-                </div>
+          {/* Freelancer Portal Card (6 cols) */}
+          <button
+            type="button"
+            onClick={() => {
+              selectRole('freelancer');
+              setRoleChosen(true);
+            }}
+            className="group glass-card col-span-12 rounded-3xl p-7 text-left transition-all duration-200 hover:-translate-y-1.5 hover:border-[#64E9F5]/60 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/70 sm:col-span-6 sm:p-8"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#A855F7]/35 bg-[#3B0F6A]/45 text-[#64E9F5] transition-transform duration-200 group-hover:scale-105">
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+                </svg>
               </div>
-            </button>
+              <span className="rounded-full border border-[#A855F7]/30 bg-[#3B0F6A]/35 px-3 py-1 text-sm font-medium text-[#C49AFF]">
+                Builder Mode
+              </span>
+            </div>
 
-            {/* Client Portal Card */}
-            <button
-              type="button"
-              onClick={() => {
-                selectRole('client');
-                setRoleChosen(true);
-              }}
-              className="group relative rounded-3xl p-[1px] text-left transition duration-300 hover:-translate-y-2 focus:outline-none focus:ring-2 focus:ring-emerald-400/70"
-            >
-              <span className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-br from-emerald-400/60 via-cyan-400/20 to-white/10 opacity-60 transition duration-300 group-hover:opacity-100 group-hover:shadow-[0_0_50px_rgba(52,211,153,0.3)]" />
-              <div className="relative flex h-full flex-col rounded-[23px] bg-[#071112]/90 p-7 backdrop-blur-2xl sm:p-8">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.25)] transition duration-300 group-hover:scale-110">
-                    <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 14h5m-9 6l2.4-2.4A2 2 0 017.8 17H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12.2c0 .9 1.1 1.3 1.7.7z" />
-                    </svg>
-                  </div>
-                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-emerald-200">
-                    Guided Intake
-                  </span>
-                </div>
+            <h2 className="mt-6 text-lg font-bold tracking-tight text-white">
+              I&apos;m a Freelancer
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+              Turn vague client messages into verified, editable briefs, linked
+              deliverables, and locked scope.
+            </p>
 
-                <h2 className="mt-6 text-2xl font-bold tracking-tight text-white">
-                  I&apos;m a Client
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                  Share your vision in plain language and answer quick questions —
-                  no jargon, no surprises, no login needed.
-                </p>
+            <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
+              <span className="text-sm font-semibold text-[#64E9F5]">
+                Enter Freelancer Portal
+              </span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#3B0F6A]/50 text-[#64E9F5] transition-all duration-200 group-hover:translate-x-1.5 group-hover:bg-[#64E9F5] group-hover:text-[#040206]">
+                →
+              </span>
+            </div>
+          </button>
 
-                <div className="mt-5 flex flex-wrap gap-2">
-                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
-                    No Login Needed
-                  </span>
-                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
-                    AI Doubt Bot
-                  </span>
-                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-200">
-                    Live Progress
-                  </span>
-                </div>
-
-                <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-4">
-                  <span className="text-sm font-semibold text-emerald-300">
-                    Enter Client Portal
-                  </span>
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-200 transition duration-300 group-hover:translate-x-1 group-hover:bg-emerald-500 group-hover:text-white">
-                    →
-                  </span>
-                </div>
+          {/* Client Portal Card (6 cols) */}
+          <button
+            type="button"
+            onClick={() => {
+              selectRole('client');
+              setRoleChosen(true);
+            }}
+            className="group glass-card col-span-12 rounded-3xl p-7 text-left transition-all duration-200 hover:-translate-y-1.5 hover:border-[#64E9F5]/60 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#64E9F5]/70 sm:col-span-6 sm:p-8"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#64E9F5]/35 bg-[#64E9F5]/10 text-[#64E9F5] transition-transform duration-200 group-hover:scale-105">
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 14h5m-9 6l2.4-2.4A2 2 0 017.8 17H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12.2c0 .9 1.1 1.3 1.7.7z" />
+                </svg>
               </div>
-            </button>
-          </div>
+              <span className="rounded-full border border-[#64E9F5]/30 bg-[#64E9F5]/10 px-3 py-1 text-sm font-medium text-[#64E9F5]">
+                Guided Intake
+              </span>
+            </div>
 
-          <p className="mt-8 text-xs text-slate-400">
+            <h2 className="mt-6 text-lg font-bold tracking-tight text-white">
+              I&apos;m a Client
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+              Share your vision in plain language and answer quick questions —
+              no jargon, no surprises, no login needed.
+            </p>
+
+            <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
+              <span className="text-sm font-semibold text-[#64E9F5]">
+                Enter Client Portal
+              </span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#64E9F5]/15 text-[#64E9F5] transition-all duration-200 group-hover:translate-x-1.5 group-hover:bg-[#64E9F5] group-hover:text-[#040206]">
+                →
+              </span>
+            </div>
+          </button>
+
+          <p className="col-span-12 mt-2 text-sm text-slate-400">
             You can switch roles anytime inside the navigation bar.
           </p>
         </div>
@@ -564,7 +575,12 @@ export default function Home() {
   }
 
   return (
-    <div className="relative min-h-screen text-slate-100">
+    <div
+      className="relative min-h-screen text-slate-100 transition-colors duration-300"
+      style={{
+        backgroundImage: `radial-gradient(ellipse 60% 45% at 50% 10%, rgba(${Math.round(59 + scrollRatio * 41)}, ${Math.round(15 + scrollRatio * 218)}, ${Math.round(106 + scrollRatio * 139)}, 0.16), transparent 72%)`,
+      }}
+    >
       <Starfield />
       <Scroll3DModels />
 

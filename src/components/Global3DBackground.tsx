@@ -94,18 +94,66 @@ export function Global3DBackground() {
     cursorLight.position.set(0, 0, 6);
     scene.add(cursorLight);
 
+    // Procedural studio environment reflection so transparent glass catches crisp specular highlights
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x040206);
+    const stripGeo = new THREE.PlaneGeometry(16, 4);
+    const violetStrip = new THREE.Mesh(
+      stripGeo,
+      new THREE.MeshBasicMaterial({ color: 0xa855f7, side: THREE.DoubleSide }),
+    );
+    violetStrip.position.set(8, 7, -6);
+    violetStrip.lookAt(0, 0, 0);
+    const cyanStrip = new THREE.Mesh(
+      stripGeo,
+      new THREE.MeshBasicMaterial({ color: 0x62f1ee, side: THREE.DoubleSide }),
+    );
+    cyanStrip.position.set(-8, -6, 6);
+    cyanStrip.lookAt(0, 0, 0);
+    envScene.add(violetStrip, cyanStrip);
+    const envMapRT = pmrem.fromScene(envScene, 0.04);
+    scene.environment = envMapRT.texture;
+    pmrem.dispose();
+    stripGeo.dispose();
+
+    // Procedural subtle glass micro-facet texture
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = 128;
+    texCanvas.height = 128;
+    const tctx = texCanvas.getContext('2d');
+    if (tctx) {
+      const grad = tctx.createLinearGradient(0, 0, 128, 128);
+      grad.addColorStop(0, '#0a0a0a');
+      grad.addColorStop(0.5, '#2a2a2a');
+      grad.addColorStop(1, '#121212');
+      tctx.fillStyle = grad;
+      tctx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 180; i++) {
+        tctx.fillStyle = `rgba(255,255,255,${(i % 5) * 0.015})`;
+        tctx.fillRect((i * 37) % 128, (i * 53) % 128, 2, 16);
+      }
+    }
+    const glassTex = new THREE.CanvasTexture(texCanvas);
+    glassTex.wrapS = THREE.RepeatWrapping;
+    glassTex.wrapT = THREE.RepeatWrapping;
+
     // Reusable high-refraction realistic glass materials
     const violetGlass = new THREE.MeshPhysicalMaterial({
       color: 0x581c87,
       emissive: 0x2e1065,
-      emissiveIntensity: 0.5,
+      emissiveIntensity: 0.45,
       metalness: 0.08,
-      roughness: 0.04,
-      transmission: 0.9,
+      roughness: 0.06,
+      roughnessMap: glassTex,
+      bumpMap: glassTex,
+      bumpScale: 0.015,
+      transmission: 0.92,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.8,
       thickness: 2.2,
       ior: 1.52,
+      envMapIntensity: 1.6,
       reflectivity: 1.0,
       specularIntensity: 1.0,
       clearcoat: 1.0,
@@ -115,14 +163,18 @@ export function Global3DBackground() {
     const cyanGlass = new THREE.MeshPhysicalMaterial({
       color: 0x62f1ee,
       emissive: 0x0e4a58,
-      emissiveIntensity: 0.42,
-      metalness: 0.12,
-      roughness: 0.03,
-      transmission: 0.92,
+      emissiveIntensity: 0.38,
+      metalness: 0.1,
+      roughness: 0.05,
+      roughnessMap: glassTex,
+      bumpMap: glassTex,
+      bumpScale: 0.015,
+      transmission: 0.94,
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.72,
       thickness: 2.0,
       ior: 1.54,
+      envMapIntensity: 1.6,
       reflectivity: 1.0,
       specularIntensity: 1.0,
       clearcoat: 1.0,
@@ -274,8 +326,22 @@ export function Global3DBackground() {
       isVisible = !document.hidden;
     }
 
+    // Scroll-linked color morphing (Royal Amethyst -> Electric Cyan as user scrolls)
+    const colorAmethyst = new THREE.Color(0xc49aff);
+    const colorCyan = new THREE.Color(0x64e9f5);
+    let scrollTarget = 0;
+    let scrollSmooth = 0;
+    function onScroll() {
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      scrollTarget = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    }
+
     if (!isMobile && !prefersReducedMotion) {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('scroll', onScroll, { passive: true });
     }
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -289,10 +355,12 @@ export function Global3DBackground() {
 
       const t = clock.getElapsedTime();
       pointerSmooth.lerp(pointerTarget, 0.05);
+      scrollSmooth += (scrollTarget - scrollSmooth) * 0.06;
 
-      // Update virtual cursor light position
+      // Update virtual cursor light position & scroll-linked color shift
       cursorLight.position.x = pointerSmooth.x * 8;
       cursorLight.position.y = pointerSmooth.y * 5;
+      cursorLight.color.lerpColors(colorAmethyst, colorCyan, scrollSmooth);
 
       const intensity = intensityRef.current;
       renderer.domElement.style.opacity = String(intensity);
@@ -327,8 +395,8 @@ export function Global3DBackground() {
         item.mesh.position.x += (item.basePos.x + floatX + dx - item.mesh.position.x) * 0.06;
         item.mesh.position.y += (item.basePos.y + floatY + dy - item.mesh.position.y) * 0.06;
 
-        item.mesh.rotation.x = item.baseRot.x + t * item.rotSpeed.x * speedMult + tiltX;
-        item.mesh.rotation.y = item.baseRot.y + t * item.rotSpeed.y * speedMult + tiltY;
+        item.mesh.rotation.x = item.baseRot.x + t * item.rotSpeed.x * speedMult + tiltX + scrollSmooth * 0.35;
+        item.mesh.rotation.y = item.baseRot.y + t * item.rotSpeed.y * speedMult + tiltY + scrollSmooth * 0.5;
         item.mesh.rotation.z = item.baseRot.z + t * item.rotSpeed.z * speedMult;
       });
 
@@ -340,9 +408,12 @@ export function Global3DBackground() {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       renderer.dispose();
+      envMapRT.dispose();
+      glassTex.dispose();
       octGeo.dispose();
       icoGeo.dispose();
       tetraGeo.dispose();
