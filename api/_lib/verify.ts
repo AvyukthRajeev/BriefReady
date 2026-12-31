@@ -1,11 +1,119 @@
-import type { Message, Requirement } from '../../shared/types.ts';
+import type { ContradictionEntry, Message, Requirement } from '../../shared/types.ts';
 import type { ScopeDiffItem, ScopeDiffResult } from './schema.js';
 
+const NEGATION_RE = /\b(?:not|no|don't|without|never|instead of)\b/i;
+const WORD_CHAR_RE = /[a-z0-9]/i;
+
 /**
- * Verifies each requirement's exactQuote against its source message.
- * - MISSING requirements must have no quote (exactQuote and sourceMessageId set to null).
- * - Any other requirement whose exactQuote is missing or not found verbatim in its
- *   source message is marked UNVERIFIED.
+ * Normalises a string using NFKC, curly->straight quotes, lowercasing, and
+ * collapsed whitespace, while tracking each normalised character's original offset.
+ */
+function normalizeWithMap(input: string): { norm: string; map: number[] } {
+  const normChars: string[] = [];
+  const map: number[] = [];
+  let prevWasSpace = false;
+
+  for (let i = 0; i < input.length; i++) {
+    const nfkc = input[i].normalize('NFKC');
+    for (let j = 0; j < nfkc.length; j++) {
+      const ch = nfkc[j]
+        .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+        .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+        .toLowerCase();
+
+      if (/\s/.test(ch)) {
+        if (!prevWasSpace && normChars.length > 0) {
+          normChars.push(' ');
+          map.push(i);
+          prevWasSpace = true;
+        }
+        continue;
+      }
+
+      prevWasSpace = false;
+      for (let k = 0; k < ch.length; k++) {
+        normChars.push(ch[k]);
+        map.push(i);
+      }
+    }
+  }
+
+  while (normChars.length > 0 && normChars[normChars.length - 1] === ' ') {
+    normChars.pop();
+    map.pop();
+  }
+
+  return { norm: normChars.join(''), map };
+}
+
+function normalizeText(input: string): string {
+  return normalizeWithMap(input).norm;
+}
+
+function isQuoteTooWeak(quote: string): boolean {
+  const trimmed = quote.trim();
+  if (trimmed.length < 4) return true;
+  // Reject quotes that are purely numeric and/or punctuation/whitespace
+  const stripped = normalizeText(trimmed).replace(/[^a-z]/g, '');
+  return stripped.length === 0;
+}
+
+function findWordBoundaryMatch(
+  sourceText: string,
+  quote: string,
+): { start: number; end: number } | null {
+  const { norm: srcNorm, map: srcMap } = normalizeWithMap(sourceText);
+  const qNorm = normalizeText(quote);
+  if (!qNorm) return null;
+
+  let searchFrom = 0;
+  while (searchFrom <= srcNorm.length - qNorm.length) {
+    const idx = srcNorm.indexOf(qNorm, searchFrom);
+    if (idx === -1) return null;
+
+    const endIdx = idx + qNorm.length;
+    const beforeChar = idx > 0 ? srcNorm[idx - 1] : '';
+    const afterChar = endIdx < srcNorm.length ? srcNorm[endIdx] : '';
+
+    const startsWithWord = WORD_CHAR_RE.test(qNorm[0]);
+    const endsWithWord = WORD_CHAR_RE.test(qNorm[qNorm.length - 1]);
+
+    const leftOk = !startsWithWord || !WORD_CHAR_RE.test(beforeChar);
+    const rightOk = !endsWithWord || !WORD_CHAR_RE.test(afterChar);
+
+    if (leftOk && rightOk) {
+      return {
+        start: srcMap[idx],
+        end: srcMap[endIdx - 1] + 1,
+      };
+    }
+
+    searchFrom = idx + 1;
+  }
+
+  return null;
+}
+
+function hasNegationBefore(sourceText: string, quoteStart: number): boolean {
+  const lookbackStart = Math.max(0, quoteStart - 40);
+  const windowText = sourceText
+    .slice(lookbackStart, quoteStart)
+    .normalize('NFKC')
+    .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'");
+  return NEGATION_RE.test(windowText);
+}
+
+/**
+ * Verifies each requirement's exactQuote against its source client message:
+ * 1. Normalises whitespace, case, curly vs straight quotes, and Unicode (NFKC)
+ *    while preserving original character offsets (quoteStart, quoteEnd).
+ * 2. Rejects quotes shorter than 4 chars or purely numeric/punctuation; matches on word boundaries.
+ * 3. Rejects quotes from non-client messages (downgrades to UNVERIFIED).
+ * 4. Negation guard: if the 40 chars before quoteStart contain a negation phrase,
+ *    downgrades CONFIRMED to UNCLEAR with a clarificationQuestion.
+ * 5. If a quote appears in multiple client messages, sourceMessageId must be one of them.
+ * 6. If two requirements in the same category have different values, marks both
+ *    UNCLEAR and records a contradiction entry.
  */
 export function verifyRequirements(
   requirements: Requirement[],
@@ -16,40 +124,221 @@ export function verifyRequirements(
     messageById.set(msg.id, msg);
   }
 
-  return requirements.map((req) => {
+  const verified = requirements.map((req): Requirement => {
     if (req.status === 'MISSING') {
       return {
         ...req,
         sourceMessageId: null,
         exactQuote: null,
+        quoteStart: null,
+        quoteEnd: null,
       };
     }
 
-    const sourceMessage =
-      req.sourceMessageId !== null ? messageById.get(req.sourceMessageId) : undefined;
-
-    const hasExactQuote =
-      typeof req.exactQuote === 'string' &&
-      req.exactQuote.length > 0 &&
-      sourceMessage !== undefined &&
-      sourceMessage.text.includes(req.exactQuote);
-
-    if (!hasExactQuote) {
+    if (
+      typeof req.exactQuote !== 'string' ||
+      isQuoteTooWeak(req.exactQuote) ||
+      req.sourceMessageId === null
+    ) {
       return {
         ...req,
         status: 'UNVERIFIED',
+        quoteStart: null,
+        quoteEnd: null,
       };
     }
 
-    return { ...req };
+    const sourceMessage = messageById.get(req.sourceMessageId);
+    // Quote must come from a client message, never a freelancer message.
+    if (!sourceMessage || sourceMessage.from !== 'client') {
+      return {
+        ...req,
+        status: 'UNVERIFIED',
+        quoteStart: null,
+        quoteEnd: null,
+      };
+    }
+
+    // Check matching client messages (supports duplicate quotes across messages:
+    // sourceMessageId MUST be one of the client messages containing this quote).
+    const match = findWordBoundaryMatch(sourceMessage.text, req.exactQuote);
+    if (!match) {
+      return {
+        ...req,
+        status: 'UNVERIFIED',
+        quoteStart: null,
+        quoteEnd: null,
+      };
+    }
+
+    if (
+      req.status === 'CONFIRMED' &&
+      hasNegationBefore(sourceMessage.text, match.start)
+    ) {
+      return {
+        ...req,
+        status: 'UNCLEAR',
+        quoteStart: match.start,
+        quoteEnd: match.end,
+        clarificationQuestion:
+          req.clarificationQuestion ??
+          `You mentioned "${sourceMessage.text.slice(match.start, match.end)}" with a negation nearby — should this be included or excluded?`,
+      };
+    }
+
+    return {
+      ...req,
+      quoteStart: match.start,
+      quoteEnd: match.end,
+    };
+  });
+
+  // Rule 6: Detect contradictions among non-MISSING requirements in the same category.
+  const byCategory = new Map<string, number[]>();
+  verified.forEach((req, idx) => {
+    if (req.status === 'MISSING') return;
+    const list = byCategory.get(req.category) ?? [];
+    list.push(idx);
+    byCategory.set(req.category, list);
+  });
+
+  for (const [category, indices] of byCategory.entries()) {
+    if (indices.length < 2) continue;
+    const distinctValues = new Set(
+      indices.map((i) => normalizeText(verified[i].value)),
+    );
+    if (distinctValues.size <= 1) continue;
+
+    const allEntries: ContradictionEntry[] = [];
+    const seenKeys = new Set<string>();
+    for (const idx of indices) {
+      const r = verified[idx];
+      if (r.sourceMessageId && r.exactQuote) {
+        const key = `${r.sourceMessageId}:${normalizeText(r.exactQuote)}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          allEntries.push({
+            messageId: r.sourceMessageId,
+            exactQuote: r.exactQuote,
+            value: r.value,
+          });
+        }
+      }
+    }
+
+    for (const idx of indices) {
+      const current = verified[idx];
+      const others = indices
+        .filter((j) => j !== idx && normalizeText(verified[j].value) !== normalizeText(current.value))
+        .map((j) => `"${verified[j].value}"`);
+      const mergedEntries = mergeEntries(current.contradictions, allEntries);
+      const quoteList = mergedEntries.map((e) => `"${e.exactQuote}"`).join(' vs ');
+      verified[idx] = {
+        ...current,
+        status: 'UNCLEAR',
+        contradiction: `Conflicts in ${category} with ${others.join(', ')}`,
+        contradictions: mergedEntries.length >= 2 ? mergedEntries : undefined,
+        clarificationQuestion:
+          current.clarificationQuestion ??
+          `Conflicting ${category} requirements found (${quoteList || [current.value, ...others].join(' vs ')}) — which one should we follow?`,
+      };
+    }
+  }
+
+  return verified;
+}
+
+function mergeEntries(
+  existing: ContradictionEntry[] | undefined,
+  additions: ContradictionEntry[],
+): ContradictionEntry[] {
+  const result: ContradictionEntry[] = [];
+  const seen = new Set<string>();
+  for (const entry of [...(existing ?? []), ...additions]) {
+    const key = `${entry.messageId}:${normalizeText(entry.exactQuote)}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(entry);
+    }
+  }
+  return result;
+}
+
+/**
+ * Deterministic contradiction guard for /api/analyse:
+ * Never allow a newer requirement to silently overwrite an earlier conflicting statement
+ * for the same requirement ID or category. Keeps both quotes with their message IDs,
+ * forces status to UNCLEAR, and generates a clarification question naming both quotes.
+ */
+export function mergeContradictions(
+  previous: Requirement[],
+  incoming: Requirement[],
+): Requirement[] {
+  const prevById = new Map<string, Requirement>();
+  for (const prev of previous) {
+    prevById.set(prev.id, prev);
+  }
+
+  return incoming.map((curr) => {
+    const prev = prevById.get(curr.id);
+    if (!prev || prev.status === 'MISSING' || curr.status === 'MISSING') {
+      return curr;
+    }
+
+    const prevNormVal = normalizeText(prev.value);
+    const currNormVal = normalizeText(curr.value);
+    const sameQuote =
+      prev.exactQuote &&
+      curr.exactQuote &&
+      normalizeText(prev.exactQuote) === normalizeText(curr.exactQuote);
+
+    if (prevNormVal === currNormVal && (!prev.contradictions || prev.contradictions.length < 2)) {
+      return curr;
+    }
+
+    // If the quote or value actually changed between different messages, log BOTH quotes.
+    const changedFromPrev =
+      prevNormVal !== currNormVal &&
+      prev.sourceMessageId &&
+      prev.exactQuote &&
+      curr.sourceMessageId &&
+      curr.exactQuote &&
+      (!sameQuote || prev.sourceMessageId !== curr.sourceMessageId);
+
+    if (!changedFromPrev) {
+      return curr;
+    }
+
+    const entries = mergeEntries(prev.contradictions, [
+      {
+        messageId: prev.sourceMessageId!,
+        exactQuote: prev.exactQuote!,
+        value: prev.value,
+      },
+      ...(curr.contradictions ?? []),
+      {
+        messageId: curr.sourceMessageId!,
+        exactQuote: curr.exactQuote!,
+        value: curr.value,
+      },
+    ]);
+
+    const quotedList = entries.map((e) => `"${e.exactQuote}"`).join(' vs ');
+    return {
+      ...curr,
+      status: 'UNCLEAR',
+      contradiction: `Conflicting statements: ${quotedList}`,
+      contradictions: entries,
+      clarificationQuestion: `Earlier message said "${prev.exactQuote}" (${prev.value}), and a newer message said "${curr.exactQuote}" (${curr.value}). Which one should we follow?`,
+    };
   });
 }
 
 function verifyScopeDiffItem(item: ScopeDiffItem, sourceText: string): ScopeDiffItem {
   const verified =
     typeof item.exactQuote === 'string' &&
-    item.exactQuote.length > 0 &&
-    sourceText.includes(item.exactQuote);
+    !isQuoteTooWeak(item.exactQuote) &&
+    findWordBoundaryMatch(sourceText, item.exactQuote) !== null;
 
   return {
     ...item,

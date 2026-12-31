@@ -7,6 +7,12 @@ import { getSessionByToken, saveSession } from './_lib/firebase.js';
 import { analyseMessages } from './_lib/gemini.js';
 import { verifyRequirements } from './_lib/verify.js';
 
+const VAGUE_REPLY_RE = /\b(maybe|not sure|i think|depends|asap|soon)\b/i;
+
+export function isVagueReply(text: string): boolean {
+  return VAGUE_REPLY_RE.test(text);
+}
+
 const AnswerBodySchema = z.object({
   token: z.string().min(1),
   requirementId: z.string().min(1),
@@ -52,24 +58,51 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       };
       updatedMessages = [...session.messages, replyMessage];
 
+      const vague = isVagueReply(cleanedAnswer);
+
       try {
         const analysed = await analyseMessages(
           updatedMessages,
           session.requirements,
         );
-        updatedRequirements = verifyRequirements(analysed, updatedMessages);
+        const verified = verifyRequirements(analysed, updatedMessages);
+        // Proof or Ask: vague replies ("maybe", "not sure", "I think", "depends", "ASAP", "soon")
+        // must stay UNCLEAR even when AI is available.
+        updatedRequirements = vague
+          ? verified.map((r) =>
+              r.id === requirementId
+                ? {
+                    ...r,
+                    status: 'UNCLEAR',
+                    sourceMessageId: replyMessage.id,
+                    exactQuote: cleanedAnswer,
+                    clarificationQuestion:
+                      r.clarificationQuestion ??
+                      target?.clarificationQuestion ??
+                      'Could you provide a specific, unambiguous answer?',
+                    deferred: false,
+                  }
+                : r,
+            )
+          : verified;
       } catch {
-        // Fallback: keep existing requirements and record the client's exact answer verbatim
+        // Proof or Ask: on AI failure/timeout, never mark verbatim reply CONFIRMED.
+        // Mark CLARIFIED_PENDING_REVIEW (or UNCLEAR if vague) with aiFallback: true
+        // until the freelancer explicitly confirms via /api/requirement.
         updatedRequirements = session.requirements.map((r) =>
           r.id === requirementId
             ? {
                 ...r,
                 value: cleanedAnswer,
-                status: 'CONFIRMED',
+                status: vague ? 'UNCLEAR' : 'CLARIFIED_PENDING_REVIEW',
                 sourceMessageId: replyMessage.id,
                 exactQuote: cleanedAnswer,
-                clarificationQuestion: null,
+                clarificationQuestion: vague
+                  ? r.clarificationQuestion ??
+                    'Could you provide a specific, unambiguous answer?'
+                  : null,
                 deferred: false,
+                aiFallback: true,
               }
             : r,
         );

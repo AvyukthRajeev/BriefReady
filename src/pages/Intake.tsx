@@ -25,8 +25,9 @@ function rankQuestions(requirements: Requirement[]): Requirement[] {
   const priority: Record<Requirement['status'], number> = {
     MISSING: 0,
     UNCLEAR: 1,
-    UNVERIFIED: 2,
-    CONFIRMED: 3,
+    CLARIFIED_PENDING_REVIEW: 2,
+    UNVERIFIED: 3,
+    CONFIRMED: 4,
   };
   return requirements
     .filter((req) => req.clarificationQuestion && req.status !== 'CONFIRMED')

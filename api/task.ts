@@ -38,9 +38,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (body.action === 'generate') {
       const requirements = (Array.isArray(session.requirements) ? session.requirements : []) as Array<Record<string, unknown>>;
-      const generated = requirements.map((r, i) => ({
+      // Proof or Ask: only CONFIRMED, non-deferred, non-fallback requirements may become approved tasks.
+      const approved = requirements.filter(
+        (r) => r.status === 'CONFIRMED' && r.deferred !== true && r.aiFallback !== true,
+      );
+      const generated = approved.map((r, i) => ({
         id: randomBytes(6).toString('base64url'),
-        title: String(r.label || r.title || `Task ${i + 1}`),
+        requirementId: String(r.id ?? ''),
+        title: String(r.value || r.label || r.title || `Task ${i + 1}`),
         state: 'todo',
       }));
       const updatedSession = { ...session, tasks: [...tasks, ...generated] };

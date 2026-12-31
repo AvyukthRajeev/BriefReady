@@ -21,6 +21,11 @@ const STATUS_STYLES: Record<Status, { label: string; dot: string; className: str
     dot: 'bg-[#a855f7]',
     className: 'bg-[#7828c8]/15 text-[#c084fc] border-[#a855f7]/30',
   },
+  CLARIFIED_PENDING_REVIEW: {
+    label: 'Clarified – needs review',
+    dot: 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.75)]',
+    className: 'bg-sky-400/10 text-sky-300 border-sky-400/35',
+  },
 };
 
 const CATEGORY_LABELS: Record<RequirementCategory, string> = {

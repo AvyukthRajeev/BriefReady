@@ -9,7 +9,15 @@ const UpdateRequirementSchema = z.object({
   token: z.string().min(1),
   id: z.string().min(1),
   value: z.string().trim().min(1).optional(),
-  status: z.enum(['CONFIRMED', 'UNCLEAR', 'MISSING', 'UNVERIFIED']).optional(),
+  status: z
+    .enum([
+      'CONFIRMED',
+      'UNCLEAR',
+      'MISSING',
+      'UNVERIFIED',
+      'CLARIFIED_PENDING_REVIEW',
+    ])
+    .optional(),
 });
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -52,6 +60,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             ...r,
             ...(value !== undefined ? { value } : {}),
             ...(status !== undefined ? { status: status as Status } : {}),
+            ...(status === 'CONFIRMED' ? { aiFallback: false } : {}),
           }
         : r,
     );

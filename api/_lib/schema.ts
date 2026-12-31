@@ -6,6 +6,7 @@ export const StatusSchema = z.enum([
   'UNCLEAR',
   'MISSING',
   'UNVERIFIED',
+  'CLARIFIED_PENDING_REVIEW',
 ]);
 
 export const RequirementCategorySchema = z.enum([
@@ -17,6 +18,12 @@ export const RequirementCategorySchema = z.enum([
   'acceptance',
 ]);
 
+export const ContradictionEntrySchema = z.object({
+  messageId: z.string().min(1),
+  exactQuote: z.string().min(1),
+  value: z.string().optional(),
+});
+
 export const RequirementSchema = z.object({
   id: z.string().min(1, 'Requirement id must be a non-empty string'),
   category: RequirementCategorySchema,
@@ -24,8 +31,13 @@ export const RequirementSchema = z.object({
   status: StatusSchema,
   sourceMessageId: z.string().min(1).nullable(),
   exactQuote: z.string().nullable(),
+  quoteStart: z.number().int().min(0).nullable().optional(),
+  quoteEnd: z.number().int().min(0).nullable().optional(),
   clarificationQuestion: z.string().nullable(),
   deferred: z.boolean(),
+  aiFallback: z.boolean().optional(),
+  contradiction: z.string().nullable().optional(),
+  contradictions: z.array(ContradictionEntrySchema).optional(),
 });
 
 export const RequirementsArraySchema = z.array(RequirementSchema);

@@ -5,8 +5,8 @@ import {
   validateScopeDiffWithRetry,
   type ScopeDiffItem,
   type ScopeDiffResult,
-} from './schema';
-import { verifyRequirements, verifyScopeDiff } from './verify';
+} from './schema.js';
+import { mergeContradictions, verifyRequirements, verifyScopeDiff } from './verify.js';
 
 export type { ScopeDiffItem, ScopeDiffResult };
 
@@ -26,16 +26,20 @@ Return ONLY a JSON array of Requirement objects matching this exact TypeScript s
   "id": string,               // Preserve existing id from <previous_requirements> when updating; otherwise create a short unique kebab-case id (e.g. "req-landing-page").
   "category": "pages" | "feature" | "content" | "deadline" | "design" | "acceptance",
   "value": string,            // Concise summary of the requirement stated in the messages, or what is missing.
-  "status": "CONFIRMED" | "UNCLEAR" | "MISSING" | "UNVERIFIED",
+  "status": "CONFIRMED" | "UNCLEAR" | "MISSING" | "UNVERIFIED" | "CLARIFIED_PENDING_REVIEW",
   "sourceMessageId": string | null, // Message id containing the evidence; MUST be null when status is "MISSING".
   "exactQuote": string | null,      // Verbatim, character-for-character substring from that message's text; MUST be null when status is "MISSING".
   "clarificationQuestion": string | null, // Helpful follow-up question when status is "UNCLEAR" or "MISSING"; null when "CONFIRMED".
-  "deferred": boolean         // Preserve existing deferred value if updating; false for new requirements.
+  "deferred": boolean,        // Preserve existing deferred value if updating; false for new requirements.
+  "contradictions": [         // Optional; REQUIRED when two messages contradict on the same requirement/category.
+    { "messageId": string, "exactQuote": string, "value": string }
+  ]
 }
 
 EXTRACTION RULES:
 - Category definitions: "pages" (pages/routes), "feature" (functionality/integrations), "content" (copy/text/logos/photos/assets), "deadline" (dates/timelines), "design" (colors/fonts/style/layout), "acceptance" (performance/browser/sign-off criteria).
-- Keep existing requirement IDs from <previous_requirements> whenever a requirement is already tracked, updating its value/status/quote if new messages clarify or change it.
+- Keep existing requirement IDs from <previous_requirements> whenever a requirement is already tracked.
+- CONTRADICTION RULE (CRITICAL): NEVER silently overwrite an earlier requirement with a newer conflicting statement (e.g. message 1 says "5 pages", message 2 says "make it 8 pages"). When messages contradict each other on the same requirement, preserve BOTH statements in "contradictions" with their messageId and exactQuote, set status to "UNCLEAR" (NEVER "CONFIRMED"), and write a clarificationQuestion naming both quotes.
 - Do NOT drop previously tracked requirements unless they were merged/superseded; preserve their id and deferred flag.
 - Use status "CONFIRMED" only when the requirement is clearly and concretely specified in the messages and backed by an exactQuote.
 - Use status "UNCLEAR" when a requirement is mentioned (with an exactQuote) but ambiguous, incomplete, or a vague Round 2 reply (e.g. "I'll send a nice logo soon", "something modern", "soon", "maybe later"), and provide a specific clarificationQuestion. Never mark vague or non-committal replies as "CONFIRMED".
@@ -145,7 +149,8 @@ export async function analyseMessages(
       ),
   );
 
-  return verifyRequirements(validated, messages);
+  const verified = verifyRequirements(validated, messages);
+  return mergeContradictions(previous, verified);
 }
 
 const DIFF_SCOPE_SYSTEM_INSTRUCTION = `You are a strict scope-change detector for BriefReady.
