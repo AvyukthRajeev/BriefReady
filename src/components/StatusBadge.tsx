@@ -3,23 +3,23 @@ import type { RequirementCategory, Status } from '../../shared/types.ts';
 const STATUS_STYLES: Record<Status, { label: string; dot: string; className: string }> = {
   CONFIRMED: {
     label: 'Confirmed',
-    dot: 'bg-emerald-400',
-    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    dot: 'bg-white',
+    className: 'bg-white/15 text-white border-white/35',
   },
   UNCLEAR: {
     label: 'Unclear',
-    dot: 'bg-amber-400',
-    className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    dot: 'bg-neutral-300',
+    className: 'bg-white/[0.08] text-neutral-200 border-white/25',
   },
   MISSING: {
     label: 'Missing',
-    dot: 'bg-rose-400',
-    className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    dot: 'bg-neutral-500',
+    className: 'bg-black/60 text-neutral-300 border-white/20 border-dashed',
   },
   UNVERIFIED: {
     label: 'Unverified',
-    dot: 'bg-slate-400',
-    className: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+    dot: 'bg-neutral-600',
+    className: 'bg-black/40 text-neutral-400 border-white/15',
   },
 };
 
@@ -46,7 +46,7 @@ export function StatusBadge({ status }: { status: Status }) {
 
 export function CategoryTag({ category }: { category: RequirementCategory }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-slate-300">
+    <span className="inline-flex items-center rounded-md border border-white/15 bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-neutral-300">
       {CATEGORY_LABELS[category]}
     </span>
   );

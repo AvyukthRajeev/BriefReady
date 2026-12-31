@@ -1,10 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CreateSessionResponse } from '../../shared/api.ts';
-import { CursorSpotlight } from '../components/CursorSpotlight.tsx';
 import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { Reveal } from '../components/Reveal.tsx';
-import { Scroll3DModels } from '../components/Scroll3DModels.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { apiFetch } from '../lib/api.ts';
 import {
@@ -67,25 +65,25 @@ const ROLE_CONTENT: Record<
     benefits: [
       {
         badge: 'Confirmed',
-        badgeClass: 'bg-emerald-500/15 text-emerald-300',
-        borderTop: 'border-t-emerald-400',
-        hoverBorder: 'hover:border-emerald-400/40',
+        badgeClass: 'bg-white/10 text-neutral-200',
+        borderTop: 'border-t-white/40',
+        hoverBorder: 'hover:border-white/25',
         title: 'Clearly stated and unambiguous',
         desc: 'Exact client quote + source ID',
       },
       {
         badge: 'Unclear',
-        badgeClass: 'bg-amber-500/15 text-amber-300',
-        borderTop: 'border-t-amber-400',
-        hoverBorder: 'hover:border-amber-400/40',
+        badgeClass: 'bg-white/10 text-neutral-200',
+        borderTop: 'border-t-white/40',
+        hoverBorder: 'hover:border-white/25',
         title: 'Vague, conditional, or conflicting',
         desc: 'Quote + targeted clarification question',
       },
       {
         badge: 'Missing',
-        badgeClass: 'bg-rose-500/15 text-rose-300',
-        borderTop: 'border-t-rose-400',
-        hoverBorder: 'hover:border-rose-400/40',
+        badgeClass: 'bg-white/10 text-neutral-200',
+        borderTop: 'border-t-white/40',
+        hoverBorder: 'hover:border-white/25',
         title: 'Applicable information not supplied',
         desc: 'To be confirmed; no invented evidence',
       },
@@ -145,25 +143,25 @@ const ROLE_CONTENT: Record<
     benefits: [
       {
         badge: 'Plain Language',
-        badgeClass: 'bg-pink-500/15 text-pink-300',
-        borderTop: 'border-t-pink-400',
-        hoverBorder: 'hover:border-pink-400/40',
+        badgeClass: 'bg-white/15 text-white',
+        borderTop: 'border-t-white/40',
+        hoverBorder: 'hover:border-white/30',
         title: 'No technical jargon required',
         desc: 'Simple, focused questions instead of long spec documents',
       },
       {
         badge: 'Verified',
-        badgeClass: 'bg-emerald-500/15 text-emerald-300',
-        borderTop: 'border-t-emerald-400',
-        hoverBorder: 'hover:border-emerald-400/40',
+        badgeClass: 'bg-white/10 text-neutral-200',
+        borderTop: 'border-t-white/40',
+        hoverBorder: 'hover:border-white/25',
         title: 'Your exact words, preserved',
         desc: 'Nothing is assumed or invented without your confirmation',
       },
       {
         badge: 'Flexible',
-        badgeClass: 'bg-amber-500/15 text-amber-300',
-        borderTop: 'border-t-amber-400',
-        hoverBorder: 'hover:border-amber-400/40',
+        badgeClass: 'bg-white/10 text-neutral-200',
+        borderTop: 'border-t-white/40',
+        hoverBorder: 'hover:border-white/25',
         title: 'Answer now or decide later',
         desc: 'Defer open decisions without blocking project kickoff',
       },
@@ -214,24 +212,24 @@ const OUTCOME_EXAMPLES = [
   {
     id: 'confirmed',
     badge: 'CONFIRMED',
-    badgeClass: 'bg-emerald-500/20 text-emerald-300',
-    rowClass: 'border-emerald-400/30 bg-emerald-500/10',
+    badgeClass: 'bg-white/10 text-neutral-200',
+    rowClass: 'border-white/25 bg-white/10',
     label: '5 pages',
     detail: 'Explicitly stated in client message ("5 pages"). Ready for deliverables.',
   },
   {
     id: 'unclear',
     badge: 'UNCLEAR',
-    badgeClass: 'bg-amber-500/20 text-amber-300',
-    rowClass: 'border-amber-400/30 bg-amber-500/10',
+    badgeClass: 'bg-white/10 text-neutral-200',
+    rowClass: 'border-white/25 bg-white/10',
     label: 'Deadline: "ASAP"',
     detail: 'Vague timeframe. BriefReady asks: "What exact launch date do you need?"',
   },
   {
     id: 'missing',
     badge: 'MISSING',
-    badgeClass: 'bg-rose-500/20 text-rose-300',
-    rowClass: 'border-rose-400/30 bg-rose-500/10',
+    badgeClass: 'bg-white/10 text-neutral-200',
+    rowClass: 'border-white/25 bg-white/10',
     label: 'Page names',
     detail: 'Not mentioned yet. Marked Missing—never guessed or invented.',
   },
@@ -382,22 +380,20 @@ export default function Home() {
     OUTCOME_EXAMPLES.find((o) => o.id === selectedOutcome) ?? OUTCOME_EXAMPLES[0];
 
   return (
-    <div className="relative min-h-screen text-slate-100">
+    <div className="relative min-h-screen text-neutral-100">
       <Starfield />
-      <CursorSpotlight />
-      <Scroll3DModels />
 
       {/* Top Navigation */}
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#06050a]/60 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/60 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <a href="#top" className="group inline-flex flex-col">
             <span className="text-xl font-bold tracking-tight text-white">
               BriefReady
             </span>
-            <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-pink-500 to-fuchsia-400 transition-all duration-300 group-hover:w-full" />
+            <span className="mt-0.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-white/70 to-white transition-all duration-300 group-hover:w-full" />
           </a>
 
-          <nav className="flex items-center gap-2.5 text-sm text-slate-300 sm:gap-4">
+          <nav className="flex items-center gap-2.5 text-sm text-neutral-300 sm:gap-4">
             <a href="#outcomes" className="hidden transition hover:text-white md:inline">
               {t.benefits}
             </a>
@@ -411,8 +407,8 @@ export default function Home() {
                 onClick={() => selectRole('freelancer')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   role === 'freelancer'
-                    ? 'bg-pink-500/25 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-white/15 text-white'
+                    : 'text-neutral-400 hover:text-white'
                 }`}
               >
                 {t.freelancer}
@@ -422,8 +418,8 @@ export default function Home() {
                 onClick={() => selectRole('client')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   role === 'client'
-                    ? 'bg-pink-500/25 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-white/15 text-white'
+                    : 'text-neutral-400 hover:text-white'
                 }`}
               >
                 {t.client}
@@ -431,7 +427,7 @@ export default function Home() {
             </div>
             <a
               href="#login-window"
-              className="hidden rounded-xl border border-pink-500/45 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-pink-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/20 sm:inline-flex"
+              className="hidden rounded-xl border border-white/30 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/15 sm:inline-flex"
             >
               {t.getStarted}
             </a>
@@ -444,8 +440,8 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
           <div className="space-y-6 lg:col-span-6">
             <Reveal>
-              <p className="inline-flex items-center gap-2 rounded-full border border-pink-500/35 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300 backdrop-blur-md">
-                <span className="h-1.5 w-1.5 rounded-full bg-pink-400" />
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-md">
+                <span className="h-1.5 w-1.5 rounded-full bg-white/15" />
                 {role === 'freelancer' ? t.freelancerEyebrow : t.clientEyebrow}
               </p>
             </Reveal>
@@ -456,25 +452,25 @@ export default function Home() {
                   ? t.freelancerHeadlineTop
                   : t.clientHeadlineTop}
                 <br />
-                <span className="bg-gradient-to-r from-pink-300 via-fuchsia-200 to-violet-200 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-white via-neutral-200 to-neutral-400 bg-clip-text text-transparent">
                   {role === 'freelancer'
                     ? t.freelancerHeadlineAccent
                     : t.clientHeadlineAccent}
                 </span>
               </h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-neutral-300 sm:text-lg">
                 {role === 'freelancer' ? t.freelancerSubtitle : t.clientSubtitle}
               </p>
             </Reveal>
 
             <Reveal delayMs={140}>
-              <div className="border-l-4 border-pink-500 pl-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-pink-300">
+              <div className="border-l-4 border-white/30 pl-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-white">
                   {role === 'freelancer'
                     ? t.freelancerCalloutLabel
                     : t.clientCalloutLabel}
                 </p>
-                <p className="mt-0.5 text-base font-semibold text-white underline decoration-pink-500/60 underline-offset-4">
+                <p className="mt-0.5 text-base font-semibold text-white underline decoration-white/50 underline-offset-4">
                   {role === 'freelancer'
                     ? t.freelancerCalloutText
                     : t.clientCalloutText}
@@ -486,13 +482,13 @@ export default function Home() {
               <div className="flex flex-wrap gap-3 pt-2">
                 <a
                   href="#outcomes"
-                  className="rounded-xl border border-pink-500/50 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25 hover:shadow-[0_0_24px_rgba(236,72,153,0.35)]"
+                  className="rounded-xl border border-white/30 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/15 hover:shadow-[0_0_24px_rgba(255,255,255,0.12)]"
                 >
                   {t.seeHowItWorks}
                 </a>
                 <a
                   href="#login-window"
-                  className="rounded-xl border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-slate-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/10"
+                  className="rounded-xl border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-neutral-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/10"
                 >
                   {t.jumpToSignIn}
                 </a>
@@ -503,18 +499,18 @@ export default function Home() {
           {/* Interactive "One Request. Three Outcomes." Card */}
           <div className="lg:col-span-6">
             <Reveal delayMs={140}>
-              <div className="rounded-2xl border border-white/15 bg-white/[0.045] p-5 shadow-[0_0_45px_rgba(219,39,119,0.12)] backdrop-blur-xl sm:p-6">
+              <div className="rounded-2xl border border-white/15 bg-white/[0.045] p-5 shadow-[0_0_24px_rgba(255,255,255,0.12)] backdrop-blur-xl sm:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-pink-300">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-white">
                     {t.interactiveDemoTitle}
                   </p>
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-slate-300">
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-neutral-300">
                     {t.livePreview}
                   </span>
                 </div>
 
                 <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur-md">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
                     {t.clientRequestLabel}
                   </p>
                   <p className="mt-1 text-sm font-medium text-white">
@@ -522,7 +518,7 @@ export default function Home() {
                   </p>
                 </div>
 
-                <div className="my-2.5 flex justify-center text-pink-400" aria-hidden="true">
+                <div className="my-2.5 flex justify-center text-white" aria-hidden="true">
                   ↓
                 </div>
 
@@ -547,7 +543,7 @@ export default function Home() {
                         >
                           {item.badge}
                         </span>
-                        <span className="text-sm font-medium text-slate-100">
+                        <span className="text-sm font-medium text-neutral-100">
                           {item.label}
                         </span>
                       </button>
@@ -555,8 +551,8 @@ export default function Home() {
                   })}
                 </div>
 
-                <div className="mt-3 rounded-xl border border-white/10 bg-black/35 px-3.5 py-2.5 text-xs text-slate-300">
-                  <span className="font-semibold text-pink-300">
+                <div className="mt-3 rounded-xl border border-white/10 bg-black/35 px-3.5 py-2.5 text-xs text-neutral-300">
+                  <span className="font-semibold text-white">
                     {activeOutcome.badge}:{' '}
                   </span>
                   {activeOutcome.detail}
@@ -571,7 +567,7 @@ export default function Home() {
       <section id="outcomes" className="relative z-10 py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <p className="text-xs font-bold uppercase tracking-wider text-pink-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-white">
               {role === 'freelancer'
                 ? t.freelancerBenefitsEyebrow
                 : t.clientBenefitsEyebrow}
@@ -581,7 +577,7 @@ export default function Home() {
                 ? t.freelancerBenefitsTitle
                 : t.clientBenefitsTitle}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-slate-400 sm:text-base">
+            <p className="mt-2 max-w-2xl text-sm text-neutral-400 sm:text-base">
               {role === 'freelancer'
                 ? t.freelancerBenefitsSubtitle
                 : t.clientBenefitsSubtitle}
@@ -602,7 +598,7 @@ export default function Home() {
                   <p className="mt-3 text-sm font-semibold text-white">
                     {item.title}
                   </p>
-                  <p className="mt-2 text-xs text-slate-400">{item.desc}</p>
+                  <p className="mt-2 text-xs text-neutral-400">{item.desc}</p>
                 </div>
               </Reveal>
             ))}
@@ -613,7 +609,7 @@ export default function Home() {
       <section id="workflow" className="relative z-10 py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <p className="text-xs font-bold uppercase tracking-wider text-pink-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-white">
               {t.interactiveWorkflowEyebrow}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -633,23 +629,23 @@ export default function Home() {
                     onClick={() => setActiveStep(idx)}
                     className={`flex h-full w-full flex-col justify-between rounded-2xl border p-5 text-left backdrop-blur-xl transition duration-300 hover:-translate-y-1 ${
                       isSelected
-                        ? 'border-pink-500/60 bg-white/[0.08] shadow-[0_0_28px_rgba(236,72,153,0.2)]'
-                        : 'border-white/12 bg-white/[0.04] hover:border-pink-500/35'
+                        ? 'border-white/30 bg-white/[0.08] shadow-[0_0_24px_rgba(255,255,255,0.12)]'
+                        : 'border-white/12 bg-white/[0.04] hover:border-white/30'
                     }`}
                   >
                     <div>
-                      <span className="inline-block rounded-md border border-pink-500/35 bg-pink-500/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-pink-300">
+                      <span className="inline-block rounded-md border border-white/30 bg-white/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white">
                         {item.step}
                       </span>
                       <h3 className="mt-3 text-base font-bold text-white">
                         {item.title}
                       </h3>
-                      <p className="mt-1.5 text-sm text-slate-400">
+                      <p className="mt-1.5 text-sm text-neutral-400">
                         {item.desc}
                       </p>
                     </div>
                     {isSelected && (
-                      <p className="mt-3 rounded-lg border border-pink-500/30 bg-pink-500/10 px-2.5 py-1.5 text-xs text-pink-200">
+                      <p className="mt-3 rounded-lg border border-white/30 bg-white/15 px-2.5 py-1.5 text-xs text-white">
                         {item.tip}
                       </p>
                     )}
@@ -666,20 +662,20 @@ export default function Home() {
         <div className="mx-auto max-w-2xl px-4 sm:px-6">
           <Reveal>
             <div className="mb-8 text-center">
-              <span className="inline-block rounded-full border border-pink-500/35 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300 backdrop-blur-md">
+              <span className="inline-block rounded-full border border-white/30 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-md">
                 {t.getStarted}
               </span>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-white">
                 {t.readyToStart}
               </h2>
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-neutral-400">
                 {t.readyToStartSub}
               </p>
             </div>
           </Reveal>
 
           <Reveal delayMs={100}>
-            <div className="rounded-2xl border border-pink-500/35 bg-white/[0.05] p-6 shadow-[0_0_50px_rgba(219,39,119,0.18)] backdrop-blur-xl sm:p-8">
+            <div className="rounded-2xl border border-white/30 bg-white/[0.05] p-6 shadow-[0_0_24px_rgba(255,255,255,0.12)] backdrop-blur-xl sm:p-8">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-lg font-bold text-white">
@@ -687,7 +683,7 @@ export default function Home() {
                       ? t.freelancerSignIn
                       : t.clientSignIn}
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-neutral-400">
                     {role === 'freelancer'
                       ? t.freelancerSignInSub
                       : t.clientSignInSub}
@@ -696,7 +692,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={fillDemo}
-                  className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-pink-300 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/12"
+                  className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/12"
                 >
                   {t.fillDemo}
                 </button>
@@ -715,8 +711,8 @@ export default function Home() {
                   onClick={() => selectRole('freelancer')}
                   className={`rounded-lg py-2 text-xs font-semibold transition duration-200 ${
                     role === 'freelancer'
-                      ? 'border border-pink-500/45 bg-pink-500/20 text-white shadow-[0_0_16px_rgba(236,72,153,0.25)]'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'border border-white/30 bg-white/15 text-white shadow-[0_0_24px_rgba(255,255,255,0.12)]'
+                      : 'text-neutral-400 hover:text-white'
                   }`}
                 >
                   Freelancer
@@ -728,8 +724,8 @@ export default function Home() {
                   onClick={() => selectRole('client')}
                   className={`rounded-lg py-2 text-xs font-semibold transition duration-200 ${
                     role === 'client'
-                      ? 'border border-pink-500/45 bg-pink-500/20 text-white shadow-[0_0_16px_rgba(236,72,153,0.25)]'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'border border-white/30 bg-white/15 text-white shadow-[0_0_24px_rgba(255,255,255,0.12)]'
+                      : 'text-neutral-400 hover:text-white'
                   }`}
                 >
                   Client
@@ -740,7 +736,7 @@ export default function Home() {
                 <div>
                   <label
                     htmlFor="identity-input"
-                    className="block text-xs font-medium text-slate-300"
+                    className="block text-xs font-medium text-neutral-300"
                   >
                     {role === 'freelancer'
                       ? 'Freelancer name or email'
@@ -759,14 +755,14 @@ export default function Home() {
                         ? 'e.g., eklavya@studio.com'
                         : 'e.g., alex@harborroast.com'
                     }
-                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 backdrop-blur-md focus:border-pink-400 focus:outline-none focus:ring-2 focus:ring-pink-500/25"
+                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 backdrop-blur-md focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="token-input"
-                    className="block text-xs font-medium text-slate-300"
+                    className="block text-xs font-medium text-neutral-300"
                   >
                     {role === 'freelancer'
                       ? 'Workspace token (leave blank for demo)'
@@ -785,14 +781,14 @@ export default function Home() {
                         ? 'e.g., demo-workspace'
                         : 'Paste invite link or token (e.g., demo-intake)'
                     }
-                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 backdrop-blur-md focus:border-pink-400 focus:outline-none focus:ring-2 focus:ring-pink-500/25"
+                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 backdrop-blur-md focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
                   />
                 </div>
 
                 {formError && (
                   <p
                     role="alert"
-                    className="rounded-lg border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-xs text-rose-200"
+                    className="rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs text-neutral-200"
                   >
                     {formError}
                   </p>
@@ -801,7 +797,7 @@ export default function Home() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-xl border border-pink-500/55 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25 hover:shadow-[0_0_26px_rgba(236,72,153,0.4)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-xl border border-white/30 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/15 hover:shadow-[0_0_24px_rgba(255,255,255,0.12)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting
                     ? t.opening
@@ -815,7 +811,7 @@ export default function Home() {
               <div className="mt-5">
                 <div className="relative flex items-center py-2">
                   <div className="flex-grow border-t border-white/10" />
-                  <span className="mx-3 shrink text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  <span className="mx-3 shrink text-[11px] font-medium uppercase tracking-wider text-neutral-400">
                     Or continue with
                   </span>
                   <div className="flex-grow border-t border-white/10" />
@@ -869,7 +865,7 @@ export default function Home() {
                     type="button"
                     onClick={handleNewProject}
                     disabled={submitting}
-                    className="w-full rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-slate-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/10 disabled:opacity-60"
+                    className="w-full rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-neutral-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/10 disabled:opacity-60"
                   >
                     {t.createProject}
                   </button>
@@ -884,12 +880,12 @@ export default function Home() {
       <button
         type="button"
         onClick={handleCornerScroll}
-        className="fixed right-5 bottom-5 z-30 inline-flex items-center gap-1.5 rounded-full border border-pink-500/45 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-pink-200 shadow-[0_0_20px_rgba(236,72,153,0.28)] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:bg-pink-500/25"
+        className="fixed right-5 bottom-5 z-30 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-white shadow-[0_0_24px_rgba(255,255,255,0.12)] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:bg-white/15"
       >
         {nearBottom ? t.backToTop : t.scrollToGetStarted}
       </button>
 
-      <footer className="relative z-10 py-8 text-center text-xs text-slate-500">
+      <footer className="relative z-10 py-8 text-center text-xs text-neutral-500">
         {t.footerText}
       </footer>
     </div>
