@@ -1,3 +1,5 @@
+import type { Requirement, Task } from '../../shared/types.ts';
+
 export type ConversationRole = 'freelancer' | 'client';
 export type MessageKind = 'chat' | 'request';
 
@@ -51,6 +53,8 @@ export interface ConversationThread {
   unread: number;
   token: string;
   messages: ConversationMessage[];
+  requirements?: Requirement[];
+  tasks?: Task[];
 }
 
 export const INITIAL_FREELANCER_THREADS: ConversationThread[] = [

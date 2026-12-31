@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { Requirement, Task } from '../../shared/types.ts';
+import { RequirementsMindMap } from '../components/RequirementsMindMap.tsx';
 import { Starfield } from '../components/Starfield.tsx';
+import { CategoryTag, StatusBadge } from '../components/StatusBadge.tsx';
 import { apiFetch } from '../lib/api.ts';
 import { getIdToken } from '../lib/firebase.ts';
 import {
@@ -137,12 +140,86 @@ function buildLocalAiAnswer(prompt: string, threads: ConversationThread[]): stri
   return `Start with "${top.title}" (${top.counterparty}). Due ${top.deadline ?? 'TBD'}.\n\nNext step: ${top.nextAction ?? 'Open the chat to review their latest message.'}`;
 }
 
+function deriveProjectRequirements(thread: ConversationThread): Requirement[] {
+  if (thread.requirements && thread.requirements.length > 0) {
+    return thread.requirements;
+  }
+  const reqMsg =
+    thread.messages.find((m) => m.kind === 'request') ?? thread.messages[0];
+  const quote = reqMsg?.text ?? thread.nextAction ?? thread.title;
+  const list: Requirement[] = [
+    {
+      id: `${thread.id}-req-scope`,
+      category: 'pages',
+      value: `${thread.projectType ?? 'Project'} scope: ${thread.title}`,
+      status: 'CONFIRMED',
+      sourceMessageId: reqMsg?.id ?? 'm1',
+      exactQuote: quote.slice(0, 90),
+      clarificationQuestion: null,
+      deferred: false,
+    },
+  ];
+  if (thread.deadline && thread.deadline !== 'TBD') {
+    list.push({
+      id: `${thread.id}-req-deadline`,
+      category: 'deadline',
+      value: `Target delivery: ${thread.deadline}`,
+      status: thread.frozen ? 'CONFIRMED' : 'UNCLEAR',
+      sourceMessageId: reqMsg?.id ?? 'm1',
+      exactQuote: quote.slice(0, 60),
+      clarificationQuestion: thread.frozen
+        ? null
+        : `Confirm exact sign-off time for ${thread.deadline}?`,
+      deferred: false,
+    });
+  }
+  if ((thread.openQuestions ?? 0) > 0 && thread.nextAction) {
+    list.push({
+      id: `${thread.id}-req-open`,
+      category: 'content',
+      value: thread.nextAction,
+      status: 'MISSING',
+      sourceMessageId: null,
+      exactQuote: null,
+      clarificationQuestion: `Need client input: ${thread.nextAction}`,
+      deferred: false,
+    });
+  }
+  return list;
+}
+
+function deriveProjectTasks(
+  thread: ConversationThread,
+  reqs: Requirement[],
+): Task[] {
+  if (thread.tasks && thread.tasks.length > 0) {
+    return thread.tasks;
+  }
+  const confirmedReqs = reqs.filter((r) => r.status === 'CONFIRMED' && !r.deferred);
+  const items: Task[] = confirmedReqs.map((r, idx) => ({
+    id: `${thread.id}-task-${idx}`,
+    requirementId: r.id,
+    title: r.value,
+    state: thread.progress >= 75 ? 'done' : idx === 0 && thread.progress >= 40 ? 'doing' : 'todo',
+  }));
+  if (thread.nextAction) {
+    items.push({
+      id: `${thread.id}-task-next`,
+      requirementId: reqs[0]?.id ?? `${thread.id}-req-scope`,
+      title: thread.nextAction,
+      state: thread.progress >= 90 ? 'done' : 'todo',
+    });
+  }
+  return items;
+}
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const [threads, setThreads] = useState<ConversationThread[]>(() =>
     loadFreelancerThreads(),
   );
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<'brief' | 'todos' | 'chat'>('brief');
   const [viewMode, setViewMode] = useState<'cards' | 'rows'>('cards');
   const [filter, setFilter] = useState<SimpleFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ProjectType>('all');
@@ -329,8 +406,29 @@ export default function Dashboard() {
 
   function handleSelectThread(id: string) {
     setActiveId(id);
+    setDetailTab('brief');
     setThreads((prev) =>
       prev.map((t) => (t.id === id ? { ...t, unread: 0 } : t)),
+    );
+  }
+
+  function handleToggleTask(thread: ConversationThread, taskId: string) {
+    const reqs = deriveProjectRequirements(thread);
+    const currentTasks = deriveProjectTasks(thread, reqs);
+    const nextTasks: Task[] = currentTasks.map((t) =>
+      t.id === taskId
+        ? { ...t, state: t.state === 'done' ? 'todo' : 'done' }
+        : t,
+    );
+    const doneCount = nextTasks.filter((t) => t.state === 'done').length;
+    const nextProgress =
+      nextTasks.length > 0 ? Math.round((doneCount / nextTasks.length) * 100) : thread.progress;
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === thread.id
+          ? { ...t, tasks: nextTasks, progress: nextProgress }
+          : t,
+      ),
     );
   }
 
@@ -1067,7 +1165,7 @@ export default function Dashboard() {
                   onClick={() => navigate(`/workspace/${activeThread.token}`)}
                   className="rounded-full border border-pink-400/35 bg-pink-500/15 px-3.5 py-1.5 text-xs font-medium text-pink-200 transition hover:bg-pink-500/25"
                 >
-                  Brief &amp; Mind Map
+                  Full Workspace ↗
                 </button>
                 <button
                   type="button"
@@ -1079,19 +1177,156 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Quiet Context Strip (only shown inside client detail) */}
-            {activeThread.nextAction && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.02] px-5 py-2.5 text-xs sm:px-8">
+            {/* Project Detail Tabs: Brief & Mind Map | To-Do List | Chat */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-white/[0.02] px-5 py-2.5 text-xs sm:px-8">
+              <div className="flex items-center gap-1.5">
+                {(
+                  [
+                    ['brief', 'Brief & Mind Map'],
+                    ['todos', 'To-Do List'],
+                    ['chat', 'Chat & Requests'],
+                  ] as const
+                ).map(([tabKey, label]) => (
+                  <button
+                    key={tabKey}
+                    type="button"
+                    onClick={() => setDetailTab(tabKey)}
+                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                      detailTab === tabKey
+                        ? 'bg-white text-slate-950'
+                        : 'border border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {activeThread.nextAction && (
                 <span className="text-slate-300">
-                  <strong className="font-medium text-white">Next step:</strong>{' '}
+                  <strong className="font-medium text-white">Next:</strong>{' '}
                   {activeThread.nextAction}
                 </span>
-                <span className="text-slate-400">
-                  {activeThread.confirmedCount ?? 0} confirmed · {activeThread.openQuestions ?? 0} open
-                </span>
-              </div>
-            )}
+              )}
+            </div>
 
+            {detailTab === 'brief' ? (
+              (() => {
+                const reqs = deriveProjectRequirements(activeThread);
+                return (
+                  <div className="flex-1 space-y-6 overflow-y-auto px-5 py-6 sm:px-8">
+                    {/* Verified Brief Requirements */}
+                    <section>
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-sm font-semibold text-white">
+                          Project Brief ({reqs.length} items)
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDetailTab('chat');
+                            setComposerKind('request');
+                          }}
+                          className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25"
+                        >
+                          + Run AI Request Check
+                        </button>
+                      </div>
+                      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                        {reqs.map((req) => (
+                          <div
+                            key={req.id}
+                            className="rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-xl"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <CategoryTag category={req.category} />
+                              <StatusBadge status={req.status} />
+                            </div>
+                            <p className="mt-2.5 text-xs leading-relaxed text-white">
+                              {req.value}
+                            </p>
+                            {req.exactQuote && (
+                              <p className="mt-2 border-l-2 border-white/25 pl-2 text-[11px] italic text-slate-400">
+                                &ldquo;{req.exactQuote}&rdquo;
+                              </p>
+                            )}
+                            {req.clarificationQuestion && req.status !== 'CONFIRMED' && (
+                              <p className="mt-2 text-[11px] text-amber-200">
+                                Ask client: {req.clarificationQuestion}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+
+                    {/* Interactive Mind Map */}
+                    <section>
+                      <h2 className="mb-3 text-sm font-semibold text-white">
+                        Interactive Mind Map
+                      </h2>
+                      <RequirementsMindMap
+                        requirements={reqs}
+                        projectName={activeThread.title}
+                      />
+                    </section>
+                  </div>
+                );
+              })()
+            ) : detailTab === 'todos' ? (
+              (() => {
+                const reqs = deriveProjectRequirements(activeThread);
+                const projectTasks = deriveProjectTasks(activeThread, reqs);
+                const doneCount = projectTasks.filter((t) => t.state === 'done').length;
+                return (
+                  <div className="flex-1 space-y-5 overflow-y-auto px-5 py-6 sm:px-8">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-black/30 p-5 backdrop-blur-xl">
+                      <div>
+                        <h2 className="text-sm font-semibold text-white">
+                          Deliverables To-Do List
+                        </h2>
+                        <p className="mt-1 text-xs text-slate-400">
+                          Generated from confirmed brief requirements · {doneCount} of {projectTasks.length} completed
+                        </p>
+                      </div>
+                      <span className="text-lg font-bold text-white">
+                        {activeThread.progress}%
+                      </span>
+                    </div>
+
+                    <ul className="space-y-2.5">
+                      {projectTasks.map((task) => {
+                        const checked = task.state === 'done';
+                        return (
+                          <li key={task.id}>
+                            <label className="flex cursor-pointer items-center gap-3.5 rounded-2xl border border-white/10 bg-black/30 px-4 py-3.5 text-sm transition hover:border-white/25 hover:bg-white/[0.04]">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => handleToggleTask(activeThread, task.id)}
+                                className="h-4 w-4 rounded accent-emerald-400"
+                              />
+                              <span
+                                className={
+                                  checked
+                                    ? 'flex-1 text-slate-400 line-through'
+                                    : 'flex-1 text-white'
+                                }
+                              >
+                                {task.title}
+                              </span>
+                              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-slate-300">
+                                {task.state}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })()
+            ) : (
+            <>
             {/* Chat Thread */}
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-6 sm:px-8">
               {activeThread.messages.map((msg) => {
@@ -1195,6 +1430,8 @@ export default function Dashboard() {
                 </button>
               </div>
             </form>
+            </>
+            )}
           </main>
         </div>
       )}
