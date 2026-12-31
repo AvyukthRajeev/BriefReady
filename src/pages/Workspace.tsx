@@ -927,11 +927,13 @@ export default function Workspace() {
                     <div className="grid gap-4 md:grid-cols-3">
                       {COLUMN_CONFIG.map((col) => {
                         const items = filteredRequirements.filter((req) =>
-                          col.status === 'UNCLEAR'
-                            ? req.status === 'UNCLEAR' ||
-                              req.status === 'CLARIFIED_PENDING_REVIEW' ||
-                              req.status === 'UNVERIFIED'
-                            : req.status === col.status,
+                          col.status === 'CONFIRMED'
+                            ? req.status === 'CONFIRMED' || req.status === 'CLIENT_CONFIRMED'
+                            : col.status === 'UNCLEAR'
+                              ? req.status === 'UNCLEAR' ||
+                                req.status === 'CLARIFIED_PENDING_REVIEW' ||
+                                req.status === 'UNVERIFIED'
+                              : req.status === col.status,
                         );
                         return (
                           <div

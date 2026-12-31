@@ -3,6 +3,7 @@ import type { Requirement } from '../../shared/types.ts';
 
 export const StatusSchema = z.enum([
   'CONFIRMED',
+  'CLIENT_CONFIRMED',
   'UNCLEAR',
   'MISSING',
   'UNVERIFIED',
@@ -38,6 +39,8 @@ export const RequirementSchema = z.object({
   aiFallback: z.boolean().optional(),
   contradiction: z.string().nullable().optional(),
   contradictions: z.array(ContradictionEntrySchema).optional(),
+  lastChangedBy: z.string().optional(),
+  lastChangedAt: z.string().optional(),
 });
 
 export const RequirementsArraySchema = z.array(RequirementSchema);

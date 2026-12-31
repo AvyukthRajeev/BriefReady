@@ -6,6 +6,11 @@ const STATUS_STYLES: Record<Status, { label: string; dot: string; className: str
     dot: 'bg-[#120324]',
     className: 'bg-[#d4ff00] text-[#120324] border-[#d4ff00] font-semibold shadow-[0_0_14px_rgba(212,255,0,0.28)]',
   },
+  CLIENT_CONFIRMED: {
+    label: 'Client Confirmed',
+    dot: 'bg-[#120324]',
+    className: 'bg-[#d4ff00] text-[#120324] border-[#f4f6f9]/60 font-bold shadow-[0_0_16px_rgba(212,255,0,0.38)]',
+  },
   UNCLEAR: {
     label: 'Unclear',
     dot: 'bg-[#8e9bae]',

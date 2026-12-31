@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { Requirement } from '../../shared/types.ts';
 import { Starfield } from '../components/Starfield.tsx';
+import { StatusBadge } from '../components/StatusBadge.tsx';
 
 const STORAGE_KEY = 'briefready_client_chats_v1';
 
@@ -259,6 +260,66 @@ export default function ClientChat() {
   const [aiModeLabel, setAiModeLabel] = useState<'live' | 'fallback' | null>(null);
   const [analysedReqs, setAnalysedReqs] = useState<Requirement[] | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [readbackOpenId, setReadbackOpenId] = useState<string | null>(null);
+  const [readbackDraft, setReadbackDraft] = useState('');
+
+  async function handleReadbackDecision(
+    reqId: string,
+    decision: 'yes' | 'no' | 'change',
+    answer?: string,
+  ) {
+    if (!activeThread) return;
+    if (decision === 'no' || decision === 'change') {
+      if (!answer?.trim()) {
+        setReadbackOpenId(reqId);
+        setReadbackDraft('');
+      }
+    }
+    const nowIso = new Date().toISOString();
+    try {
+      await fetch('/api/readback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: activeThread.token,
+          requirementId: reqId,
+          decision,
+          ...(answer?.trim() ? { answer: answer.trim() } : {}),
+          actor: 'Client',
+        }),
+      });
+    } catch {
+      // Keep local readback state responsive
+    }
+
+    setAnalysedReqs((prev) =>
+      prev
+        ? prev.map((r) => {
+            if (r.id !== reqId) return r;
+            if (decision === 'yes') {
+              return {
+                ...r,
+                status: 'CLIENT_CONFIRMED' as const,
+                clarificationQuestion: null,
+                lastChangedBy: 'Client',
+                lastChangedAt: nowIso,
+              };
+            }
+            return {
+              ...r,
+              status: 'UNCLEAR' as const,
+              value: answer?.trim() ? `${r.value} (Client note: ${answer.trim()})` : r.value,
+              lastChangedBy: 'Client',
+              lastChangedAt: nowIso,
+            };
+          })
+        : prev,
+    );
+    if (answer?.trim()) {
+      setReadbackOpenId(null);
+      setReadbackDraft('');
+    }
+  }
 
   useEffect(() => {
     saveThreads(threads);
@@ -979,7 +1040,11 @@ export default function ClientChat() {
                 )}
                 <div className="grid gap-4 md:grid-cols-3">
                   {(['CONFIRMED', 'UNCLEAR', 'MISSING'] as const).map((status) => {
-                    const items = analysedReqs.filter((r) => r.status === status);
+                    const items = analysedReqs.filter((r) =>
+                      status === 'CONFIRMED'
+                        ? r.status === 'CONFIRMED' || r.status === 'CLIENT_CONFIRMED'
+                        : r.status === status,
+                    );
                     const color =
                       status === 'CONFIRMED'
                         ? 'border-[#d4ff00]/45 bg-[#1f083b] text-[#d4ff00]'
@@ -1014,6 +1079,98 @@ export default function ClientChat() {
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Phase 6: Read-Back Card */}
+                <div
+                  data-testid="readback-card"
+                  className="rounded-2xl border border-[#3d0b63] bg-[#1f083b]/85 p-5"
+                >
+                  <h3 className="text-sm font-bold text-[#f4f6f9]">
+                    Here&rsquo;s what I understood
+                  </h3>
+                  <p className="mt-1 text-xs text-[#8e9bae]">
+                    Confirm each item with Yes, or click No / Change to clarify (keeps it Unclear until resolved).
+                  </p>
+                  <ul className="mt-3 space-y-2.5">
+                    {analysedReqs.map((req) => (
+                      <li
+                        key={`rb-${req.id}`}
+                        data-testid={`readback-row-${req.id}`}
+                        className="rounded-xl border border-[#2e3b4e] bg-[#120324]/85 p-3 text-xs"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="space-y-1">
+                            <StatusBadge status={req.status} />
+                            <p className="font-medium text-[#f4f6f9]">{req.value}</p>
+                            {req.exactQuote && (
+                              <p className="italic text-[#8e9bae]">
+                                Quote: &ldquo;{req.exactQuote}&rdquo;
+                              </p>
+                            )}
+                            {req.lastChangedBy && req.lastChangedAt && (
+                              <p className="text-[10px] text-[#8e9bae]">
+                                Updated by {req.lastChangedBy} at{' '}
+                                {new Date(req.lastChangedAt).toLocaleTimeString()}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              data-testid={`readback-yes-${req.id}`}
+                              aria-label={`Confirm ${req.value}`}
+                              onClick={() => void handleReadbackDecision(req.id, 'yes')}
+                              className="rounded-lg bg-[#d4ff00] px-2.5 py-1 text-[11px] font-bold text-[#120324] hover:brightness-110"
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`readback-no-${req.id}`}
+                              aria-label={`Reject ${req.value}`}
+                              onClick={() => void handleReadbackDecision(req.id, 'no')}
+                              className="rounded-lg border border-[#2e3b4e] bg-[#1f083b] px-2.5 py-1 text-[11px] font-semibold text-[#f4f6f9] hover:border-[#d4ff00]/60"
+                            >
+                              No
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`readback-change-${req.id}`}
+                              aria-label={`Change ${req.value}`}
+                              onClick={() => void handleReadbackDecision(req.id, 'change')}
+                              className="rounded-lg border border-[#3d0b63] bg-[#3d0b63] px-2.5 py-1 text-[11px] font-semibold text-[#f4f6f9] hover:border-[#d4ff00]/60"
+                            >
+                              Change
+                            </button>
+                          </div>
+                        </div>
+
+                        {readbackOpenId === req.id && (
+                          <div className="mt-2.5 flex gap-2 border-t border-[#2e3b4e]/60 pt-2.5">
+                            <input
+                              type="text"
+                              value={readbackDraft}
+                              onChange={(e) => setReadbackDraft(e.target.value)}
+                              data-testid={`readback-input-${req.id}`}
+                              placeholder="Type what should be changed or clarified…"
+                              className="flex-1 rounded-lg border border-[#2e3b4e] bg-[#1f083b] px-2.5 py-1.5 text-xs text-[#f4f6f9] focus:border-[#d4ff00] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              data-testid={`readback-save-${req.id}`}
+                              onClick={() =>
+                                void handleReadbackDecision(req.id, 'change', readbackDraft)
+                              }
+                              className="btn-premium rounded-lg px-3 py-1.5 text-xs"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
                 {openQuestions.length > 0 && (

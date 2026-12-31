@@ -1,5 +1,6 @@
 export type Status =
   | 'CONFIRMED'
+  | 'CLIENT_CONFIRMED'
   | 'UNCLEAR'
   | 'MISSING'
   | 'UNVERIFIED'
@@ -33,6 +34,8 @@ export interface Requirement {
   aiFallback?: boolean;
   contradiction?: string | null;
   contradictions?: ContradictionEntry[];
+  lastChangedBy?: string;
+  lastChangedAt?: string;
 }
 
 export interface Message {

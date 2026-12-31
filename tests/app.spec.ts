@@ -108,4 +108,74 @@ test.describe('BriefReady UI & routes', () => {
     await expect(page.locator('body')).toBeVisible();
     await expectHealthyPage(page, health);
   });
+
+  test('Phase 6 Read-Back Card sets CLIENT_CONFIRMED on Yes and opens answer box on Change', async ({
+    page,
+  }) => {
+    const health = attachHealthListeners(page);
+
+    await page.route('**/api/analyse', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          liveAi: true,
+          session: {
+            id: 'demo-intake',
+            ownerUid: 'demo',
+            stage: 'intake',
+            messages: [{ id: 'm1', from: 'client', text: '5 pages, modern design' }],
+            requirements: [
+              {
+                id: 'rb-1',
+                category: 'pages',
+                value: '5 pages website',
+                status: 'CONFIRMED',
+                sourceMessageId: 'm1',
+                exactQuote: '5 pages',
+                clarificationQuestion: null,
+                deferred: false,
+              },
+              {
+                id: 'rb-2',
+                category: 'design',
+                value: 'Modern design style',
+                status: 'UNCLEAR',
+                sourceMessageId: 'm1',
+                exactQuote: 'modern design',
+                clarificationQuestion: 'Which colors do you prefer?',
+                deferred: false,
+              },
+            ],
+            tasks: [],
+          },
+        }),
+      });
+    });
+
+    await page.route('**/api/readback', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true }),
+      });
+    });
+
+    await page.goto('/client');
+    await page.getByRole('button', { name: /\+ Put a Request/i }).click();
+    await page.locator('#official-request-input').fill('5 pages, modern design');
+    await page.getByRole('button', { name: /Analyse Request with AI/i }).click();
+
+    await expect(page.getByTestId('readback-card')).toBeVisible();
+    await page.getByTestId('readback-yes-rb-1').click();
+    await expect(page.getByTestId('readback-row-rb-1').getByText('Client Confirmed')).toBeVisible();
+
+    await page.getByTestId('readback-change-rb-2').click();
+    await expect(page.getByTestId('readback-input-rb-2')).toBeVisible();
+    await page.getByTestId('readback-input-rb-2').fill('Warm cream and forest green');
+    await page.getByTestId('readback-save-rb-2').click();
+    await expect(page.getByTestId('readback-row-rb-2').getByText(/Warm cream and forest green/i)).toBeVisible();
+
+    await expectHealthyPage(page, health);
+  });
 });
