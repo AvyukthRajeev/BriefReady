@@ -55,6 +55,10 @@ export function Global3DBackground() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(0x000000, 0);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -70,47 +74,59 @@ export function Global3DBackground() {
     const ambientLight = new THREE.AmbientLight(0x160b2c, 1.8);
     scene.add(ambientLight);
 
-    const violetLight = new THREE.PointLight(0xa855f7, 26, 28);
+    // Key directional light with soft shadows + violet/cyan rim lights
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(6, 8, 9);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    scene.add(keyLight);
+
+    const violetLight = new THREE.PointLight(0xa855f7, 42, 34);
     violetLight.position.set(7, 5, 6);
     scene.add(violetLight);
 
-    const cyanLight = new THREE.PointLight(0x62f1ee, 22, 26);
+    const cyanLight = new THREE.PointLight(0x62f1ee, 36, 32);
     cyanLight.position.set(-7, -4, 5);
     scene.add(cyanLight);
 
-    const cursorLight = new THREE.PointLight(0xc49aff, 14, 18);
+    const cursorLight = new THREE.PointLight(0xc49aff, 24, 22);
     cursorLight.position.set(0, 0, 6);
     scene.add(cursorLight);
 
-    // Reusable glass & iridescent materials
+    // Reusable high-refraction realistic glass materials
     const violetGlass = new THREE.MeshPhysicalMaterial({
-      color: 0x3b0f6a,
-      emissive: 0x160b2c,
-      emissiveIntensity: 0.45,
-      metalness: 0.15,
-      roughness: 0.12,
-      transmission: 0.72,
+      color: 0x581c87,
+      emissive: 0x2e1065,
+      emissiveIntensity: 0.5,
+      metalness: 0.08,
+      roughness: 0.04,
+      transmission: 0.9,
       transparent: true,
-      opacity: 0.62,
-      thickness: 1.2,
-      ior: 1.45,
+      opacity: 0.78,
+      thickness: 2.2,
+      ior: 1.52,
+      reflectivity: 1.0,
+      specularIntensity: 1.0,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
+      clearcoatRoughness: 0.03,
     });
 
     const cyanGlass = new THREE.MeshPhysicalMaterial({
       color: 0x62f1ee,
-      emissive: 0x0e3a44,
-      emissiveIntensity: 0.35,
-      metalness: 0.2,
-      roughness: 0.1,
-      transmission: 0.75,
+      emissive: 0x0e4a58,
+      emissiveIntensity: 0.42,
+      metalness: 0.12,
+      roughness: 0.03,
+      transmission: 0.92,
       transparent: true,
-      opacity: 0.5,
-      thickness: 1.0,
-      ior: 1.48,
+      opacity: 0.7,
+      thickness: 2.0,
+      ior: 1.54,
+      reflectivity: 1.0,
+      specularIntensity: 1.0,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.03,
     });
 
     const edgeVioletMat = new THREE.LineBasicMaterial({
@@ -138,6 +154,8 @@ export function Global3DBackground() {
     ) {
       const group = new THREE.Group();
       const mesh = new THREE.Mesh(geometry, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       const edges = new THREE.LineSegments(
         new THREE.EdgesGeometry(geometry),
         edgeMat,
@@ -170,14 +188,16 @@ export function Global3DBackground() {
     const tetraGeo = new THREE.TetrahedronGeometry(0.75, 0);
     const ribbonGeo = new THREE.TorusKnotGeometry(1.4, 0.16, 64, 12, 2, 3);
 
-    addCrystal(octGeo, violetGlass, edgeCyanMat, [-7.2, 2.8, 1.2], 1.15, 'repel', 0.4);
-    addCrystal(icoGeo, cyanGlass, edgeVioletMat, [7.4, -2.5, 1.0], 1.05, 'tilt', 1.2);
-    addCrystal(octGeo, cyanGlass, edgeCyanMat, [6.8, 3.2, -0.5], 0.9, 'attract', 2.1);
+    addCrystal(octGeo, violetGlass, edgeCyanMat, [-7.2, 2.8, 1.2], 1.75, 'repel', 0.4);
+    addCrystal(icoGeo, cyanGlass, edgeVioletMat, [7.4, -2.5, 1.0], 1.65, 'tilt', 1.2);
+    addCrystal(octGeo, cyanGlass, edgeCyanMat, [6.8, 3.2, -0.5], 1.4, 'attract', 2.1);
 
     // MIDGROUND: Liquid glass ribbons
     const ribbonA = new THREE.Mesh(ribbonGeo, violetGlass);
+    ribbonA.castShadow = true;
+    ribbonA.receiveShadow = true;
     ribbonA.position.set(-5.8, -3.1, -1.8);
-    ribbonA.scale.setScalar(0.85);
+    ribbonA.scale.setScalar(1.25);
     scene.add(ribbonA);
     items.push({
       mesh: ribbonA,
