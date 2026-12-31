@@ -87,8 +87,8 @@ export function RequirementsMindMap({
       position: { x: 0, y: 120 },
       data: { label: `${projectName}\nBrief MindMap` },
       style: {
-        background: 'linear-gradient(135deg, #3b0f6a 0%, #100d18 100%)',
-        color: '#f5f5f7',
+        background: 'linear-gradient(135deg, #161a18 0%, #161a18 100%)',
+        color: '#f2efe9',
         border: '1px solid rgba(100, 233, 245, 0.65)',
         borderRadius: '14px',
         fontWeight: 700,
@@ -124,8 +124,8 @@ export function RequirementsMindMap({
           label: `${isCollapsed ? '▸' : '▾'} ${CATEGORY_LABELS[category]} (${items.length})`,
         },
         style: {
-          background: '#100d18',
-          color: '#f5f5f7',
+          background: '#161a18',
+          color: '#f2efe9',
           border: '1px solid rgba(168, 85, 247, 0.45)',
           borderRadius: '10px',
           fontWeight: 600,
@@ -149,7 +149,7 @@ export function RequirementsMindMap({
           const isUnclear = req.status === 'UNCLEAR';
           const isSelected = req.id === selectedId;
           const borderColor = isConfirmed
-            ? '#64e9f5'
+            ? '#d4a373'
             : isUnclear
               ? '#fbbf24'
               : '#fb7185';
@@ -167,7 +167,7 @@ export function RequirementsMindMap({
             },
             style: {
               background: bgColor,
-              color: '#f5f5f7',
+              color: '#f2efe9',
               border: isSelected
                 ? `2px solid ${borderColor}`
                 : `1px ${isConfirmed ? 'solid' : 'dashed'} ${borderColor}99`,
@@ -225,13 +225,13 @@ export function RequirementsMindMap({
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[#a5a0ae]">
-            <span className="h-2 w-2 rounded-full bg-[#64e9f5]" /> Confirmed
+          <span className="inline-flex items-center gap-1.5 text-[#a8a298]">
+            <span className="h-2 w-2 rounded-full bg-[#d4a373]" /> Confirmed
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[#a5a0ae]">
+          <span className="inline-flex items-center gap-1.5 text-[#a8a298]">
             <span className="h-2 w-2 rounded-full bg-amber-400" /> Unclear
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[#a5a0ae]">
+          <span className="inline-flex items-center gap-1.5 text-[#a8a298]">
             <span className="h-2 w-2 rounded-full bg-rose-400" /> Missing
           </span>
         </div>
@@ -242,14 +242,14 @@ export function RequirementsMindMap({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search mind map…"
-            className="w-40 rounded-lg border border-white/10 bg-[#040206]/80 px-2.5 py-1 text-xs text-[#f5f5f7] placeholder:text-[#716b7a] focus:border-[#64e9f5]/60 focus:outline-none"
+            className="w-40 rounded-lg border border-white/10 bg-[#0c0e0d]/80 px-2.5 py-1 text-xs text-[#f2efe9] placeholder:text-[#7c776e] focus:border-[#d4a373]/60 focus:outline-none"
           />
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[#a5a0ae]">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[#a8a298]">
             <input
               type="checkbox"
               checked={showPending}
               onChange={(e) => setShowPending(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[#64e9f5]"
+              className="h-3.5 w-3.5 accent-[#d4a373]"
             />
             Show pending
           </label>
@@ -275,7 +275,7 @@ export function RequirementsMindMap({
         />
       ) : (
         <div
-          className={`relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#040206] ${
+          className={`relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#0c0e0d] ${
             fullscreen ? 'mt-3 flex-1' : 'h-[420px] sm:h-[490px]'
           }`}
         >
@@ -318,34 +318,34 @@ export function RequirementsMindMap({
                   type="button"
                   onClick={() => setSelectedId(null)}
                   aria-label="Close details"
-                  className="rounded px-1.5 py-0.5 text-xs text-[#a5a0ae] hover:bg-white/10 hover:text-white"
+                  className="rounded px-1.5 py-0.5 text-xs text-[#a8a298] hover:bg-white/10 hover:text-white"
                 >
                   ✕
                 </button>
               </div>
 
-              <p className="mt-3 text-sm font-medium text-[#f5f5f7]">
+              <p className="mt-3 text-sm font-medium text-[#f2efe9]">
                 {selectedReq.value}
               </p>
 
               {selectedReq.exactQuote ? (
-                <div className="mt-3 rounded-lg border border-white/10 bg-[#040206]/70 p-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#716b7a]">
+                <div className="mt-3 rounded-lg border border-white/10 bg-[#0c0e0d]/70 p-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#7c776e]">
                     Source quote
                   </p>
-                  <p className="mt-1 text-xs italic text-[#64e9f5]">
+                  <p className="mt-1 text-xs italic text-[#d4a373]">
                     &ldquo;{selectedReq.exactQuote}&rdquo;
                   </p>
                 </div>
               ) : (
-                <p className="mt-3 rounded-lg border border-dashed border-white/15 px-2.5 py-2 text-xs text-[#716b7a]">
+                <p className="mt-3 rounded-lg border border-dashed border-white/15 px-2.5 py-2 text-xs text-[#7c776e]">
                   No source quote — marked pending until clarified.
                 </p>
               )}
 
               {/* Freelancer Acknowledgement (private, does not change client approval) */}
               <div className="mt-3">
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#716b7a]">
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#7c776e]">
                   Your acknowledgement (private)
                 </label>
                 <select
@@ -356,7 +356,7 @@ export function RequirementsMindMap({
                       [selectedReq.id]: e.target.value as FreelancerAck,
                     }))
                   }
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-[#09070e] px-2.5 py-1.5 text-xs text-[#f5f5f7] focus:border-[#64e9f5]/60 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-[#121513] px-2.5 py-1.5 text-xs text-[#f2efe9] focus:border-[#d4a373]/60 focus:outline-none"
                 >
                   {(Object.keys(ACK_LABELS) as FreelancerAck[]).map((k) => (
                     <option key={k} value={k}>
@@ -368,7 +368,7 @@ export function RequirementsMindMap({
 
               {/* Freelancer Private Notes */}
               <div className="mt-3">
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#716b7a]">
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#7c776e]">
                   Private freelancer notes
                 </label>
                 <textarea
@@ -381,7 +381,7 @@ export function RequirementsMindMap({
                     }))
                   }
                   placeholder="Add technical or planning notes…"
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-[#09070e] px-2.5 py-1.5 text-xs text-[#f5f5f7] placeholder:text-[#716b7a] focus:border-[#64e9f5]/60 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-[#121513] px-2.5 py-1.5 text-xs text-[#f2efe9] placeholder:text-[#7c776e] focus:border-[#d4a373]/60 focus:outline-none"
                 />
               </div>
 

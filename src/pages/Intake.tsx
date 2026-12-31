@@ -8,16 +8,12 @@ import type {
 } from '../../shared/api.ts';
 import type { Requirement, Session } from '../../shared/types.ts';
 import { ClientDoubtBot } from '../components/ClientDoubtBot.tsx';
-import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel.tsx';
 import { CategoryTag, StatusBadge } from '../components/StatusBadge.tsx';
 import { apiFetch } from '../lib/api.ts';
 import {
-  getSavedLang,
-  saveLang,
   TRANSLATIONS,
-  type LangCode,
 } from '../lib/i18n.ts';
 import { cloneSampleSession } from '../mocks/sampleSession.ts';
 
@@ -36,7 +32,6 @@ function rankQuestions(requirements: Requirement[]): Requirement[] {
 
 export default function Intake() {
   const { token } = useParams();
-  const [lang, setLang] = useState<LangCode>(() => getSavedLang());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -215,7 +210,7 @@ export default function Intake() {
     setSubmitting(false);
   }
 
-  const t = TRANSLATIONS[lang];
+  const t = TRANSLATIONS.en;
 
   function handleRetry() {
     setError(null);
@@ -232,12 +227,12 @@ export default function Intake() {
     <div className="relative min-h-screen text-neutral-100">
       <Starfield />
 
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#040206]/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0c0e0d]/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="text-sm font-medium text-[#a5a0ae] transition hover:text-white"
+              className="text-sm font-medium text-[#a8a298] transition hover:text-white"
             >
               ← BriefReady
             </Link>
@@ -254,7 +249,7 @@ export default function Intake() {
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   clientTab === 'intake'
                     ? 'bg-white/15 text-white'
-                    : 'text-[#a5a0ae] hover:text-white'
+                    : 'text-[#a8a298] hover:text-white'
                 }`}
               >
                 Intake
@@ -265,19 +260,12 @@ export default function Intake() {
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   clientTab === 'progress'
                     ? 'bg-white/15 text-white'
-                    : 'text-[#a5a0ae] hover:text-white'
+                    : 'text-[#a8a298] hover:text-white'
                 }`}
               >
                 {t.projectProgress}
               </button>
             </div>
-            <LanguageSwitcher
-              lang={lang}
-              onChange={(next) => {
-                setLang(next);
-                saveLang(next);
-              }}
-            />
             <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-semibold text-white">
               {t.client}
             </span>
@@ -310,7 +298,7 @@ export default function Intake() {
                 <h2 className="text-lg font-semibold text-white">
                   {t.projectProgress}
                 </h2>
-                <p className="text-xs text-[#a5a0ae]">
+                <p className="text-xs text-[#a8a298]">
                   Read-only live task status from your freelancer
                 </p>
               </div>
@@ -331,7 +319,7 @@ export default function Intake() {
                     <span
                       className={`text-sm ${
                         task.state === 'done'
-                          ? 'text-[#716b7a] line-through'
+                          ? 'text-[#7c776e] line-through'
                           : 'text-neutral-200'
                       }`}
                     >
@@ -392,7 +380,7 @@ export default function Intake() {
               <h2 className="text-lg font-semibold text-white">
                 {t.describeProject}
               </h2>
-              <p className="mt-1 text-sm text-[#a5a0ae]">
+              <p className="mt-1 text-sm text-[#a8a298]">
                 {t.describeProjectSub}
               </p>
 
@@ -408,7 +396,7 @@ export default function Intake() {
                   if (briefError) setBriefError(null);
                 }}
                 placeholder="Tell us what you need, your timeline, and any references…"
-                className="mt-4 w-full rounded-xl border border-white/15 bg-[#09070e]/80 px-3.5 py-2.5 text-sm text-white placeholder:text-[#716b7a] focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
+                className="mt-4 w-full rounded-xl border border-white/15 bg-[#121513]/80 px-3.5 py-2.5 text-sm text-white placeholder:text-[#7c776e] focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
               />
               {briefError && (
                 <p role="alert" className="mt-2 text-sm text-neutral-200">
@@ -429,7 +417,7 @@ export default function Intake() {
                       ? t.recheckQuestions
                       : t.showRankedQuestions}
                 </button>
-                <span className="text-xs text-[#a5a0ae]">
+                <span className="text-xs text-[#a8a298]">
                   Sample session: Harbor Roast Coffee
                 </span>
               </div>
@@ -453,7 +441,7 @@ export default function Intake() {
                     <h2 className="text-lg font-semibold text-white">
                       {t.rankedQuestionsTitle}
                     </h2>
-                    <p className="text-sm text-[#a5a0ae]">
+                    <p className="text-sm text-[#a8a298]">
                       {t.rankedQuestionsSub}
                     </p>
                   </div>
@@ -499,7 +487,7 @@ export default function Intake() {
                           <p className="mt-3 text-sm font-medium text-white">
                             {req.clarificationQuestion}
                           </p>
-                          <p className="mt-1 text-xs text-[#a5a0ae]">
+                          <p className="mt-1 text-xs text-[#a8a298]">
                             Context: {req.value}
                           </p>
 
@@ -524,7 +512,7 @@ export default function Intake() {
                                   if (draftError) setDraftError(null);
                                 }}
                                 placeholder="Write your answer…"
-                                className="w-full rounded-xl border border-white/15 bg-[#09070e]/80 px-3 py-2 text-sm text-white focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
+                                className="w-full rounded-xl border border-white/15 bg-[#121513]/80 px-3 py-2 text-sm text-white focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
                               />
                               {draftError && (
                                 <p role="alert" className="text-xs text-neutral-200">
