@@ -231,12 +231,12 @@ export default function Intake() {
     <div className="relative min-h-screen text-neutral-100">
       <Starfield />
 
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/70 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#040206]/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="text-sm font-medium text-neutral-400 transition hover:text-white"
+              className="text-sm font-medium text-[#a5a0ae] transition hover:text-white"
             >
               ← BriefReady
             </Link>
@@ -253,7 +253,7 @@ export default function Intake() {
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   clientTab === 'intake'
                     ? 'bg-white/15 text-white'
-                    : 'text-neutral-400 hover:text-white'
+                    : 'text-[#a5a0ae] hover:text-white'
                 }`}
               >
                 Intake
@@ -264,7 +264,7 @@ export default function Intake() {
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   clientTab === 'progress'
                     ? 'bg-white/15 text-white'
-                    : 'text-neutral-400 hover:text-white'
+                    : 'text-[#a5a0ae] hover:text-white'
                 }`}
               >
                 {t.projectProgress}
@@ -303,13 +303,13 @@ export default function Intake() {
         )}
 
         {!loading && !error && session && clientTab === 'progress' && (
-          <section className="space-y-4 rounded-2xl border border-white/12 bg-white/[0.045] p-5 backdrop-blur-xl sm:p-6">
+          <section className="space-y-4 rounded-2xl border border-white/12 glass-card p-5 backdrop-blur-xl sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-semibold text-white">
                   {t.projectProgress}
                 </h2>
-                <p className="text-xs text-neutral-400">
+                <p className="text-xs text-[#a5a0ae]">
                   Read-only live task status from your freelancer
                 </p>
               </div>
@@ -330,7 +330,7 @@ export default function Intake() {
                     <span
                       className={`text-sm ${
                         task.state === 'done'
-                          ? 'text-neutral-500 line-through'
+                          ? 'text-[#716b7a] line-through'
                           : 'text-neutral-200'
                       }`}
                     >
@@ -387,11 +387,11 @@ export default function Intake() {
 
         {!loading && !error && session && clientTab === 'intake' && !submitted && (
           <>
-            <section className="rounded-2xl border border-white/12 bg-white/[0.045] p-5 backdrop-blur-xl sm:p-6">
+            <section className="rounded-2xl border border-white/12 glass-card p-5 backdrop-blur-xl sm:p-6">
               <h2 className="text-lg font-semibold text-white">
                 {t.describeProject}
               </h2>
-              <p className="mt-1 text-sm text-neutral-400">
+              <p className="mt-1 text-sm text-[#a5a0ae]">
                 {t.describeProjectSub}
               </p>
 
@@ -407,7 +407,7 @@ export default function Intake() {
                   if (briefError) setBriefError(null);
                 }}
                 placeholder="Tell us what you need, your timeline, and any references…"
-                className="mt-4 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
+                className="mt-4 w-full rounded-xl border border-white/15 bg-[#09070e]/80 px-3.5 py-2.5 text-sm text-white placeholder:text-[#716b7a] focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
               />
               {briefError && (
                 <p role="alert" className="mt-2 text-sm text-neutral-200">
@@ -428,7 +428,7 @@ export default function Intake() {
                       ? t.recheckQuestions
                       : t.showRankedQuestions}
                 </button>
-                <span className="text-xs text-neutral-400">
+                <span className="text-xs text-[#a5a0ae]">
                   Sample session: Harbor Roast Coffee
                 </span>
               </div>
@@ -452,7 +452,7 @@ export default function Intake() {
                     <h2 className="text-lg font-semibold text-white">
                       {t.rankedQuestionsTitle}
                     </h2>
-                    <p className="text-sm text-neutral-400">
+                    <p className="text-sm text-[#a5a0ae]">
                       {t.rankedQuestionsSub}
                     </p>
                   </div>
@@ -475,7 +475,7 @@ export default function Intake() {
                       return (
                         <li
                           key={req.id}
-                          className="rounded-2xl border border-white/12 bg-white/[0.045] p-4 backdrop-blur-xl sm:p-5"
+                          className="rounded-2xl border border-white/12 glass-card p-4 backdrop-blur-xl sm:p-5"
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-white">
@@ -498,7 +498,7 @@ export default function Intake() {
                           <p className="mt-3 text-sm font-medium text-white">
                             {req.clarificationQuestion}
                           </p>
-                          <p className="mt-1 text-xs text-neutral-400">
+                          <p className="mt-1 text-xs text-[#a5a0ae]">
                             Context: {req.value}
                           </p>
 
@@ -523,7 +523,7 @@ export default function Intake() {
                                   if (draftError) setDraftError(null);
                                 }}
                                 placeholder="Write your answer…"
-                                className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
+                                className="w-full rounded-xl border border-white/15 bg-[#09070e]/80 px-3 py-2 text-sm text-white focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/35"
                               />
                               {draftError && (
                                 <p role="alert" className="text-xs text-neutral-200">

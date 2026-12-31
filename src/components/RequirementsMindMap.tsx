@@ -184,7 +184,7 @@ export function RequirementsMindMap({
             type="checkbox"
             checked={showPending}
             onChange={(e) => setShowPending(e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-white/25 bg-black/40 text-white"
+            className="h-3.5 w-3.5 rounded border-white/25 bg-[#09070e]/80 text-white"
           />
           Show pending items
         </label>
@@ -219,18 +219,18 @@ export function RequirementsMindMap({
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="rounded px-1.5 py-0.5 text-xs text-neutral-400 hover:bg-white/10 hover:text-white"
+                className="rounded px-1.5 py-0.5 text-xs text-[#a5a0ae] hover:bg-white/10 hover:text-white"
               >
                 ✕
               </button>
             </div>
             <p className="mt-2.5 text-sm text-white">{selectedReq.value}</p>
             {selectedReq.exactQuote ? (
-              <p className="mt-2 rounded-lg border border-white/10 bg-black/40 p-2 text-xs italic text-neutral-200">
+              <p className="mt-2 rounded-lg border border-white/10 bg-[#09070e]/80 p-2 text-xs italic text-neutral-200">
                 &ldquo;{selectedReq.exactQuote}&rdquo;
               </p>
             ) : (
-              <p className="mt-2 text-xs text-neutral-400">
+              <p className="mt-2 text-xs text-[#a5a0ae]">
                 No source quote yet — marked pending.
               </p>
             )}
