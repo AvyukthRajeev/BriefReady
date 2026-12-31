@@ -151,3 +151,13 @@
     animation: none;
   }
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  aside, header, button, select {
+    display: none !important;
+  }
+}

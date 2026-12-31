@@ -137,6 +137,7 @@ export default function Workspace() {
 
   const [newRequestText, setNewRequestText] = useState('');
   const [newRequestError, setNewRequestError] = useState<string | null>(null);
+  const [showQuoteHint, setShowQuoteHint] = useState(true);
   const [flaggedChanges, setFlaggedChanges] = useState<FlaggedChange[]>([]);
 
   const [copied, setCopied] = useState(false);
@@ -566,6 +567,14 @@ export default function Workspace() {
               </button>
               <button
                 type="button"
+                onClick={() => window.print()}
+                disabled={!session}
+                className="btn-glass rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                Print / PDF
+              </button>
+              <button
+                type="button"
                 onClick={handleExportMarkdown}
                 disabled={!session}
                 className="btn-glass rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
@@ -846,6 +855,21 @@ export default function Workspace() {
                   </aside>
 
                   <section className="lg:col-span-8">
+                    {showQuoteHint && (
+                      <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[#64e9f5]/30 bg-[#64e9f5]/10 px-3.5 py-2 text-xs text-[#64e9f5]">
+                        <span>
+                          Tip: Click any requirement card below to highlight its exact quote in the client message.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowQuoteHint(false)}
+                          aria-label="Dismiss tip"
+                          className="rounded px-1.5 py-0.5 hover:bg-white/10"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )}
                     <div className="grid gap-4 md:grid-cols-3">
                       {COLUMN_CONFIG.map((col) => {
                         const items = filteredRequirements.filter((req) => req.status === col.status);
