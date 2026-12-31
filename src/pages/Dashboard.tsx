@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Starfield } from '../components/Starfield.tsx';
+import { apiFetch } from '../lib/api.ts';
+import { getIdToken } from '../lib/firebase.ts';
 import {
   INITIAL_FREELANCER_THREADS,
   type ConversationMessage,
@@ -198,6 +200,82 @@ export default function Dashboard() {
     }
   }, [threads]);
 
+  // Hydrate cloud projects when signed in with Firebase Auth
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const idToken = await getIdToken();
+      if (!idToken) return;
+      try {
+        const res = await apiFetch('/api/sessions');
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          sessions?: Array<{
+            id: string;
+            title?: string;
+            clientName?: string;
+            projectType?: string;
+            priority?: string;
+            deadline?: string | null;
+            nextAction?: string;
+            frozen?: boolean;
+            stage?: string;
+            progress?: number;
+            lastMessagePreview?: string;
+          }>;
+        };
+        if (!Array.isArray(data.sessions) || data.sessions.length === 0) return;
+        setThreads((prev) => {
+          const byId = new Map(prev.map((t) => [t.id, t]));
+          for (const s of data.sessions!) {
+            if (byId.has(s.id)) continue;
+            const title = s.title || 'Untitled Project';
+            const initials =
+              title
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((w) => w[0]?.toUpperCase() ?? '')
+                .join('') || 'PR';
+            byId.set(s.id, {
+              id: s.id,
+              title,
+              counterparty: s.clientName ? `${s.clientName} (Client)` : 'Client',
+              projectType: (s.projectType as ProjectType) || 'General',
+              priority: (s.priority as PriorityLevel) || 'medium',
+              deadline: s.deadline ?? 'TBD',
+              nextAction: s.nextAction || undefined,
+              frozen: Boolean(s.frozen),
+              avatarInitials: initials,
+              avatarColor: 'from-[#A855F7] to-[#64E9F5]',
+              stage:
+                s.stage === 'review' || s.stage === 'executing' ? s.stage : 'intake',
+              progress: typeof s.progress === 'number' ? s.progress : 0,
+              unread: 0,
+              token: s.id,
+              messages: s.lastMessagePreview
+                ? [
+                    {
+                      id: `cloud-${s.id}`,
+                      sender: 'client',
+                      kind: 'chat',
+                      text: s.lastMessagePreview,
+                      timestamp: 'Cloud',
+                    },
+                  ]
+                : [],
+            });
+          }
+          return Array.from(byId.values());
+        });
+      } catch {
+        // Offline / guest fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const availableCategories = useMemo(() => {
     const used = new Set<ProjectType>();
     threads.forEach((t) => used.add(t.projectType ?? 'General'));
@@ -326,6 +404,50 @@ export default function Dashboard() {
     setCreateOpen(false);
     setCreateError(null);
     setActiveId(id);
+
+    // Sync to Firestore when signed in
+    void (async () => {
+      const idToken = await getIdToken();
+      if (!idToken) return;
+      try {
+        const res = await apiFetch('/api/sessions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title,
+            clientName: client,
+            projectType: autoType,
+            priority: newPriority,
+            deadline: newDeadline.trim() || 'TBD',
+            progress: 0,
+            nextAction: newThread.nextAction,
+            frozen: false,
+          }),
+        });
+        if (res.ok) {
+          const created = (await res.json()) as {
+            id?: string;
+            intakeToken?: string;
+            workspaceToken?: string;
+          };
+          setThreads((prev) =>
+            prev.map((t) =>
+              t.id === id
+                ? {
+                    ...t,
+                    id: created.id ?? t.id,
+                    intakeToken: created.intakeToken ?? t.intakeToken,
+                    token: created.workspaceToken ?? t.token,
+                  }
+                : t,
+            ),
+          );
+          if (created.id) setActiveId(created.id);
+        }
+      } catch {
+        // Ignore offline error; local state persists
+      }
+    })();
   }
 
   function openEditModal(thread: ConversationThread) {
@@ -380,15 +502,54 @@ export default function Dashboard() {
           : t,
       ),
     );
+    const savedId = editingId;
     setEditingId(null);
+
+    void (async () => {
+      const idToken = await getIdToken();
+      if (!idToken) return;
+      try {
+        await apiFetch('/api/session', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: savedId,
+            title: trimmedTitle,
+            clientName: trimmedClient,
+            projectType: editType,
+            stage: editStage,
+            priority: editPriority,
+            deadline: editDeadline.trim() || 'TBD',
+            progress: editProgress,
+            nextAction: editNextAction.trim() || '',
+            frozen: editFrozen,
+          }),
+        });
+      } catch {
+        // Local persistence intact
+      }
+    })();
   }
 
   function handleDeleteProject() {
     if (!editingId) return;
+    const deletedId = editingId;
     setThreads((prev) => prev.filter((t) => t.id !== editingId));
     if (activeId === editingId) setActiveId(null);
     setEditingId(null);
     setConfirmDelete(false);
+
+    void (async () => {
+      const idToken = await getIdToken();
+      if (!idToken) return;
+      try {
+        await apiFetch(`/api/session?id=${encodeURIComponent(deletedId)}`, {
+          method: 'DELETE',
+        });
+      } catch {
+        // Local persistence intact
+      }
+    })();
   }
 
   async function handleCopyInviteLink(thread: ConversationThread) {
@@ -467,6 +628,18 @@ export default function Dashboard() {
       text: cleaned,
       timestamp,
     };
+
+    if (composerKind === 'chat' && activeThread.token && !activeThread.token.startsWith('demo')) {
+      try {
+        await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: activeThread.token, text: cleaned }),
+        });
+      } catch {
+        // Local state persists
+      }
+    }
 
     if (composerKind === 'request') {
       setAnalysing(true);

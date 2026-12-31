@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Requirement } from '../../shared/types.ts';
 import { Starfield } from '../components/Starfield.tsx';
@@ -281,7 +281,7 @@ export default function ClientChat() {
     setFreelancerLabel('');
   }
 
-  function handleSendChat(e: FormEvent) {
+  async function handleSendChat(e: FormEvent) {
     e.preventDefault();
     const cleaned = chatDraft.trim();
     if (!cleaned || !activeThread) return;
@@ -303,6 +303,18 @@ export default function ClientChat() {
       ),
     );
     setChatDraft('');
+
+    if (activeThread.token && !activeThread.token.startsWith('demo')) {
+      try {
+        await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: activeThread.token, text: cleaned }),
+        });
+      } catch {
+        // Local state already persisted in localStorage
+      }
+    }
   }
 
   function openRequestTab() {

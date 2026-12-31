@@ -6,6 +6,11 @@ import { Reveal } from '../components/Reveal.tsx';
 import { Scroll3DModels } from '../components/Scroll3DModels.tsx';
 import { Starfield } from '../components/Starfield.tsx';
 import { apiFetch } from '../lib/api.ts';
+import {
+  isFirebaseConfigured,
+  signInWithApple,
+  signInWithGoogle,
+} from '../lib/firebase.ts';
 import { TRANSLATIONS } from '../lib/i18n.ts';
 
 type Role = 'freelancer' | 'client';
@@ -1489,6 +1494,56 @@ export default function Home() {
                       : t.openIntakeBtn}
                 </button>
               </form>
+
+              <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
+                <p className="text-center text-[11px] text-slate-400">
+                  Optional cloud sync
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={submitting || !isFirebaseConfigured}
+                    onClick={async () => {
+                      setFormError(null);
+                      setSubmitting(true);
+                      try {
+                        await signInWithGoogle();
+                        navigate(role === 'freelancer' ? '/dashboard' : '/client');
+                      } catch (err) {
+                        setFormError(
+                          err instanceof Error ? err.message : 'Google sign-in failed.',
+                        );
+                      } finally {
+                        setSubmitting(false);
+                      }
+                    }}
+                    className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-medium text-white transition hover:bg-white/10 disabled:opacity-50"
+                  >
+                    Continue with Google
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting || !isFirebaseConfigured}
+                    onClick={async () => {
+                      setFormError(null);
+                      setSubmitting(true);
+                      try {
+                        await signInWithApple();
+                        navigate(role === 'freelancer' ? '/dashboard' : '/client');
+                      } catch (err) {
+                        setFormError(
+                          err instanceof Error ? err.message : 'Apple sign-in failed.',
+                        );
+                      } finally {
+                        setSubmitting(false);
+                      }
+                    }}
+                    className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-medium text-white transition hover:bg-white/10 disabled:opacity-50"
+                  >
+                    Continue with Apple
+                  </button>
+                </div>
+              </div>
 
               {role === 'freelancer' && (
                 <div className="mt-4 border-t border-white/10 pt-4">
